@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.25
+--------------------------------------------------------------
+Novedades:
+  * Clic derecho en el botón del minimapa abre un menú: empezar,
+    pausar, reanudar o terminar la sesión de farmeo, mostrar u
+    ocultar el contador en pantalla, abrir el panel, ver las sesiones
+    o las bolsas y escanear la subasta (si está abierta).
+  * El tooltip del botón del minimapa muestra la sesión de farmeo en
+    marcha (tiempo y total).
+
+--------------------------------------------------------------
  v0.2.24
 --------------------------------------------------------------
 Novedades:

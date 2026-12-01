@@ -1947,7 +1947,7 @@ T:OnInit(function()
     mini:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     mini:RegisterForClicks("AnyUp")
     mini:RegisterForDrag("LeftButton")
-    mini:SetScript("OnClick", function(_, btn) UI:OnLauncherClick(btn) end)
+    mini:SetScript("OnClick", function(self, btn) GameTooltip:Hide(); UI:OnLauncherClick(btn, self) end)
     mini:SetScript("OnDragStart", function(self)
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
@@ -1966,8 +1966,103 @@ end)
 ----------------------------------------------------------------------
 -- Lanzador compartido (botón del minimapa y cajón de addons del minimapa)
 ----------------------------------------------------------------------
-function UI:OnLauncherClick(btn)
-    if btn == "RightButton" then self:Show("loot", "bags") else self:Toggle() end
+-- Menú del clic derecho: controles de la sesión de farmeo y accesos rápidos
+local launcherMenu
+
+local function BuildLauncherMenu()
+    local m = Panel(UIParent, 0.05, 0.05, 0.07, 0.97)
+    m:SetFrameStrata("DIALOG"); m:SetClampedToScreen(true); m:EnableMouse(true)
+    m:SetWidth(210)
+    m.rows = {}
+    m.title = Text(m, "GameFontNormalSmall"); m.title:SetPoint("TOPLEFT", 10, -8)
+    m.title:SetText(Tr["|cffffd100Stonks|r |cff40c0ffForever|r"])
+    -- Se cierra solo al alejar el ratón un momento
+    m:SetScript("OnUpdate", function(self, elapsed)
+        if MouseIsOver(self) or (self.owner and MouseIsOver(self.owner)) then self.away = 0; return end
+        self.away = (self.away or 0) + elapsed
+        if self.away > 1.2 then self:Hide() end
+    end)
+    m:Hide()
+    tinsert(UISpecialFrames, "StonksForeverLauncherMenu")
+    _G.StonksForeverLauncherMenu = m
+    return m
+end
+
+local function MenuRow(m, i)
+    local row = m.rows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, m)
+    row:SetHeight(20)
+    row:SetPoint("TOPLEFT", 4, -24 - (i - 1) * 20); row:SetPoint("RIGHT", -4, 0)
+    local hl = row:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.14)
+    row.text = Text(row, FONT); row.text:SetPoint("LEFT", 8, 0); row.text:SetPoint("RIGHT", -6, 0)
+    row.line = row:CreateTexture(nil, "ARTWORK")
+    row.line:SetHeight(1); row.line:SetPoint("LEFT", 6, 0); row.line:SetPoint("RIGHT", -6, 0)
+    row.line:SetColorTexture(0.35, 0.35, 0.4, 0.9)
+    m.rows[i] = row
+    return row
+end
+
+function UI:OpenLauncherMenu(owner)
+    launcherMenu = launcherMenu or BuildLauncherMenu()
+    local m = launcherMenu
+    if m:IsShown() and m.owner == owner then m:Hide(); return end
+    local F = T.Farm
+    local items = {}
+    local function add(text, fn) items[#items + 1] = { text = text, fn = fn } end
+    local function sep() items[#items + 1] = { sep = true } end
+
+    -- Sesión de farmeo
+    if F and F:IsActive() then
+        local v = F:Value(F:Current())
+        add((Tr["|cffaaaaaaSesión: %s · %s|r"]):format(T.Clock(v.secs), T.Money(v.total, true)), nil)
+        if F:IsRunning() then add(Tr["|cffffd100Pausar sesión de farmeo|r"], function() F:Pause() end)
+        else add(Tr["|cff4ce666Reanudar sesión de farmeo|r"], function() F:Resume() end) end
+        add(Tr["|cfff25959Terminar sesión de farmeo|r"], function() F:Stop() end)
+        add(T.settings.farmTrackerHidden and Tr["Mostrar contador en pantalla"] or Tr["Ocultar contador en pantalla"], function()
+            T.settings.farmTrackerHidden = not T.settings.farmTrackerHidden or nil
+            UI:UpdateTracker()
+        end)
+    else
+        add(Tr["|cff4ce666Empezar sesión de farmeo|r"], function() F:Start() end)
+    end
+    sep()
+    add(Tr["Abrir panel"], function() UI:Show() end)
+    add(Tr["Ver sesiones de farmeo"], function() UI:Show("farm") end)
+    add(Tr["Ver botín y bolsas"], function() UI:Show("loot") end)
+    if T.Prices:IsAHOpen() then add(Tr["Escanear subasta"], function() T.Prices:StartScan() end) end
+
+    for i, it in ipairs(items) do
+        local row = MenuRow(m, i)
+        row.line:SetShown(it.sep == true)
+        row.text:SetShown(not it.sep)
+        row.text:SetText(it.text or "")
+        row:SetEnabled(it.fn ~= nil)
+        row:SetScript("OnClick", function()
+            m:Hide()
+            if it.fn then it.fn() end
+        end)
+        row:Show()
+    end
+    for i = #items + 1, #m.rows do m.rows[i]:Hide() end
+    m:SetHeight(30 + #items * 20)
+
+    m.owner = owner
+    m:ClearAllPoints()
+    if owner then
+        m:SetPoint("TOPRIGHT", owner, "BOTTOMLEFT", 8, 4)
+    else
+        local x, y = GetCursorPosition()
+        local s = UIParent:GetEffectiveScale()
+        m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s - 8, y / s + 8)
+    end
+    m.away = 0
+    m:Show()
+end
+
+function UI:OnLauncherClick(btn, owner)
+    if btn == "RightButton" then self:OpenLauncherMenu(owner) else self:Toggle() end
 end
 
 function UI:ShowLauncherTooltip(owner, anchor)
@@ -1979,7 +2074,12 @@ function UI:ShowLauncherTooltip(owner, anchor)
         GameTooltip:AddDoubleLine(Tr["Precios"], T.Prices:Count() .. Tr[" objetos · "] .. T.Ago(T.realmDB.lastFullScan), 1, 1, 1, 0.8, 0.8, 0.8)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(Tr["Clic: abrir panel  ·  Clic derecho: analizar bolsas"], 0.7, 0.7, 0.7)
+    if T.Farm and T.Farm:IsActive() then
+        local v = T.Farm:Value(T.Farm:Current())
+        GameTooltip:AddDoubleLine(T.Farm:IsRunning() and Tr["Farmeando"] or Tr["Farmeo en pausa"],
+            T.Clock(v.secs) .. "  ·  " .. T.Money(v.total, true), 0.3, 0.9, 0.4, 1, 1, 1)
+    end
+    GameTooltip:AddLine(Tr["Clic: abrir panel  ·  Clic derecho: menú (farmeo, bolsas...)"], 0.7, 0.7, 0.7)
     if owner == mini then GameTooltip:AddLine(Tr["Arrastra para moverlo  ·  /sf minimapa para ocultarlo"], 0.5, 0.5, 0.5) end
     GameTooltip:Show()
 end

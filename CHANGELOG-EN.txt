@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.25
+--------------------------------------------------------------
+New:
+  * Right click on the minimap button opens a menu: start, pause,
+    resume or finish the farming session, show or hide the on-screen
+    counter, open the panel, see your sessions or bags and scan the
+    auction house (if it's open).
+  * The minimap button tooltip shows the running farming session
+    (time and total).
+
+--------------------------------------------------------------
  v0.2.24
 --------------------------------------------------------------
 New:

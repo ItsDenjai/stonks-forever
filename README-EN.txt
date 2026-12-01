@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.24  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.25  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.24): if you get a Lua error, send a
+This is a test version (0.2.25): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -101,7 +101,8 @@ If it shows as "out of date":
 
    There is also a button next to the minimap:
      left click  = open the panel
-     right click = value your bags
+     right click = menu: start, pause or finish the farming
+                   session, see your bags...
 
 Commands:
   /sf                  open or close the panel

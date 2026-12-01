@@ -424,6 +424,19 @@ local EN = {
     ["fianza perdida "] = "lost deposit ",
     ["fianza desconocida"] = "unknown deposit",
     ["cancelar "] = "cancel ",
+    ["|cffaaaaaaSesión: %s · %s|r"] = "|cffaaaaaaSession: %s · %s|r",
+    ["|cffffd100Pausar sesión de farmeo|r"] = "|cffffd100Pause farming session|r",
+    ["|cff4ce666Reanudar sesión de farmeo|r"] = "|cff4ce666Resume farming session|r",
+    ["|cfff25959Terminar sesión de farmeo|r"] = "|cfff25959Finish farming session|r",
+    ["Mostrar contador en pantalla"] = "Show on-screen counter",
+    ["Ocultar contador en pantalla"] = "Hide on-screen counter",
+    ["|cff4ce666Empezar sesión de farmeo|r"] = "|cff4ce666Start farming session|r",
+    ["Abrir panel"] = "Open panel",
+    ["Ver sesiones de farmeo"] = "See farming sessions",
+    ["Ver botín y bolsas"] = "See loot & bags",
+    ["Farmeando"] = "Farming",
+    ["Farmeo en pausa"] = "Farming paused",
+    ["Clic: abrir panel  ·  Clic derecho: menú (farmeo, bolsas...)"] = "Click: open panel  ·  Right click: menu (farming, bags...)",
 }
 
 local LANGS = { es = true, en = true }
