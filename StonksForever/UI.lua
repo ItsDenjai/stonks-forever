@@ -1147,7 +1147,9 @@ function UI:BuildAH(p)
         { title = Tr["Total"], x = 478, w = 96, justify = "RIGHT" },
         { title = Tr["Detalle"], x = 584, w = 150 },
     })
-    ahp.list.box:SetPoint("TOPLEFT", 0, -28); ahp.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+    ahp.list.box:SetPoint("TOPLEFT", 0, -50); ahp.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- Línea de pérdidas: fianzas que no vuelven y costes de cancelar
+    ahp.losses = Text(p, FONT); ahp.losses:SetPoint("TOPLEFT", 2, -32); ahp.losses:SetPoint("RIGHT", 0, 0)
 
     ahp.empty = Text(ahp.list.box, "GameFontDisable", "CENTER")
     ahp.empty:SetPoint("CENTER"); ahp.empty:SetWidth(600); ahp.empty:SetWordWrap(true)
@@ -1170,6 +1172,15 @@ function UI:RefreshAH()
         end
     end
     ahp.summary:SetText((Tr["Ventas netas |cff40ff40%s|r  ·  Compras |cffff6060%s|r"]):format(T.Money(sales), T.Money(buys)))
+    local loss = T.Ledger:AHLosses()
+    if loss.unsold > 0 then
+        local s = (Tr["|cfff25959Perdido en la subasta: %s|r  ·  %d sin vender (caducadas o canceladas)  ·  fianzas %s  ·  cancelar %s"]):format(
+            T.Money(loss.total), loss.unsold, T.Money(loss.deposits), T.Money(loss.fees))
+        if sales > 0 then s = s .. (Tr["  ·  |cffaaaaaa%d%% de lo vendido|r"]):format(math.floor(loss.total / sales * 100 + 0.5)) end
+        ahp.losses:SetText(s)
+    else
+        ahp.losses:SetText(Tr["|cff4ce666Sin pérdidas: no se te ha caducado ni has cancelado ninguna subasta.|r"])
+    end
     ahp.empty:SetShown(#data == 0)
 
     ahp.list:SetData(data, function(r, row)
@@ -1188,7 +1199,12 @@ function UI:RefreshAH()
         local d = {}
         if e.kind == "sale" and e.cut then d[#d + 1] = Tr["comisión "] .. T.Money(e.cut) end
         if e.kind == "post" and e.deposit then d[#d + 1] = Tr["fianza "] .. T.Money(e.deposit) end
-        if e.fee then d[#d + 1] = Tr["coste "] .. T.Money(e.fee) end
+        local l = loss.byEntry[e]
+        if l then
+            if l.known then d[#d + 1] = "|cfff25959" .. Tr["fianza perdida "] .. T.Money(l.deposit) .. "|r"
+            else d[#d + 1] = "|cff888888" .. Tr["fianza desconocida"] .. "|r" end
+            if l.fee > 0 then d[#d + 1] = "|cfff25959" .. Tr["cancelar "] .. T.Money(l.fee) .. "|r" end
+        elseif e.fee then d[#d + 1] = Tr["coste "] .. T.Money(e.fee) end
         if showChar then d[#d + 1] = "|cff888888" .. T.Ledger:CharLabel(row.char) .. "|r" end
         r.cells[7]:SetText(table.concat(d, "  ·  "))
     end)

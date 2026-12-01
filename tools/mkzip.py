@@ -1,6 +1,6 @@
 import os, zipfile, sys
 root = sys.argv[1]
-out = os.path.join(root, "StonksForever-v0.2.23.zip")
+out = os.path.join(root, "StonksForever-v0.2.24.zip")
 skip_dirs = {"__pycache__"}
 skip_files = {"config.json"}
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

@@ -3,6 +3,21 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.24
+--------------------------------------------------------------
+New:
+  * AH Sales shows what you lost at the auction house: the deposit of
+    auctions that expire or that you cancel (it isn't refunded) and
+    the cost of cancelling. At the top you see the total, how many
+    didn't sell and what share of your sales it means.
+  * For each expired or cancelled auction, the Details column shows
+    the deposit you lost.
+Fixes:
+  * Expired and cancelled auctions are also detected from the mail
+    ("Auction expired: ..."), because the server doesn't always send
+    the chat notice.
+
+--------------------------------------------------------------
  v0.2.23
 --------------------------------------------------------------
 Changes:

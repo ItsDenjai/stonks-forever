@@ -3,6 +3,21 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.24
+--------------------------------------------------------------
+Novedades:
+  * Ventas AH muestra lo que has perdido en la subasta: la fianza de
+    las subastas que caducan o cancelas (esa no se devuelve) y lo que
+    cuesta cancelar. Arriba ves el total, cuántas no se vendieron y
+    qué parte de lo vendido supone.
+  * En cada subasta caducada o cancelada, la columna Detalle dice la
+    fianza que perdiste.
+Arreglos:
+  * Las subastas caducadas y canceladas también se detectan por el
+    correo ("Subasta caducada: ..."), porque el servidor no siempre
+    manda el aviso en el chat.
+
+--------------------------------------------------------------
  v0.2.23
 --------------------------------------------------------------
 Cambios:

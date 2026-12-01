@@ -418,6 +418,12 @@ local EN = {
     ["Ocultar las que no compensan"] = "Hide the ones not worth it",
     ["%d de %d compensan"] = "%d of %d worth it",
     ["|cff4ce666verde|r compensa  ·  |cfff25959rojo|r no  ·  |cff888888~|r poco en venta  ·  |cffffd100!|r stock limitado"] = "|cff4ce666green|r worth it  ·  |cfff25959red|r not  ·  |cff888888~|r few listed  ·  |cffffd100!|r limited stock",
+    ["|cfff25959Perdido en la subasta: %s|r  ·  %d sin vender (caducadas o canceladas)  ·  fianzas %s  ·  cancelar %s"] = "|cfff25959Lost at the auction house: %s|r  ·  %d unsold (expired or cancelled)  ·  deposits %s  ·  cancelling %s",
+    ["  ·  |cffaaaaaa%d%% de lo vendido|r"] = "  ·  |cffaaaaaa%d%% of your sales|r",
+    ["|cff4ce666Sin pérdidas: no se te ha caducado ni has cancelado ninguna subasta.|r"] = "|cff4ce666No losses: none of your auctions expired or got cancelled.|r",
+    ["fianza perdida "] = "lost deposit ",
+    ["fianza desconocida"] = "unknown deposit",
+    ["cancelar "] = "cancel ",
 }
 
 local LANGS = { es = true, en = true }

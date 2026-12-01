@@ -772,6 +772,37 @@ function L:AHLog()
     return out
 end
 
+-- Pérdidas en la subasta: la fianza de lo que caduca o cancelas no se
+-- devuelve, y cancelar además cuesta. Emparejamos cada caducada/cancelada
+-- con la publicación más antigua de ese objeto aún sin cerrar (las ventas
+-- cierran publicaciones también, porque esas fianzas sí se devuelven).
+-- Devuelve: { total, deposits, fees, unsold, byEntry = { [entrada] = perdido } }
+function L:AHLosses()
+    local res = { total = 0, deposits = 0, fees = 0, unsold = 0, byEntry = {} }
+    for _, c in pairs(self:SelectedChars()) do
+        local open = {}
+        for _, e in ipairs(c.ahlog or {}) do
+            local key = e.item or e.name
+            if e.kind == "post" and key then
+                open[key] = open[key] or {}
+                table.insert(open[key], e)
+            elseif e.kind == "sale" and key and open[key] and open[key][1] then
+                table.remove(open[key], 1)
+            elseif e.kind == "expired" or e.kind == "cancel" then
+                local post = key and open[key] and table.remove(open[key], 1)
+                local dep = post and post.deposit or 0
+                local fee = e.fee or 0
+                res.unsold = res.unsold + 1
+                res.deposits = res.deposits + dep
+                res.fees = res.fees + fee
+                res.total = res.total + dep + fee
+                res.byEntry[e] = { deposit = dep, fee = fee, known = post ~= nil }
+            end
+        end
+    end
+    return res
+end
+
 local function HookAH()
     local AH = C_AuctionHouse
     if not AH then return end
@@ -997,4 +1028,39 @@ T:OnInit(function()
     HookAH()
     expiredPattern = ToPattern(ERR_AUCTION_EXPIRED_S)
     T:On("CHAT_MSG_SYSTEM", OnSystemMsg)
+
+    -- Caducadas y canceladas también por el correo ("Subasta caducada: X"),
+    -- que llega siempre aunque el servidor no mande el aviso del chat
+    local mailPatterns = {}
+    if AUCTION_EXPIRED_MAIL_SUBJECT then mailPatterns[#mailPatterns + 1] = { ToPattern(AUCTION_EXPIRED_MAIL_SUBJECT), "expired" } end
+    if AUCTION_REMOVED_MAIL_SUBJECT then mailPatterns[#mailPatterns + 1] = { ToPattern(AUCTION_REMOVED_MAIL_SUBJECT), "cancel" } end
+    local function ScanMail()
+        if #mailPatterns == 0 or not GetInboxNumItems then return end
+        T.charDB.ahMailSeen = T.charDB.ahMailSeen or {}
+        local seenMail = T.charDB.ahMailSeen
+        for i = 1, GetInboxNumItems() or 0 do
+            local ok, _, _, _, subject, _, _, daysLeft = pcall(GetInboxHeaderInfo, i)
+            if ok and type(subject) == "string" and not T.IsSecret(subject) and daysLeft then
+                for _, mp in ipairs(mailPatterns) do
+                    local name = subject:match(mp[1])
+                    if name then
+                        -- La fecha en que caduca el correo identifica cada carta
+                        local key = subject .. "@" .. math.floor((time() + daysLeft * 86400) / 3600)
+                        if not seenMail[key] then
+                            seenMail[key] = time()
+                            local id = IDFromName(name)
+                            local dup = LastEntry(mp[2], 3600)
+                            if not (dup and (dup.name == name or (id and dup.item == id))) then
+                                Log({ kind = mp[2], name = name, item = id })
+                            end
+                        end
+                        break
+                    end
+                end
+            end
+        end
+        -- Olvidamos cartas de hace más de 40 días
+        for k, t in pairs(seenMail) do if time() - t > 40 * 86400 then seenMail[k] = nil end end
+    end
+    T:On("MAIL_INBOX_UPDATE", ScanMail)
 end)
