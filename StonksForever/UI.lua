@@ -1905,6 +1905,15 @@ T:Listen("AH_SHOW", function()
         open:SetPoint("RIGHT", ahButton, "LEFT", -4, 0)
         local auto = AutoCheck(parent)
         auto:SetPoint("RIGHT", open, "LEFT", -44, 0)
+        local quick = Button(parent, Tr["Venta rápida"], 110, function() UI:ToggleQuickSell() end)
+        quick:SetPoint("RIGHT", auto, "LEFT", -8, 0)
+        quick:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(Tr["Venta rápida"])
+            GameTooltip:AddLine(Tr["Prepara la publicación de todo lo que conviene subastar de tus bolsas, al precio mínimo actual."], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        quick:SetScript("OnLeave", function() GameTooltip:Hide() end)
         local ahBar = ProgressBar(parent, 420, 16)
         ahBar:SetPoint("TOPRIGHT", ahButton, "BOTTOMRIGHT", 0, -3)
         ahButton:SetScript("OnUpdate", function(self, elapsed)
@@ -1917,6 +1926,211 @@ T:Listen("AH_SHOW", function()
 end)
 T:Listen("SCAN_PROGRESS", function() UpdateAHButton(); UI:UpdateStatus(); UpdateScanBars() end)
 T:Listen("PRICES_UPDATED", UpdateAHButton)
+
+----------------------------------------------------------------------
+-- Venta rápida: publica en la subasta lo que el addon recomienda subastar,
+-- al precio mínimo actual. El juego exige un clic por publicación, así que
+-- cada pulsación del botón publica el siguiente objeto de la lista.
+----------------------------------------------------------------------
+local qs = {}
+local DURATIONS = { { 1, "12 h" }, { 2, "24 h" }, { 3, "48 h" } }
+local PRICE_MAX_AGE = 6 * 3600   -- precios más viejos se marcan como dudosos
+
+local function IsCommodity(loc)
+    local AH = C_AuctionHouse
+    if not (AH and AH.GetItemCommodityStatus and Enum and Enum.ItemCommodityStatus) then return nil end
+    local ok, st = pcall(AH.GetItemCommodityStatus, loc)
+    if not ok then return nil end
+    if st == Enum.ItemCommodityStatus.Commodity then return true end
+    if st == Enum.ItemCommodityStatus.Item then return false end
+    return nil
+end
+
+-- Lista de publicaciones: { itemID, bag, slot, qty, unit, commodity, old }
+function UI:BuildQuickSell()
+    local A, P = T.Analysis, T.Prices
+    local cut = T.settings.ahCut or 0.05
+    local margin = T.settings.vendorMargin or 0.15
+    local list, byItem = {}, {}
+    local numBags = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+    for bag = 0, numBags do
+        for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            local id = info and info.itemID
+            if id and not info.isBound and not info.isLocked then
+                local e = A:Evaluate(id)
+                local market, minPrice, last = P:Get(id)
+                local unit = minPrice or market
+                local vendor = A:Vendor(id) or 0
+                -- Criterios: el addon recomienda subastarlo tal cual (no craftear ni vendedor)
+                -- y al precio mínimo sigue compensando frente al vendedor
+                if e and e.rawSrc == "subasta" and not e.path and unit and unit > 0
+                    and unit * (1 - cut) >= vendor * (1 + margin) then
+                    local loc = ItemLocation and ItemLocation:CreateFromBagAndSlot(bag, slot)
+                    local commodity = loc and IsCommodity(loc)
+                    if commodity ~= nil then
+                        local old = not last or (time() - last) > PRICE_MAX_AGE
+                        if commodity then
+                            -- Las materias primas se publican juntas (todas las que lleves)
+                            local entry = byItem[id]
+                            if entry then entry.qty = entry.qty + (info.stackCount or 1)
+                            else
+                                entry = { itemID = id, bag = bag, slot = slot, qty = info.stackCount or 1,
+                                          unit = math.floor(unit), commodity = true, old = old }
+                                byItem[id] = entry
+                                list[#list + 1] = entry
+                            end
+                        else
+                            list[#list + 1] = { itemID = id, bag = bag, slot = slot, qty = 1,
+                                                unit = math.floor(unit), commodity = false, old = old }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.unit * a.qty > b.unit * b.qty end)
+    return list
+end
+
+local function Deposit(e, duration)
+    local AH = C_AuctionHouse
+    local ok, d
+    if e.commodity and AH.CalculateCommodityDeposit then
+        ok, d = pcall(AH.CalculateCommodityDeposit, e.itemID, duration, e.qty)
+    elseif not e.commodity and AH.CalculateItemDeposit then
+        ok, d = pcall(AH.CalculateItemDeposit, ItemLocation:CreateFromBagAndSlot(e.bag, e.slot), duration, e.qty)
+    end
+    return ok and d or nil
+end
+
+local function BuildQSFrame()
+    local f = Panel(UIParent, 0.05, 0.05, 0.07, 0.97)
+    f:SetSize(380, 440)
+    f:SetFrameStrata("HIGH"); f:EnableMouse(true); f:SetMovable(true); f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    local parent = AuctionHouseFrame or AuctionFrame
+    if parent then f:SetPoint("TOPLEFT", parent, "TOPRIGHT", 6, 0) else f:SetPoint("CENTER") end
+
+    local title = Text(f, "GameFontNormal"); title:SetPoint("TOPLEFT", 12, -10)
+    title:SetText(Tr["Venta rápida"])
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
+    qs.info = Text(f, "GameFontDisableSmall"); qs.info:SetPoint("TOPLEFT", 12, -28); qs.info:SetPoint("RIGHT", -12, 0)
+    qs.info:SetWordWrap(true)
+    qs.info:SetText(Tr["Objetos de tus bolsas que conviene subastar, al precio mínimo actual. El juego pide un clic por cada publicación."])
+
+    qs.list = List(f, {
+        { title = Tr["Objeto"], x = 4, w = 150, icon = true },
+        { title = Tr["Cant."], x = 156, w = 36, justify = "RIGHT" },
+        { title = Tr["Precio/u"], x = 196, w = 70, justify = "RIGHT" },
+        { title = Tr["Total"], x = 270, w = 70, justify = "RIGHT" },
+    })
+    qs.list.box:SetPoint("TOPLEFT", 8, -60); qs.list.box:SetPoint("BOTTOMRIGHT", -8, 96)
+    qs.empty = Text(qs.list.box, "GameFontDisable", "CENTER")
+    qs.empty:SetPoint("CENTER"); qs.empty:SetWidth(300); qs.empty:SetWordWrap(true)
+    qs.empty:SetText(Tr["No hay nada en tus bolsas que convenga subastar ahora mismo."])
+
+    qs.summary = Text(f, FONT); qs.summary:SetPoint("BOTTOMLEFT", 12, 74); qs.summary:SetPoint("RIGHT", -12, 0)
+
+    qs.duration = ButtonGroup(f, DURATIONS, 56, function(key)
+        T.settings.postDuration = key
+        UI:RefreshQuickSell()
+    end)
+    qs.duration.first:SetPoint("BOTTOMLEFT", 12, 44)
+    for _, b in ipairs(qs.duration.buttons) do b:SetHeight(20) end
+    qs.duration:Select(T.settings.postDuration or 2)
+    local dl = Text(f, "GameFontDisableSmall"); dl:SetPoint("LEFT", qs.duration.buttons[#qs.duration.buttons], "RIGHT", 8, 0)
+    dl:SetText(Tr["duración"])
+
+    qs.post = Button(f, Tr["Publicar"], 250, function() UI:QuickSellNext() end)
+    qs.post:SetHeight(26); qs.post:SetPoint("BOTTOMLEFT", 10, 12)
+    qs.skip = Button(f, Tr["Saltar"], 100, function()
+        table.remove(qs.queue, 1)
+        UI:RefreshQuickSell(true)
+    end)
+    qs.skip:SetHeight(26); qs.skip:SetPoint("BOTTOMRIGHT", -10, 12)
+
+    f:RegisterEvent("BAG_UPDATE_DELAYED")
+    f:SetScript("OnEvent", function() if f:IsShown() then UI:RefreshQuickSell() end end)
+    T:Listen("AH_CLOSED", function() f:Hide() end)
+    f:Hide()
+    qs.frame = f
+end
+
+-- keepQueue = true mantiene el orden actual (tras saltar); si no, se recalcula
+function UI:RefreshQuickSell(keepQueue)
+    if not qs.frame then return end
+    if not keepQueue or not qs.queue then qs.queue = self:BuildQuickSell() end
+    local dur = qs.duration.selected or 2
+    local total, deposits = 0, 0
+    for _, e in ipairs(qs.queue) do
+        total = total + e.unit * e.qty
+        deposits = deposits + (Deposit(e, dur) or 0)
+    end
+    qs.empty:SetShown(#qs.queue == 0)
+    qs.summary:SetText((Tr["%d publicaciones  ·  si se vende todo: %s  ·  fianzas: %s"]):format(
+        #qs.queue, T.Money(total * (1 - (T.settings.ahCut or 0.05))), T.Money(deposits)))
+    qs.list:SetData(qs.queue, function(row, e)
+        local _, _, _, icon = T.ItemInfo(e.itemID)
+        row.itemID = e.itemID
+        row.icon:SetTexture(icon or 134400)
+        row.cells[1]:SetText(T.ItemName(e.itemID) .. (e.old and " |cff888888" .. Tr["(precio viejo)"] .. "|r" or ""))
+        row.cells[2]:SetText(e.qty)
+        row.cells[3]:SetText(T.Money(e.unit))
+        row.cells[4]:SetText(T.Money(e.unit * e.qty))
+        if not row.tint then
+            row.tint = row:CreateTexture(nil, "BACKGROUND", nil, 1); row.tint:SetAllPoints()
+        end
+        if e == qs.queue[1] then row.tint:SetColorTexture(1, 0.82, 0, 0.16) else row.tint:SetColorTexture(0, 0, 0, 0) end
+    end)
+    local nextE = qs.queue[1]
+    if nextE then
+        qs.post:SetText((Tr["Publicar: %s x%d"]):format(T.ItemName(nextE.itemID), nextE.qty))
+        qs.post:Enable(); qs.skip:Enable()
+    else
+        qs.post:SetText(Tr["Nada que publicar"])
+        qs.post:Disable(); qs.skip:Disable()
+    end
+end
+
+-- Publica el primero de la lista (debe llamarse desde un clic)
+function UI:QuickSellNext()
+    local e = qs.queue and qs.queue[1]
+    local AH = C_AuctionHouse
+    if not e or not AH or not T.Prices:IsAHOpen() then return end
+    if AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
+        T:Print(Tr["la subasta va con retraso: espera un segundo y vuelve a pulsar."])
+        return
+    end
+    local info = C_Container.GetContainerItemInfo(e.bag, e.slot)
+    if not info or info.itemID ~= e.itemID then
+        return self:RefreshQuickSell()   -- las bolsas han cambiado: recalculamos
+    end
+    local loc = ItemLocation:CreateFromBagAndSlot(e.bag, e.slot)
+    local dur = qs.duration.selected or 2
+    local ok, err
+    if e.commodity then
+        ok, err = pcall(AH.PostCommodity, loc, dur, e.qty, e.unit)
+    else
+        ok, err = pcall(AH.PostItem, loc, dur, 1, nil, e.unit)
+    end
+    if not ok then
+        T:Print(Tr["no se pudo publicar: "] .. tostring(err))
+        return
+    end
+    T:Print((Tr["publicado: %s x%d a %s/u."]):format(T.ItemName(e.itemID), e.qty, T.Money(e.unit)))
+    table.remove(qs.queue, 1)
+    self:RefreshQuickSell(true)
+end
+
+function UI:ToggleQuickSell()
+    if not qs.frame then BuildQSFrame() end
+    if qs.frame:IsShown() then qs.frame:Hide() return end
+    qs.queue = nil
+    qs.frame:Show()
+    self:RefreshQuickSell()
+end
 
 ----------------------------------------------------------------------
 -- Botón del minimapa

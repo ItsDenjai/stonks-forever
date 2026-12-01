@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.26  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.27  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.26): if you get a Lua error, send a
+This is a test version (0.2.27): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -63,6 +63,8 @@ If it shows as "out of date":
    default) it scans by itself when you open it and repeats every
    15 minutes while it stays open. That's the server's limit.
    You can also scan with the "Stonks Forever: Scan" button.
+   "Quick sell" gets everything in your bags worth auctioning ready
+   to post at the minimum price; each click posts one.
 2. Open your professions once so the addon learns your recipes.
 3. Hover over any item: you'll see its value and whether crafting
    it pays off.

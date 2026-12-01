@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.26  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.27  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.26): si sale algún error de Lua,
+Es una versión de prueba (0.2.27): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -57,6 +57,8 @@ Si sale como "desactualizado":
    activada) escanea sola al abrirla y repite cada 15 minutos
    mientras la tengas abierta. Es el máximo que permite el servidor.
    También puedes escanear con el botón "Stonks Forever: Escanear".
+   Con "Venta rápida" preparas la publicación de todo lo que conviene
+   subastar de tus bolsas, al precio mínimo; cada clic publica uno.
 2. Abre tus profesiones una vez para que el addon aprenda tus recetas.
 3. Pasa el ratón por cualquier objeto: verás su valor y si conviene
    craftearlo.

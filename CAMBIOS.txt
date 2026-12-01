@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.27
+--------------------------------------------------------------
+Novedades:
+  * Venta rápida: botón nuevo en la casa de subastas. Abre una lista
+    con todo lo de tus bolsas que el addon recomienda subastar (no lo
+    que conviene craftear ni vender al vendedor), al precio mínimo
+    actual, y solo si a ese precio sigue compensando frente al
+    vendedor.
+    - Cada clic en "Publicar" publica el siguiente (el juego no deja
+      publicar varios de golpe). "Saltar" pasa al siguiente.
+    - Las materias primas se publican todas juntas; el equipo, de uno
+      en uno.
+    - Puedes elegir la duración (12, 24 o 48 h) y ves lo que sacarías
+      si se vende todo y lo que pagarás de fianzas.
+    - Los precios de hace más de 6 horas se marcan como viejos.
+
+--------------------------------------------------------------
  v0.2.26
 --------------------------------------------------------------
 Novedades:

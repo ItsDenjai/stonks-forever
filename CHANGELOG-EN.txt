@@ -3,6 +3,21 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.27
+--------------------------------------------------------------
+New:
+  * Quick sell: new button at the auction house. It opens a list of
+    everything in your bags the addon recommends auctioning (not what
+    should be crafted or sold to a vendor), at the current minimum
+    price, and only if that price still beats the vendor.
+    - Each click on "Post" posts the next one (the game doesn't allow
+      posting several at once). "Skip" moves to the next.
+    - Trade goods are posted all together; gear one by one.
+    - You can pick the duration (12, 24 or 48 h) and see what you'd
+      make if it all sells and what you'll pay in deposits.
+    - Prices older than 6 hours are marked as old.
+
+--------------------------------------------------------------
  v0.2.26
 --------------------------------------------------------------
 New:

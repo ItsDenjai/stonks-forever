@@ -459,6 +459,20 @@ local EN = {
     ["Ayuda"] = "Help",
     ["Abre la guía de Stonks Forever."] = "Opens the Stonks Forever guide.",
     ["  /sf ayuda  - guía de uso del addon"] = "  /sf help  - guide to using the addon",
+    ["Venta rápida"] = "Quick sell",
+    ["Objetos de tus bolsas que conviene subastar, al precio mínimo actual. El juego pide un clic por cada publicación."] = "Items in your bags worth auctioning, at the current minimum price. The game needs one click per post.",
+    ["No hay nada en tus bolsas que convenga subastar ahora mismo."] = "Nothing in your bags is worth auctioning right now.",
+    ["duración"] = "duration",
+    ["Publicar"] = "Post",
+    ["Saltar"] = "Skip",
+    ["%d publicaciones  ·  si se vende todo: %s  ·  fianzas: %s"] = "%d posts  ·  if it all sells: %s  ·  deposits: %s",
+    ["(precio viejo)"] = "(old price)",
+    ["Publicar: %s x%d"] = "Post: %s x%d",
+    ["Nada que publicar"] = "Nothing to post",
+    ["la subasta va con retraso: espera un segundo y vuelve a pulsar."] = "the auction house is busy: wait a second and click again.",
+    ["no se pudo publicar: "] = "couldn't post: ",
+    ["publicado: %s x%d a %s/u."] = "posted: %s x%d at %s each.",
+    ["Prepara la publicación de todo lo que conviene subastar de tus bolsas, al precio mínimo actual."] = "Gets everything in your bags worth auctioning ready to post, at the current minimum price.",
 }
 
 local LANGS = { es = true, en = true }
