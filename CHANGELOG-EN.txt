@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.22
+--------------------------------------------------------------
+Changes:
+  * Resale no longer includes vendor weapons and armor: their auction
+    price is misleading (single pieces at inflated prices nobody
+    buys). They're also left out of the written tips.
+  * The auction price column in Resale is wider.
+
+--------------------------------------------------------------
  v0.2.21
 --------------------------------------------------------------
 Improvements:

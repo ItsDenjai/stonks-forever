@@ -440,13 +440,23 @@ function Adv:VendorCount()
     return n
 end
 
+-- Armas (2) y armaduras (4) de vendedor no se revenden: su precio en subasta
+-- es engañoso (piezas sueltas, nadie las compra), así que no las contamos
+local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+local SKIP_CLASSES = { [2] = true, [4] = true }
+local function IsGear(itemID)
+    if not GetInstant then return false end
+    local _, _, _, _, _, classID = GetInstant(itemID)
+    return SKIP_CLASSES[classID] or false
+end
+
 -- Objetos que da beneficio comprar al NPC y poner en la subasta
 function Adv:Flips()
     local list = {}
     local cut = T.settings.ahCut or 0.05
     for id, v in pairs(T.realmDB and T.realmDB.vendor or {}) do
         local market, _, _, qty = T.Prices:Get(id)
-        if market then
+        if market and not IsGear(id) then
             local net = market * (1 - cut)
             local profit = net - v.price
             if profit > 0 then

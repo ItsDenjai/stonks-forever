@@ -1666,10 +1666,10 @@ function UI:BuildTips(p)
     tips.matsFilter:Select(T.settings.matsFilter == "all" and "all" or "zone")
     T:On("ZONE_CHANGED_NEW_AREA", function() if UI.page == "tips" then UI:Refresh() end end)
     tips.flips = List(p, {
-        { title = Tr["Objeto"], x = 4, w = 116, icon = true },
-        { title = Tr["Compra"], x = 122, w = 66, justify = "RIGHT" },
-        { title = Tr["Subasta"], x = 190, w = 70, justify = "RIGHT" },
-        { title = Tr["Ganancia/u"], x = 262, w = 84, justify = "RIGHT" },
+        { title = Tr["Objeto"], x = 4, w = 104, icon = true },
+        { title = Tr["Compra"], x = 110, w = 68, justify = "RIGHT" },
+        { title = Tr["Subasta"], x = 180, w = 82, justify = "RIGHT" },
+        { title = Tr["Ganancia/u"], x = 264, w = 82, justify = "RIGHT" },
     })
     tips.flips.box:SetPoint("TOPLEFT", half + 8, -188); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
     tips.flipsEmpty = Text(tips.flips.box, "GameFontDisable", "CENTER")

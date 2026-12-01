@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.22
+--------------------------------------------------------------
+Cambios:
+  * Reventa ya no incluye armas ni armaduras de vendedor: su precio
+    en subasta engaña (piezas sueltas a precios inflados que nadie
+    compra). También salen de los consejos en texto.
+  * La columna de precio de subasta de Reventa es más ancha.
+
+--------------------------------------------------------------
  v0.2.21
 --------------------------------------------------------------
 Mejoras:
