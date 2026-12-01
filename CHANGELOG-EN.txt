@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.19
+--------------------------------------------------------------
+Changes:
+  * Clearer sidebar names: "Farming" is now "Sessions" (the crafting
+    section keeps the name "Crafting"). Order: Balance, Loot & bags,
+    Sessions, Crafting, AH Sales, Tips, Statistics and, at the
+    bottom, Account.
+  * The Spanish commands /sf sesiones and /sf crafteos join the
+    existing ones; /sf farm and /sf craft keep working.
+
+--------------------------------------------------------------
  v0.2.18
 --------------------------------------------------------------
 Changes:

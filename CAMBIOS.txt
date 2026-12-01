@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.19
+--------------------------------------------------------------
+Cambios:
+  * Menú lateral con nombres más claros: "Farmeo" pasa a llamarse
+    "Sesiones" y "Conversiones" pasa a "Crafteos". Orden: Balance,
+    Botín y bolsas, Sesiones, Crafteos, Ventas AH, Consejos,
+    Estadísticas y, abajo, Cuenta.
+  * Comandos nuevos /sf sesiones (y /sf sesiones pausa) y
+    /sf crafteos. Los antiguos (/sf farmeo, /sf conversiones) siguen
+    funcionando.
+
+--------------------------------------------------------------
  v0.2.18
 --------------------------------------------------------------
 Cambios:

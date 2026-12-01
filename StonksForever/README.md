@@ -14,7 +14,7 @@ Si el juego marca el addon como "desactualizado", mira tu número de interfaz co
 ## Uso
 1. Abre la casa de subastas: con **Auto** activado escanea sola al abrirla y repite cada 15 min mientras siga abierta (límite del servidor). También puedes pulsar **Stonks Forever: Escanear**. Los precios también se actualizan solos cuando buscas objetos.
 2. Abre tus profesiones una vez para que el addon aprenda tus recetas.
-3. `/sf` abre el panel. En el menú lateral tienes: Balance, Botín, Farmeo, Conversiones, Ventas AH, Consejos, Estadísticas y, abajo, Cuenta.
+3. `/sf` abre el panel. En el menú lateral tienes: Balance, Botín y bolsas, Sesiones, Crafteos, Ventas AH, Consejos, Estadísticas y, abajo, Cuenta.
 
 | Comando | Acción |
 |---|---|
@@ -22,7 +22,7 @@ Si el juego marca el addon como "desactualizado", mira tu número de interfaz co
 | `/sf scan` | Escanear la subasta |
 | `/sf auto` | Activar o desactivar el escaneo automático (activado por defecto) |
 | `/sf bolsas` | Analizar tus bolsas |
-| `/sf conversiones` | Ver qué crafteos dan beneficio |
+| `/sf crafteos` | Ver qué crafteos dan beneficio |
 | `/sf <enlace>` | Informe de un objeto |
 | `/sf reset sesion` · `minimapa` · `tooltip` | Opciones |
 

@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.18  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.19  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.18): si sale algún error de Lua,
+Es una versión de prueba (0.2.19): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -67,10 +67,10 @@ Si sale como "desactualizado":
      - Botín y bolsas: a la izquierda lo que te va cayendo (sesión,
        hoy o 7 días) y a la derecha lo que llevas en las bolsas, con
        su valor y qué hacer con cada objeto.
-     - Farmeo: pulsa "Empezar a farmear" al salir y "Terminar sesión"
+     - Sesiones: pulsa "Empezar a farmear" al salir y "Terminar sesión"
        al acabar. Te dice cuánto has sacado y a cuánto por hora, con
        un pequeño contador en pantalla mientras farmeas.
-     - Conversiones: qué crafteos dan beneficio. Por defecto solo las
+     - Crafteos: qué crafteos dan beneficio. Por defecto solo las
        recetas que sabe tu personaje; con "Todas" ves el resto.
      - Ventas AH: registro de tus operaciones en la subasta.
      - Consejos: qué te renta farmear. Mide el oro por hora que te da
@@ -98,10 +98,10 @@ Comandos:
   /sf scan             escanear la subasta
   /sf auto             activar o desactivar el escaneo automático
   /sf bolsas           analizar tus bolsas
-  /sf conversiones     ver qué crafteos dan beneficio
+  /sf crafteos         ver qué crafteos dan beneficio
   /sf consejos         ver qué te renta farmear
-  /sf farmeo           empezar o terminar una sesión de farmeo
-  /sf farmeo pausa     pausar o seguir la sesión de farmeo
+  /sf sesiones         empezar o terminar una sesión de farmeo
+  /sf sesiones pausa   pausar o seguir la sesión de farmeo
   /sf <enlace>         informe de un objeto (mayúsculas + clic en el objeto)
   /sf minimapa         mostrar u ocultar el botón del minimapa
   /sf tooltip          mostrar u ocultar la información en los tooltips

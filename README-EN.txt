@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.18  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.19  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.18): if you get a Lua error, send a
+This is a test version (0.2.19): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -73,7 +73,7 @@ If it shows as "out of date":
      - Loot & bags: on the left what you're looting (session, today
        or 7 days) and on the right what's in your bags, with its
        value and what to do with each item.
-     - Farming: press "Start farming" when you head out and "Finish
+     - Sessions: press "Start farming" when you head out and "Finish
        session" when you're done. It tells you how much you made and
        per hour, with a small on-screen counter while you farm.
      - Crafting: which crafts are profitable. By default only the

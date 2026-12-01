@@ -156,7 +156,7 @@ T:OnInit(function()
             f.runningSince = time()
         elseif f.wasRunning then
             C_Timer.After(5, function()
-                T:Print(Tr["tienes una sesión de farmeo en pausa. Usa /sf farmeo para seguir o termínala en el panel."])
+                T:Print(Tr["tienes una sesión de farmeo en pausa. Usa /sf sesiones para seguir o termínala en el panel."])
             end)
         end
         f.loggedOutAt, f.wasRunning = nil, nil

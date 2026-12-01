@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.18"
+T.version = "0.2.19"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -227,13 +227,13 @@ SlashCmdList.STONKS = function(msg)
         T.Prices:StartScan()
     elseif msg == "bolsas" or msg == "bags" then
         if T.UI then T.UI:Show("loot", "bags") end
-    elseif msg == "farmeo" or msg == "farm" then
+    elseif msg == "sesiones" or msg == "sesion" or msg == "farmeo" or msg == "farm" then
         if T.Farm then T.Farm:Toggle() end
-    elseif msg == "farmeo pausa" or msg == "farm pause" then
+    elseif msg == "sesiones pausa" or msg == "sesion pausa" or msg == "farmeo pausa" or msg == "farm pause" then
         if T.Farm then T.Farm:TogglePause() end
     elseif msg == "consejos" or msg == "tips" then
         if T.UI then T.UI:Show("tips") end
-    elseif msg == "conversiones" or msg == "craft" then
+    elseif msg == "crafteos" or msg == "conversiones" or msg == "craft" then
         if T.UI then T.UI:Show("craft") end
     elseif msg == "reset sesion" or msg == "reset session" then
         T.Ledger:ResetSession()
@@ -262,9 +262,9 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf  - abrir/cerrar panel"])
             print(Tr["  /sf scan  - escanear la subasta (con la casa de subastas abierta)"])
             print(Tr["  /sf bolsas  - analizar lo que llevas en las bolsas"])
-            print(Tr["  /sf conversiones  - ver qué crafteos dan beneficio"])
+            print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
             print(Tr["  /sf consejos  - qué te renta farmear"])
-            print(Tr["  /sf farmeo  - empezar o terminar una sesión de farmeo (pausa: /sf farmeo pausa)"])
+            print(Tr["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"])
             print(Tr["  /sf <enlace de objeto>  - informe de valor de un objeto"])
             print(Tr["  /sf auto  - activar/desactivar el escaneo automático"])
             print(Tr["  /sf reset sesion | minimapa | tooltip"])

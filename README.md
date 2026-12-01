@@ -7,7 +7,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 - **Precios en los tooltips:** precio de mercado y mínimo de la subasta, precio de vendedor y qué hacer con cada objeto.
 - **¿Vender o craftear?:** compara, por ejemplo, la mena de cobre con la barra de cobre o el bronce, descontando la comisión de la subasta.
 - **Balance de oro:** ingresos y gastos por categoría, balance neto, análisis en texto y gráficas de 14 días.
-- **Farmeo:** sesiones que empiezas y terminas tú, con contador en pantalla y oro por hora.
+- **Sesiones:** sesiones de farmeo que empiezas y terminas tú, con contador en pantalla y oro por hora.
 - **Consejos:** oro por hora de cada zona y qué material te renta más recoger.
 - **Ventas AH:** registro de tus operaciones en la subasta.
 - **Estadísticas:** totales y récords de tu viaje monetario (mayor cantidad de oro, mejor día, mejor venta...).
@@ -33,9 +33,9 @@ Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt`
 | `/sf scan` | Escanear la subasta |
 | `/sf auto` | Activar o desactivar el escaneo automático |
 | `/sf bolsas` | Valorar tus bolsas |
-| `/sf conversiones` | Ver qué crafteos dan beneficio |
+| `/sf crafteos` | Ver qué crafteos dan beneficio |
 | `/sf consejos` | Ver qué te renta farmear |
-| `/sf farmeo` | Empezar o terminar una sesión de farmeo (`/sf farmeo pausa` para pausar) |
+| `/sf sesiones` | Empezar o terminar una sesión de farmeo (`/sf sesiones pausa` para pausar) |
 | `/sf <enlace>` | Informe de un objeto |
 | `/sf idioma es\|en\|auto` | Cambiar el idioma |
 

@@ -1,4 +1,4 @@
--- StonksForever: panel principal (Balance, Botín, Conversiones), botón de escaneo y minimapa
+-- StonksForever: panel principal (menú lateral y sus secciones), botón de escaneo y minimapa
 local _, T = ...
 local Tr = T.Tr
 
@@ -307,8 +307,8 @@ local SB = 152   -- ancho del menú lateral
 local SECTIONS = {
     { "balance", "Balance",      "Interface\\Icons\\INV_Misc_Coin_02" },
     { "loot",    "Botín y bolsas", "Interface\\Icons\\INV_Misc_Bag_10" },
-    { "farm",    "Farmeo",       "Interface\\Icons\\INV_Misc_PocketWatch_01" },
-    { "craft",   "Conversiones", "Interface\\Icons\\Trade_BlackSmithing" },
+    { "farm",    "Sesiones",     "Interface\\Icons\\INV_Misc_PocketWatch_01" },
+    { "craft",   "Crafteos",     "Interface\\Icons\\Trade_BlackSmithing" },
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
     { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
     { "stats",   "Estadísticas", "Interface\\Icons\\INV_Misc_Spyglass_03" },
@@ -1579,7 +1579,7 @@ function UI:RefreshStats()
     else SetRec(stats.topSold) end
     if s.bestFarm then
         SetRec(stats.bestFarm, T.Money(s.bestFarm.perHour, true) .. Tr["/h"], (s.bestFarm.zone or "?") .. "  ·  " .. T.Duration(s.bestFarm.secs) .. "  ·  " .. DateText(s.bestFarm.t))
-    else SetRec(stats.bestFarm, nil, Tr["Haz una sesión de 10 min o más en Farmeo."]) end
+    else SetRec(stats.bestFarm, nil, Tr["Haz una sesión de 10 min o más en Sesiones."]) end
     local inc, exp = s.lifeInc > 0 and s.lifeInc or 1, s.lifeExp > 0 and s.lifeExp or 1
     if s.topInc then
         local tot = 0; for _, v in pairs(s.catInc) do tot = tot + v end

@@ -404,6 +404,12 @@ local EN = {
     ["Todas"] = "All",
     ["Este personaje aún no tiene recetas con beneficio. Abre la ventana de tus profesiones para que el addon aprenda las que sabes, o pulsa «Todas» para ver todas las conocidas."] = "This character has no profitable recipes yet. Open your professions window so the addon learns the ones you know, or press \"All\" to see every known recipe.",
     ["No hay recetas con precios suficientes. Escanea la subasta."] = "Not enough prices for any recipe. Scan the auction house.",
+    ["Sesiones"] = "Sessions",
+    ["Crafteos"] = "Crafting",
+    ["Haz una sesión de 10 min o más en Sesiones."] = "Do a session of 10 min or more in Sessions.",
+    ["  /sf crafteos  - ver qué crafteos dan beneficio"] = "  /sf craft  - see which crafts are profitable",
+    ["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"] = "  /sf farm  - start or finish a farming session (pause: /sf farm pause)",
+    ["tienes una sesión de farmeo en pausa. Usa /sf sesiones para seguir o termínala en el panel."] = "you have a paused farming session. Use /sf farm to continue or finish it in the panel.",
 }
 
 local LANGS = { es = true, en = true }
