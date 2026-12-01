@@ -1651,7 +1651,20 @@ function UI:BuildTips(p)
         { title = Tr["Dónde / requisito"], x = 146, w = 118 },
         { title = Tr["Precio/u"], x = 266, w = 80, justify = "RIGHT" },
     })
-    tips.mats.box:SetPoint("TOPLEFT", half + 8, -188); tips.mats.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.mats.box:SetPoint("TOPLEFT", half + 8, -212); tips.mats.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    -- Cabecera de Materiales: zona actual con su nivel, y filtro Esta zona / Todos
+    tips.matsHead = Text(p, FONT); tips.matsHead:SetPoint("TOPLEFT", half + 10, -194); tips.matsHead:SetWidth(half - 150)
+    tips.matsFilter = ButtonGroup(p, { { "zone", Tr["Esta zona"] }, { "all", Tr["Todos"] } }, 70, function(key)
+        T.settings.matsFilter = key
+        UI:Refresh()
+    end)
+    for _, b in ipairs(tips.matsFilter.buttons) do b:SetHeight(18) end
+    tips.matsFilter.buttons[2]:ClearAllPoints()
+    tips.matsFilter.buttons[2]:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -190)
+    tips.matsFilter.buttons[1]:ClearAllPoints()
+    tips.matsFilter.buttons[1]:SetPoint("RIGHT", tips.matsFilter.buttons[2], "LEFT", -4, 0)
+    tips.matsFilter:Select(T.settings.matsFilter == "all" and "all" or "zone")
+    T:On("ZONE_CHANGED_NEW_AREA", function() if UI.page == "tips" then UI:Refresh() end end)
     tips.flips = List(p, {
         { title = Tr["Objeto"], x = 4, w = 116, icon = true },
         { title = Tr["Compra"], x = 122, w = 66, justify = "RIGHT" },
@@ -1697,6 +1710,8 @@ function UI:RefreshTips()
     tips.mats.box:SetShown(sel == "mats")
     tips.flips.box:SetShown(showFlips)
     tips.top.box:SetShown(sel == "top")
+    tips.matsHead:SetShown(sel == "mats")
+    for _, b in ipairs(tips.matsFilter.buttons) do b:SetShown(sel == "mats") end
     if sel == "top" then
         local top = A:TopItems(50)
         tips.legend:SetText(Tr["Lo más caro visto en la última semana  ·  |cff888888~|r: poco en venta"])
@@ -1731,14 +1746,23 @@ function UI:RefreshTips()
         end)
         return
     end
-    tips.legend:SetText(Tr["|cff4ce666verde|r: puedes ya  ·  |cffffd100amarillo|r: te falta  ·  gris: otra profesión"])
-    tips.mats:SetData(A:Materials(), function(row, m)
+    tips.legend:SetText(Tr["|cff4ce666verde|r ya puedes  ·  |cffffd100amarillo|r te falta  ·  gris otra profesión  ·  |cff4ce666*|r recogido aquí"])
+    local zname, zlo, zhi, zsrc = A:CurrentZone()
+    local srcTxt = zsrc == "player" and Tr[" (estimado por tu nivel)"] or ""
+    tips.matsHead:SetText(("|cffffd100%s|r  |cffaaaaaa" .. Tr["nivel %d-%d"] .. "%s|r"):format(zname, zlo, zhi, srcTxt))
+    local onlyZone = tips.matsFilter.selected ~= "all"
+    local mats = {}
+    for _, m in ipairs(A:Materials()) do
+        if not onlyZone or m.inZone then mats[#mats + 1] = m end
+    end
+    tips.mats:SetData(mats, function(row, m)
         local _, _, _, icon = T.ItemInfo(m.itemID)
         row.itemID = m.itemID
         row.icon:SetTexture(icon or 134400)
         row.icon:SetDesaturated(m.status == "noprof" or m.status == "old")
         local c = (m.status == "now" and "|cff4ce666") or (m.status == "next" and "|cffffd100") or "|cff888888"
-        row.cells[1]:SetText(c .. T.ItemName(m.itemID) .. "|r")
+        row.cells[1]:SetText(c .. T.ItemName(m.itemID) .. "|r" .. (m.seenHere and " |cff4ce666*|r" or ""))
+        if not onlyZone and not m.inZone then row.cells[1]:SetAlpha(0.55) else row.cells[1]:SetAlpha(1) end
         local src = m.source
         if m.status == "next" and m.skill then src = src .. (" |cff888888(%d)|r"):format(m.skill) end
         row.cells[2]:SetText(src)

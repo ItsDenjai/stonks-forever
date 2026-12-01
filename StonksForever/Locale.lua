@@ -410,6 +410,11 @@ local EN = {
     ["  /sf crafteos  - ver qué crafteos dan beneficio"] = "  /sf craft  - see which crafts are profitable",
     ["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"] = "  /sf farm  - start or finish a farming session (pause: /sf farm pause)",
     ["tienes una sesión de farmeo en pausa. Usa /sf sesiones para seguir o termínala en el panel."] = "you have a paused farming session. Use /sf farm to continue or finish it in the panel.",
+    ["Esta zona"] = "This zone",
+    ["|cff4ce666verde|r ya puedes  ·  |cffffd100amarillo|r te falta  ·  gris otra profesión  ·  |cff4ce666*|r recogido aquí"] = "|cff4ce666green|r you can  ·  |cffffd100yellow|r not yet  ·  gray other profession  ·  |cff4ce666*|r gathered here",
+    [" (estimado por tu nivel)"] = " (estimated from your level)",
+    ["nivel %d-%d"] = "level %d-%d",
+    ["En %s, con %s, lo que más vale recoger es %s (%s/u)."] = "In %s, with %s, the most valuable thing to gather is %s (%s each).",
 }
 
 local LANGS = { es = true, en = true }

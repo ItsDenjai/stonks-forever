@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.20
+--------------------------------------------------------------
+New:
+  * Tips > Materials adapts to the zone you're in:
+    - At the top you see the zone and its level (for example,
+      Tirisfal Glades, level 1-10). The level comes from the game if
+      it gives one, from a table with every zone's level or, failing
+      that, it's estimated from your level.
+    - With "This zone" (default) only materials found in zones of
+      that level show up; "All" shows the rest, dimmed.
+    - Materials you've already gathered in that zone are marked with
+      * and always count as part of the zone.
+    - The list updates by itself when you change zones.
+  * The written tips recommend the best material and cloth for the
+    zone you're in.
+
+--------------------------------------------------------------
  v0.2.19
 --------------------------------------------------------------
 Changes:

@@ -105,20 +105,107 @@ local function Value(itemID)
     return v, qty
 end
 
+----------------------------------------------------------------------
+-- Nivel de la zona en la que estás
+-- 1) Lo que diga el juego (C_Map.GetMapLevels), si da un rango concreto.
+-- 2) La tabla de abajo (niveles clásicos de cada zona).
+-- 3) Si no se sabe, tu nivel ± 3.
+-- Los addons no pueden conectarse a internet (ni a Wowhead), así que los
+-- datos van dentro del addon.
+----------------------------------------------------------------------
+local ZONE_LEVELS = {
+    -- Ids del cliente moderno
+    [1] = { 1, 10 }, [7] = { 1, 10 }, [18] = { 1, 10 }, [27] = { 1, 10 }, [37] = { 1, 10 }, [57] = { 1, 10 },
+    [94] = { 1, 10 }, [97] = { 1, 10 },
+    [10] = { 10, 25 }, [52] = { 10, 20 }, [48] = { 10, 20 }, [21] = { 10, 20 }, [62] = { 10, 20 },
+    [95] = { 10, 20 }, [106] = { 10, 20 },
+    [49] = { 15, 25 }, [65] = { 15, 27 }, [63] = { 18, 30 }, [47] = { 18, 30 }, [56] = { 20, 30 },
+    [25] = { 20, 30 }, [199] = { 20, 30 }, [64] = { 25, 35 }, [14] = { 30, 40 }, [66] = { 30, 40 },
+    [50] = { 30, 40 }, [210] = { 35, 45 }, [70] = { 35, 45 }, [15] = { 35, 45 }, [51] = { 35, 45 },
+    [69] = { 40, 50 }, [26] = { 40, 50 }, [71] = { 40, 50 }, [32] = { 43, 50 }, [76] = { 45, 55 },
+    [17] = { 45, 55 }, [78] = { 48, 55 }, [77] = { 48, 55 }, [36] = { 50, 58 }, [22] = { 51, 58 },
+    [23] = { 53, 60 }, [83] = { 53, 60 }, [81] = { 55, 60 }, [42] = { 55, 60 },
+    -- Ids del cliente clásico
+    [1411] = { 1, 10 }, [1412] = { 1, 10 }, [1420] = { 1, 10 }, [1426] = { 1, 10 }, [1429] = { 1, 10 }, [1438] = { 1, 10 },
+    [1413] = { 10, 25 }, [1436] = { 10, 20 }, [1432] = { 10, 20 }, [1421] = { 10, 20 }, [1439] = { 10, 20 },
+    [1433] = { 15, 25 }, [1442] = { 15, 27 }, [1440] = { 18, 30 }, [1431] = { 18, 30 }, [1437] = { 20, 30 },
+    [1424] = { 20, 30 }, [1441] = { 25, 35 }, [1416] = { 30, 40 }, [1417] = { 30, 40 }, [1443] = { 30, 40 },
+    [1434] = { 30, 45 }, [1445] = { 35, 45 }, [1418] = { 35, 45 }, [1435] = { 35, 45 }, [1444] = { 40, 50 },
+    [1425] = { 40, 50 }, [1446] = { 40, 50 }, [1427] = { 43, 50 }, [1447] = { 45, 55 }, [1419] = { 45, 55 },
+    [1449] = { 48, 55 }, [1448] = { 48, 55 }, [1428] = { 50, 58 }, [1422] = { 51, 58 }, [1423] = { 53, 60 },
+    [1452] = { 53, 60 }, [1451] = { 55, 60 }, [1430] = { 55, 60 },
+}
+
+-- Sube por el mapa hasta llegar a la zona (no la subzona ni el continente)
+local function ZoneMapID()
+    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
+    local id = C_Map.GetBestMapForUnit("player")
+    local ZONE = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
+    for _ = 1, 6 do
+        if not id then return nil end
+        local info = C_Map.GetMapInfo(id)
+        if not info then return id end
+        if info.mapType == ZONE or ZONE_LEVELS[id] then return id end
+        if not info.parentMapID or info.parentMapID == 0 then return id end
+        id = info.parentMapID
+    end
+    return id
+end
+
+-- Zona actual: nombre, nivel mínimo, nivel máximo y de dónde sale el dato
+function Adv:CurrentZone()
+    local name = GetRealZoneText and GetRealZoneText() or "?"
+    local mapID = ZoneMapID()
+    if mapID and C_Map.GetMapLevels then
+        local ok, lo, hi = pcall(C_Map.GetMapLevels, mapID)
+        if ok and lo and hi and lo > 0 and hi >= lo and hi - lo <= 25 then
+            return name, lo, hi, "game"
+        end
+    end
+    local t = mapID and ZONE_LEVELS[mapID]
+    if t then return name, t[1], t[2], "table" end
+    local lvl = UnitLevel("player") or 1
+    return name, math.max(1, lvl - 3), lvl + 3, "player"
+end
+
+-- Niveles de zona donde se encuentra cada material recolectable (aprox. clásico)
+local MAT_ZONE = {
+    [2770] = { 1, 25 }, [2771] = { 10, 35 }, [2775] = { 15, 40 }, [2772] = { 25, 45 }, [2776] = { 30, 50 },
+    [3858] = { 35, 55 }, [7911] = { 40, 60 }, [10620] = { 45, 60 },
+    [2447] = { 1, 15 }, [765] = { 1, 15 }, [2449] = { 5, 20 }, [785] = { 10, 25 }, [2450] = { 15, 30 },
+    [3820] = { 15, 40 }, [2453] = { 18, 30 }, [3355] = { 25, 40 }, [3369] = { 25, 40 }, [3356] = { 25, 40 },
+    [3357] = { 30, 45 }, [3818] = { 30, 45 }, [3821] = { 35, 50 }, [3358] = { 35, 50 }, [3819] = { 35, 45 },
+    [4625] = { 40, 55 }, [8831] = { 40, 55 }, [8836] = { 45, 55 }, [8838] = { 45, 58 }, [8839] = { 45, 55 },
+    [8845] = { 45, 55 }, [8846] = { 45, 60 }, [13464] = { 48, 60 }, [13463] = { 50, 60 }, [13465] = { 52, 60 },
+    [13466] = { 52, 60 }, [13467] = { 55, 60 }, [13468] = { 58, 60 },
+    [2318] = { 1, 20 }, [2319] = { 20, 30 }, [4234] = { 30, 40 }, [4304] = { 40, 50 }, [8170] = { 50, 60 },
+}
+
+local function Overlap(a1, a2, b1, b2) return a1 <= b2 and b1 <= a2 end
+
 -- Materiales con su estado para ti
 -- status: "now" (puedes recogerlo ya), "next" (te falta habilidad/nivel), "noprof" (no tienes la profesión)
 function Adv:Materials()
     local skills = self:Skills()
     local level = UnitLevel("player") or 1
     local list = {}
+    -- Zona actual: qué materiales salen aquí (por nivel de zona o porque ya los recogiste)
+    local zname, zlo, zhi = self:CurrentZone()
+    local seen = {}
+    for _, c in pairs({ T.charDB }) do
+        local z = c.zones and c.zones[zname]
+        if z then for id in pairs(z.items or {}) do seen[id] = true end end
+    end
     for _, g in ipairs(GATHER) do
         local id, line, req = g[1], g[2], g[3]
         local v, qty = Value(id)
         local skill = skills[line]
         local status = not skill and "noprof" or (skill >= req and "now" or "next")
+        local r = MAT_ZONE[id]
         list[#list + 1] = {
             itemID = id, value = v, qty = qty, line = line, req = req, skill = skill, status = status,
             source = self:ProfName(line) .. " " .. req,
+            seenHere = seen[id], inZone = seen[id] or (r and Overlap(r[1], r[2], zlo, zhi)) or false,
         }
     end
     for _, c in ipairs(CLOTH) do
@@ -128,10 +215,12 @@ function Adv:Materials()
         list[#list + 1] = {
             itemID = id, value = v, qty = qty, minLevel = lo, maxLevel = hi, status = status, cloth = true,
             source = (Tr["Humanoides nivel %d-%d"]):format(lo, hi),
+            seenHere = seen[id], inZone = seen[id] or Overlap(lo, hi, zlo, zhi),
         }
     end
     local order = { now = 1, next = 2, noprof = 3, old = 4 }
     table.sort(list, function(a, b)
+        if a.inZone ~= b.inZone then return a.inZone end
         if order[a.status] ~= order[b.status] then return order[a.status] < order[b.status] end
         if a.status == "next" and not a.cloth and not b.cloth and a.req ~= b.req then return a.req < b.req end
         return (a.value or 0) > (b.value or 0)
@@ -285,13 +374,14 @@ function Adv:Tips()
     -- 2) Mejor material que puedes recoger ya, por profesión
     local mats = self:Materials()
     local bestNow = {}
+    local zname = self:CurrentZone()
     for _, m in ipairs(mats) do
-        if m.status == "now" and m.value and not m.cloth and (m.qty or 0) >= THIN then
+        if m.status == "now" and m.value and not m.cloth and (m.qty or 0) >= THIN and m.inZone then
             if not bestNow[m.line] or m.value > bestNow[m.line].value then bestNow[m.line] = m end
         end
     end
     for line, m in pairs(bestNow) do
-        add("good", (Tr["Con %s, lo que más vale recoger ahora es %s (%s/u)."]):format(self:ProfName(line), Fmt(m.itemID), T.Money(m.value)))
+        add("good", (Tr["En %s, con %s, lo que más vale recoger es %s (%s/u)."]):format(zname, self:ProfName(line), Fmt(m.itemID), T.Money(m.value)))
         -- Siguiente desbloqueo que valga más
         local nextUp
         for _, n in ipairs(mats) do
@@ -308,7 +398,7 @@ function Adv:Tips()
     -- 3) Tela de tu nivel
     local cloth
     for _, m in ipairs(mats) do
-        if m.cloth and m.status == "now" and m.value and (not cloth or m.value > cloth.value) then cloth = m end
+        if m.cloth and m.status == "now" and m.inZone and m.value and (not cloth or m.value > cloth.value) then cloth = m end
     end
     if cloth then
         add("info", (Tr["A tu nivel, los humanoides sueltan %s (%s/u): guárdala para la subasta si vale más que en el vendedor."]):format(

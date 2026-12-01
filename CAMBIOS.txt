@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.20
+--------------------------------------------------------------
+Novedades:
+  * Consejos > Materiales se adapta a la zona en la que estás:
+    - Arriba ves la zona y su nivel (por ejemplo, Claros de Tirisfal,
+      nivel 1-10). El nivel sale del juego si lo da, de una tabla con
+      los niveles de cada zona o, si no, se estima por tu nivel.
+    - Con "Esta zona" (por defecto) solo salen los materiales que se
+      encuentran en zonas de ese nivel; con "Todos" ves el resto, más
+      apagado.
+    - Los materiales que ya has recogido en esa zona se marcan con *
+      y siempre cuentan como de la zona.
+    - Al cambiar de zona, la lista se actualiza sola.
+  * Los consejos en texto recomiendan el mejor material y la mejor
+    tela de la zona en la que estás.
+
+--------------------------------------------------------------
  v0.2.19
 --------------------------------------------------------------
 Cambios:
