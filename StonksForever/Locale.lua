@@ -473,6 +473,19 @@ local EN = {
     ["no se pudo publicar: "] = "couldn't post: ",
     ["publicado: %s x%d a %s/u."] = "posted: %s x%d at %s each.",
     ["Prepara la publicación de todo lo que conviene subastar de tus bolsas, al precio mínimo actual."] = "Gets everything in your bags worth auctioning ready to post, at the current minimum price.",
+    ["Vendido"] = "Sold",
+    ["Cobrado"] = "Cashed",
+    ["Por vender (est.)"] = "To sell (est.)",
+    ["Por vender (estimado)"] = "To sell (estimated)",
+    ["Cobrado / hora"] = "Cashed / hour",
+    ["Lo que has cobrado vendiendo cosas sacadas en esta sesión (al vendedor o ventas de subasta ya cobradas del correo). Publicar en la subasta no cuenta hasta que se vende."] = "What you've cashed selling things you got this session (to a vendor or auction sales collected from the mail). Posting at the auction house doesn't count until it sells.",
+    ["Reparaciones, compras al vendedor, fianzas de subasta y cancelaciones durante la sesión."] = "Repairs, vendor purchases, auction deposits and cancellations during the session.",
+    ["Oro real de la sesión: oro despojado + vendido - gastos."] = "Real gold from the session: looted gold + sold - expenses.",
+    ["Lo que vale, a precios de subasta de hoy, lo que has sacado en la sesión y aún no has vendido. Es una estimación: no es oro hasta que lo vendas."] = "What the things you got this session and haven't sold yet are worth at today's auction prices. It's an estimate: it isn't gold until you sell it.",
+    ["Oro real por hora. En la línea de arriba ves también el total por hora contando lo que tienes por vender."] = "Real gold per hour. The line above also shows the total per hour counting what you still have to sell.",
+    ["total estimado "] = "estimated total ",
+    ["(%d vendidos)"] = "(%d sold)",
+    ["Cobrado: "] = "Cashed: ",
 }
 
 local LANGS = { es = true, en = true }

@@ -3,6 +3,26 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.28
+--------------------------------------------------------------
+Cambios:
+  * Las sesiones de farmeo separan el oro real de lo estimado:
+    - Cobrado: oro despojado + lo que vendes de verdad durante la
+      sesión (al vendedor o ventas de subasta cobradas del correo)
+      - gastos.
+    - Por vender (estimado): lo que vale lo que has sacado y aún no
+      has vendido.
+    - Publicar en la subasta ya no parece dinero: solo cuenta cuando
+      se vende y cobras el correo (con la fianza devuelta).
+    - Los gastos incluyen ahora las fianzas y cancelaciones de
+      subasta, además de reparaciones y compras.
+    - El oro por hora es el cobrado; el total estimado por hora sale
+      en la línea de estado.
+    - En la lista de objetos se ve cuántos has vendido de cada uno.
+  * El contador en pantalla muestra lo cobrado y, aparte, lo que
+    tienes por vender.
+
+--------------------------------------------------------------
  v0.2.27
 --------------------------------------------------------------
 Novedades:

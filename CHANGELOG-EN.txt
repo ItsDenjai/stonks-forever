@@ -3,6 +3,27 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.28
+--------------------------------------------------------------
+Changes:
+  * Farming sessions now separate real gold from estimates:
+    - Cashed: looted gold + what you actually sell during the session
+      (to a vendor or auction sales collected from the mail)
+      - expenses.
+    - To sell (estimated): what the things you got and haven't sold
+      yet are worth.
+    - Posting at the auction house no longer looks like money: it
+      only counts when it sells and you collect the mail (with the
+      deposit refunded).
+    - Expenses now include auction deposits and cancellations, as
+      well as repairs and purchases.
+    - Gold per hour is the cashed one; the estimated total per hour
+      shows in the status line.
+    - The item list shows how many of each you've sold.
+  * The on-screen counter shows what you've cashed and, separately,
+    what you still have to sell.
+
+--------------------------------------------------------------
  v0.2.27
 --------------------------------------------------------------
 New:

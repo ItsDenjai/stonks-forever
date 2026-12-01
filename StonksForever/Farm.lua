@@ -88,18 +88,42 @@ function F:Toggle()
     if self:IsActive() then self:Stop() else self:Start() end
 end
 
--- Valor de una sesión (los objetos, a precios de hoy)
+-- Valor de una sesión
+--   cobrado    = oro despojado + lo vendido de verdad (vendedor o subasta cobrada) - gastos
+--   porVender  = lo que vale (a precios de hoy) lo que sacaste y aún no has vendido
+--   total      = cobrado + porVender
+-- Publicar en la subasta no cuenta como venta: solo cuesta la fianza, que es un gasto.
 function F:Value(f)
     local A = T.Analysis
+    local sold = f.soldItems or {}
     local loot, gather = 0, 0
-    for id, n in pairs(f.items or {}) do local v = A:RawValue(id); if v then loot = loot + v * n end end
-    for id, n in pairs(f.gather or {}) do local v = A:RawValue(id); if v then gather = gather + v * n end end
+    for id, n in pairs(f.items or {}) do
+        local left = n - (sold[id] or 0)
+        local v = left > 0 and A:RawValue(id)
+        if v then loot = loot + v * left end
+    end
+    for id, n in pairs(f.gather or {}) do
+        local left = n - math.max(0, (sold[id] or 0) - ((f.items or {})[id] or 0))
+        local v = left > 0 and A:RawValue(id)
+        if v then gather = gather + v * left end
+    end
     local secs = self:Elapsed(f)
-    local total = (f.gold or 0) + loot + gather - (f.exp or 0)
+    local cash = (f.gold or 0) + (f.sold or 0) - (f.exp or 0)
+    local pending = loot + gather
+    local total = cash + pending
+    local hours = secs / 3600
     return {
-        gold = f.gold or 0, loot = loot, gather = gather, exp = f.exp or 0, total = total, secs = secs,
-        perHour = secs >= 60 and total / (secs / 3600) or nil,
+        gold = f.gold or 0, sold = f.sold or 0, exp = f.exp or 0, loot = loot, gather = gather,
+        cash = cash, pending = pending, total = total, secs = secs,
+        perHour = secs >= 60 and total / hours or nil,
+        cashPerHour = secs >= 60 and cash / hours or nil,
     }
+end
+
+-- Unidades de un objeto conseguidas en la sesión que aún no se han vendido
+local function Unsold(f, itemID)
+    local got = ((f.items or {})[itemID] or 0) + ((f.gather or {})[itemID] or 0)
+    return got - ((f.soldItems or {})[itemID] or 0)
 end
 
 -- Historial de los personajes seleccionados, más reciente primero
@@ -122,7 +146,8 @@ end
 ----------------------------------------------------------------------
 -- Lo que llega del libro de cuentas (Ledger)
 ----------------------------------------------------------------------
-local EXPENSE_CATS = { repair = true, vendorbuy = true }
+-- Gastos de la sesión: reparar, comprar al vendedor, fianzas y cancelar subastas
+local EXPENSE_CATS = { repair = true, vendorbuy = true, ahdeposit = true, ahcancel = true }
 
 function F:OnMoney(cat, delta)
     local f = Cur()
@@ -134,6 +159,19 @@ function F:OnMoney(cat, delta)
     else
         return
     end
+    Fire()
+end
+
+-- Venta real de algo conseguido en la sesión (al vendedor o subasta cobrada).
+-- Solo cuenta hasta las unidades que sacaste en la sesión; lo de antes no.
+function F:OnItemSold(itemID, count, amount)
+    local f = Cur()
+    if not f or not itemID or not count or count <= 0 or not amount or amount <= 0 then return end
+    local n = math.min(count, Unsold(f, itemID))
+    if n <= 0 then return end
+    f.soldItems = f.soldItems or {}
+    f.soldItems[itemID] = (f.soldItems[itemID] or 0) + n
+    f.sold = (f.sold or 0) + amount * n / count
     Fire()
 end
 

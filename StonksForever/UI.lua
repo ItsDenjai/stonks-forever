@@ -541,6 +541,18 @@ local function FillColumn(col, order, labels, values, total)
     col.total:SetText(T.Money(total))
 end
 
+-- Tooltip explicativo al pasar el ratón por una tarjeta
+local function CardTip(card, title, text)
+    card:EnableMouse(true)
+    card:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(title)
+        GameTooltip:AddLine(text, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 function UI:BuildBalance(p)
     bal.period = ButtonGroup(p, PERIODS, 80, function() UI:Refresh() end)
     bal.period.first:SetPoint("TOPLEFT", 0, 0)
@@ -578,16 +590,6 @@ function UI:BuildBalance(p)
     bal.cLoot  = Card(p, Tr["Botín enemigos"], (cw + gap) * 4, cw)
     bal.cMat   = Card(p, Tr["Materiales"], (cw + gap) * 5, cw)
     bal.cAH    = Card(p, Tr["Ventas subasta"], (cw + gap) * 6, cw)
-    local function CardTip(card, title, text)
-        card:EnableMouse(true)
-        card:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:AddLine(title)
-            GameTooltip:AddLine(text, 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        card:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    end
     CardTip(bal.cLoot, Tr["Botín de enemigos"], Tr["Lo que valen los objetos despojados de cadáveres y cofres que aún no has vendido (lo vendido ya cuenta en Ingresos). No incluye lo que recolectas (minería, hierbas, desuello, pesca)."])
     CardTip(bal.cMat, Tr["Materiales vendidos"], Tr["Oro que has sacado vendiendo materiales que recolectaste (en subasta o al vendedor). Lo que usas para craftear no cuenta."])
     CardTip(bal.cAH, Tr["Ventas en subasta"], Tr["Oro cobrado del correo por tus ventas en la casa de subastas, ya sin la comisión."])
@@ -1235,11 +1237,16 @@ function UI:BuildFarm(p)
     local cw, gap = 102, 7
     farm.cTime   = Card(p, Tr["Tiempo"], 0, cw)
     farm.cGold   = Card(p, Tr["Oro despojado"], (cw + gap), cw)
-    farm.cLoot   = Card(p, Tr["Botín enemigos"], (cw + gap) * 2, cw)
-    farm.cGather = Card(p, Tr["Recolectado"], (cw + gap) * 3, cw)
-    farm.cExp    = Card(p, Tr["Gastos"], (cw + gap) * 4, cw)
-    farm.cTotal  = Card(p, Tr["Total"], (cw + gap) * 5, cw)
-    farm.cRate   = Card(p, Tr["Por hora"], (cw + gap) * 6, W - 16 - (cw + gap) * 6)
+    farm.cLoot   = Card(p, Tr["Vendido"], (cw + gap) * 2, cw)
+    farm.cGather = Card(p, Tr["Gastos"], (cw + gap) * 3, cw)
+    farm.cExp    = Card(p, Tr["Cobrado"], (cw + gap) * 4, cw)
+    farm.cTotal  = Card(p, Tr["Por vender (est.)"], (cw + gap) * 5, cw)
+    farm.cRate   = Card(p, Tr["Cobrado / hora"], (cw + gap) * 6, W - 16 - (cw + gap) * 6)
+    CardTip(farm.cLoot, Tr["Vendido"], Tr["Lo que has cobrado vendiendo cosas sacadas en esta sesión (al vendedor o ventas de subasta ya cobradas del correo). Publicar en la subasta no cuenta hasta que se vende."])
+    CardTip(farm.cGather, Tr["Gastos"], Tr["Reparaciones, compras al vendedor, fianzas de subasta y cancelaciones durante la sesión."])
+    CardTip(farm.cExp, Tr["Cobrado"], Tr["Oro real de la sesión: oro despojado + vendido - gastos."])
+    CardTip(farm.cTotal, Tr["Por vender (estimado)"], Tr["Lo que vale, a precios de subasta de hoy, lo que has sacado en la sesión y aún no has vendido. Es una estimación: no es oro hasta que lo vendas."])
+    CardTip(farm.cRate, Tr["Cobrado / hora"], Tr["Oro real por hora. En la línea de arriba ves también el total por hora contando lo que tienes por vender."])
 
     local half = (W - 16 - 8) / 2
     farm.itemsTitle = Text(p, "GameFontNormal"); farm.itemsTitle:SetPoint("TOPLEFT", 0, -92)
@@ -1303,18 +1310,19 @@ function UI:RefreshFarmLive()
     local v = F:Value(f)
     if live then
         local state = F:IsRunning() and Tr["|cff4ce666En marcha|r"] or Tr["|cffffd100En pausa|r"]
-        farm.status:SetText(state .. "  ·  " .. T.Clock(v.secs) .. "  ·  " .. (GetRealZoneText() or ""))
+        farm.status:SetText(state .. "  ·  " .. T.Clock(v.secs) .. "  ·  " .. (GetRealZoneText() or "")
+            .. (v.perHour and ("  ·  " .. Tr["total estimado "] .. T.Money(v.perHour, true) .. Tr["/h"]) or ""))
     else
         farm.status:SetText((Tr["|cff40c0ffSesión del %s en %s|r  ·  |cffaaaaaa(clic de nuevo para volver a la actual)|r"]):format(
             date("%d/%m %H:%M", f.start), f.zone or "?"))
     end
     farm.cTime.value:SetText(live and T.Clock(v.secs) or T.Duration(v.secs))
     farm.cGold.value:SetText(T.Money(v.gold))
-    farm.cLoot.value:SetText(T.Money(v.loot))
-    farm.cGather.value:SetText(T.Money(v.gather))
-    farm.cExp.value:SetText(T.Money(v.exp))
-    farm.cTotal.value:SetText(T.Money(v.total, true))
-    farm.cRate.value:SetText(v.perHour and T.Money(v.perHour, true) or "—")
+    farm.cLoot.value:SetText(T.Money(v.sold))
+    farm.cGather.value:SetText(T.Money(v.exp))
+    farm.cExp.value:SetText(T.Money(v.cash, true))
+    farm.cTotal.value:SetText("|cffaaaaaa~|r" .. T.Money(v.pending))
+    farm.cRate.value:SetText(v.cashPerHour and T.Money(v.cashPerHour, true) or "—")
 end
 
 function UI:RefreshFarm()
@@ -1329,7 +1337,8 @@ function UI:RefreshFarm()
         for _, src in ipairs({ f.items or {}, f.gather or {} }) do
             for id, n in pairs(src) do
                 local v = A:RawValue(id)
-                data[#data + 1] = { itemID = id, count = n, value = (v or 0) * n, gather = src == f.gather }
+                local soldN = math.min(n, (f.soldItems or {})[id] or 0)
+                data[#data + 1] = { itemID = id, count = n, sold = soldN, value = (v or 0) * (n - soldN), gather = src == f.gather }
             end
         end
         table.sort(data, function(a, b) return a.value > b.value end)
@@ -1340,7 +1349,8 @@ function UI:RefreshFarm()
         local _, _, _, icon = T.ItemInfo(it.itemID)
         row.itemID = it.itemID
         row.icon:SetTexture(icon or 134400)
-        row.cells[1]:SetText(T.ItemName(it.itemID) .. (it.gather and " |cff888888" .. Tr["(recolectado)"] .. "|r" or ""))
+        row.cells[1]:SetText(T.ItemName(it.itemID) .. (it.gather and " |cff888888" .. Tr["(recolectado)"] .. "|r" or "")
+            .. (it.sold > 0 and (" |cff4ce666" .. Tr["(%d vendidos)"] .. "|r"):format(it.sold) or ""))
         row.cells[2]:SetText(it.count)
         row.cells[3]:SetText(T.Money(it.value))
     end)
@@ -1366,9 +1376,10 @@ function UI:RefreshFarm()
             GameTooltip:AddLine((Tr["Sesión del %s"]):format(date("%d/%m %H:%M", hf.start)))
             if not T.Ledger:GetFilter() then GameTooltip:AddLine(T.Ledger:CharLabel(h.char), 0.7, 0.7, 0.7) end
             GameTooltip:AddDoubleLine(Tr["Oro despojado"], T.Money(v.gold), 1, 1, 1, 1, 1, 1)
-            GameTooltip:AddDoubleLine(Tr["Botín enemigos"], T.Money(v.loot), 1, 1, 1, 1, 1, 1)
-            GameTooltip:AddDoubleLine(Tr["Recolectado"], T.Money(v.gather), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Vendido"], T.Money(v.sold), 1, 1, 1, 1, 1, 1)
             GameTooltip:AddDoubleLine(Tr["Gastos"], T.Money(v.exp), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Cobrado"], T.Money(v.cash, true), 1, 0.82, 0, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Por vender (est.)"], T.Money(v.pending), 1, 1, 1, 0.7, 0.7, 0.7)
             GameTooltip:AddDoubleLine(Tr["Total"], T.Money(v.total, true), 1, 0.82, 0, 1, 1, 1)
             GameTooltip:AddLine(Tr["Clic para ver sus objetos."], 0.6, 0.6, 0.6)
             GameTooltip:Show()
@@ -1431,8 +1442,8 @@ function UI:UpdateTracker()
     local v = F:Value(F:Current())
     tracker.title:SetText(F:IsRunning() and Tr["|cff4ce666Farmeando|r"] or Tr["|cffffd100En pausa|r"])
     tracker.clock:SetText(T.Clock(v.secs))
-    tracker.total:SetText(Tr["Total: "] .. T.Money(v.total, true))
-    tracker.rate:SetText(v.perHour and (T.Money(v.perHour, true) .. Tr["/h"]) or "")
+    tracker.total:SetText(Tr["Cobrado: "] .. T.Money(v.cash, true) .. "  |cffaaaaaa+~" .. T.Money(v.pending) .. "|r")
+    tracker.rate:SetText(v.cashPerHour and (T.Money(v.cashPerHour, true) .. Tr["/h"]) or "")
     tracker.pause:SetText(F:IsRunning() and Tr["Pausa"] or Tr["Seguir"])
     tracker:Show()
 end

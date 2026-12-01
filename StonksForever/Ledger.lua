@@ -894,6 +894,8 @@ local function LogSale(index)
     e.unit = e.qty and bid / e.qty or nil
     L:AddMaterialSale(saleID, bid - (consignment or 0))
     L:AddLootSale(saleID, e.qty or 1)
+    -- Para la sesión de farmeo: lo cobrado de verdad (con la fianza que te devuelven)
+    if T.Farm and saleID then T.Farm:OnItemSold(saleID, e.qty or 1, bid - (consignment or 0) + (deposit or 0)) end
     Log(e)
 end
 
@@ -1020,6 +1022,7 @@ T:OnInit(function()
         if sellPrice and sellPrice > 0 then
             L:AddMaterialSale(info.itemID, sellPrice * (info.stackCount or 1))
             L:AddLootSale(info.itemID, info.stackCount or 1)
+            if T.Farm then T.Farm:OnItemSold(info.itemID, info.stackCount or 1, sellPrice * (info.stackCount or 1)) end
         end
     end
     if C_Container and C_Container.UseContainerItem then hooksecurefunc(C_Container, "UseContainerItem", OnUseItem)
