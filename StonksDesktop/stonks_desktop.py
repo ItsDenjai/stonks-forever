@@ -27,6 +27,11 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "config.json")
 DASHBOARD = os.path.join(HERE, "dashboard.html")
+# Logo de la página (cabecera) e icono de la pestaña del navegador
+STATIC = {
+    "/icon.png": (os.path.join(HERE, "icon.png"), "image/png"),
+    "/favicon.ico": (os.path.join(HERE, "stonks.ico"), "image/x-icon"),
+}
 SV_NAME = "StonksForever.lua"
 
 
@@ -325,6 +330,13 @@ def make_handler(store):
             if route in ("/", "/index.html"):
                 with open(DASHBOARD, "rb") as f:
                     self.send(200, f.read(), "text/html; charset=utf-8")
+            elif route in STATIC:
+                path, ctype = STATIC[route]
+                if os.path.exists(path):
+                    with open(path, "rb") as f:
+                        self.send(200, f.read(), ctype)
+                else:
+                    self.send(404, json.dumps({"error": "no existe"}))
             elif route == "/api/version":
                 self.send(200, json.dumps({"version": store.version()}))
             elif route == "/api/data":

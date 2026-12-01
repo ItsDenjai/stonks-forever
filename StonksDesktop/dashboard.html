@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stonks Forever · Economía</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.png" type="image/png">
 <style>
   :root {
     color-scheme: dark;
@@ -39,7 +41,9 @@
          font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 24px 48px; }
   header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; display: flex; align-items: center; gap: 10px; }
+  h1 .logo { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border);
+             box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); flex: none; }
   h1 .f { color: var(--pos); }
   h1 .s { color: var(--accent); }
   .meta { color: var(--text-muted); font-size: 12px; }
@@ -123,7 +127,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1><span class="s">Stonks</span> <span class="f">Forever</span> · Economía</h1>
+    <h1><img class="logo" src="/icon.png" alt="" width="40" height="40"><span><span class="s">Stonks</span> <span class="f">Forever</span> · Economía</span></h1>
     <div class="meta" id="meta">Cargando…</div>
     <div class="spacer"></div>
     <select id="charSel" aria-label="Personaje"></select>
