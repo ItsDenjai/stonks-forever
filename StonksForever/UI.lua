@@ -1098,6 +1098,18 @@ function UI:RefreshCraft()
         row.cells[4]:SetText(T.Money(it.value))
         row.cells[5]:SetText(T.Money(it.profit, true))
         row.cells[6]:SetText(it.known and Tr["|cff40ff40Sabes|r"] or Tr["|cff888888—|r"])
+        -- Fondo verde si da beneficio, rojo si pierdes, con una barra de color a la izquierda
+        if not row.tint then
+            row.tint = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+            row.tint:SetAllPoints()
+            row.bar = row:CreateTexture(nil, "ARTWORK")
+            row.bar:SetPoint("TOPLEFT"); row.bar:SetPoint("BOTTOMLEFT"); row.bar:SetWidth(3)
+        end
+        if it.profit > 0 then
+            row.tint:SetColorTexture(0.3, 0.9, 0.4, 0.13); row.bar:SetColorTexture(0.3, 0.9, 0.4, 0.9)
+        else
+            row.tint:SetColorTexture(0.95, 0.3, 0.3, 0.13); row.bar:SetColorTexture(0.95, 0.3, 0.3, 0.9)
+        end
     end)
 end
 
