@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.21
+--------------------------------------------------------------
+Improvements:
+  * The zone levels in Tips > Materials are now WoW Forever's own,
+    taken from Wowhead (wowhead.com/forever/zones): about 70 zones and
+    dungeons with a level, including the server's new ones such as
+    Riverglades (36-44) and Zephras Isle (1-12). Works with the game
+    in Spanish and in English.
+
+--------------------------------------------------------------
  v0.2.20
 --------------------------------------------------------------
 New:

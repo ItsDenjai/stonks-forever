@@ -107,9 +107,10 @@ end
 
 ----------------------------------------------------------------------
 -- Nivel de la zona en la que estás
--- 1) Lo que diga el juego (C_Map.GetMapLevels), si da un rango concreto.
--- 2) La tabla de abajo (niveles clásicos de cada zona).
--- 3) Si no se sabe, tu nivel ± 3.
+-- 1) Los niveles de WoW Forever sacados de Wowhead (por nombre de zona).
+-- 2) Lo que diga el juego (C_Map.GetMapLevels), si da un rango concreto.
+-- 3) La tabla por id de mapa (niveles clásicos de cada zona).
+-- 4) Si no se sabe, tu nivel ± 3.
 -- Los addons no pueden conectarse a internet (ni a Wowhead), así que los
 -- datos van dentro del addon.
 ----------------------------------------------------------------------
@@ -136,6 +137,129 @@ local ZONE_LEVELS = {
     [1452] = { 53, 60 }, [1451] = { 55, 60 }, [1430] = { 55, 60 },
 }
 
+-- Niveles de las zonas de WoW Forever según Wowhead (wowhead.com/forever/zones),
+-- por nombre en español y en inglés. Es lo primero que se mira: incluye las zonas
+-- nuevas del servidor (Clarofluvial, Isla de Zephras...).
+local ZONE_BY_NAME = {
+    ["Clarofluvial"] = { 36, 44 },
+    ["Riverglades"] = { 36, 44 },
+    ["Monasterio Escarlata"] = { 26, 45 },
+    ["Scarlet Monastery"] = { 26, 45 },
+    ["Castillo de Colmillo Oscuro"] = { 22, 30 },
+    ["Shadowfang Keep"] = { 22, 30 },
+    ["Desolace"] = { 30, 39 },
+    ["Vega de Tuercespina"] = { 30, 50 },
+    ["Stranglethorn Vale"] = { 30, 50 },
+    ["Las Minas de la Muerte"] = { 15, 25 },
+    ["The Deadmines"] = { 15, 25 },
+    ["Cumbre de Roca Negra"] = { 55, 60 },
+    ["Blackrock Spire"] = { 55, 60 },
+    ["Azshara"] = { 42, 55 },
+    ["Horado Rajacieno"] = { 32, 42 },
+    ["Razorfen Kraul"] = { 32, 42 },
+    ["Cavernas de Brazanegra"] = { 22, 32 },
+    ["Blackfathom Deeps"] = { 22, 32 },
+    ["Marjal Revolcafango"] = { 36, 61 },
+    ["Dustwallow Marsh"] = { 36, 61 },
+    ["Tierras del Interior"] = { 41, 56 },
+    ["The Hinterlands"] = { 41, 56 },
+    ["Feralas"] = { 41, 60 },
+    ["Zul'Farrak"] = { 46, 56 },
+    ["Los Humedales"] = { 20, 30 },
+    ["Wetlands"] = { 20, 30 },
+    ["Vallefresno"] = { 19, 30 },
+    ["Ashenvale"] = { 19, 30 },
+    ["Uldaman"] = { 42, 52 },
+    ["El Templo de Atal'Hakkar"] = { 50, 60 },
+    ["The Temple of Atal'Hakkar"] = { 50, 60 },
+    ["Frondavil"] = { 47, 54 },
+    ["Felwood"] = { 47, 54 },
+    ["Tierras Inhóspitas"] = { 36, 45 },
+    ["Badlands"] = { 36, 45 },
+    ["Cuevas de los Lamentos"] = { 17, 27 },
+    ["Wailing Caverns"] = { 17, 27 },
+    ["Tierras Altas de Arathi"] = { 30, 40 },
+    ["Arathi Highlands"] = { 30, 40 },
+    ["Tanaris"] = { 40, 50 },
+    ["Laderas de Trabalomas"] = { 20, 31 },
+    ["Hillsbrad Foothills"] = { 20, 31 },
+    ["Maraudon"] = { 42, 52 },
+    ["Sierra Espolón"] = { 15, 25 },
+    ["Stonetalon Mountains"] = { 15, 25 },
+    ["Isla de Zephras"] = { 1, 12 },
+    ["Zephras Isle"] = { 1, 12 },
+    ["La Masacre"] = { 44, 54 },
+    ["Dire Maul"] = { 44, 54 },
+    ["Profundidades de Roca Negra"] = { 52, 60 },
+    ["Blackrock Depths"] = { 52, 60 },
+    ["Zahúrda Rajacieno"] = { 37, 47 },
+    ["Razorfen Downs"] = { 37, 47 },
+    ["Cuna del Invierno"] = { 55, 60 },
+    ["Winterspring"] = { 55, 60 },
+    ["Tierras de la Peste del Oeste"] = { 46, 57 },
+    ["Western Plaguelands"] = { 46, 57 },
+    ["Pantano de las Penas"] = { 36, 43 },
+    ["Swamp of Sorrows"] = { 36, 43 },
+    ["Los Baldíos"] = { 10, 33 },
+    ["The Barrens"] = { 10, 33 },
+    ["Las Mazmorras"] = { 22, 32 },
+    ["The Stockade"] = { 22, 32 },
+    ["Gnomeregan"] = { 26, 36 },
+    ["La Garganta de Fuego"] = { 43, 56 },
+    ["Searing Gorge"] = { 43, 56 },
+    ["Stratholme"] = { 48, 58 },
+    ["Tierras de la Peste del Este"] = { 54, 59 },
+    ["Eastern Plaguelands"] = { 54, 59 },
+    ["Bosque del Ocaso"] = { 10, 30 },
+    ["Duskwood"] = { 10, 30 },
+    ["Scholomance"] = { 55, 60 },
+    ["Las Mil Agujas"] = { 6, 35 },
+    ["Thousand Needles"] = { 6, 35 },
+    ["Páramos de Poniente"] = { 9, 18 },
+    ["Westfall"] = { 9, 18 },
+    ["Cráter de Un'Goro"] = { 48, 55 },
+    ["Un'Goro Crater"] = { 48, 55 },
+    ["Montañas Crestagrana"] = { 15, 25 },
+    ["Redridge Mountains"] = { 15, 25 },
+    ["Loch Modan"] = { 10, 18 },
+    ["Montañas de Alterac"] = { 27, 39 },
+    ["Alterac Mountains"] = { 27, 39 },
+    ["Las Tierras Devastadas"] = { 46, 63 },
+    ["Blasted Lands"] = { 46, 63 },
+    ["Claro de la Luna"] = { 15, 15 },
+    ["Moonglade"] = { 15, 15 },
+    ["Las Estepas Ardientes"] = { 50, 59 },
+    ["Burning Steppes"] = { 50, 59 },
+    ["Bosque de Argénteos"] = { 10, 20 },
+    ["Silverpine Forest"] = { 10, 20 },
+    ["Sima Ígnea"] = { 15, 25 },
+    ["Ragefire Chasm"] = { 15, 25 },
+    ["Silithus"] = { 55, 59 },
+    ["Costa Oscura"] = { 11, 19 },
+    ["Darkshore"] = { 11, 19 },
+    ["Paso de la Muerte"] = { 50, 60 },
+    ["Deadwind Pass"] = { 50, 60 },
+    ["Claros de Tirisfal"] = { 1, 12 },
+    ["Tirisfal Glades"] = { 1, 12 },
+    ["Bosque de Elwynn"] = { 1, 10 },
+    ["Elwynn Forest"] = { 1, 10 },
+    ["Mulgore"] = { 1, 10 },
+    ["Dun Morogh"] = { 1, 12 },
+    ["Teldrassil"] = { 1, 11 },
+    ["Durotar"] = { 1, 10 },
+    ["Núcleo de Magma"] = { 60, 60 },
+    ["Molten Core"] = { 60, 60 },
+    ["Zul'Gurub"] = { 60, 60 },
+    ["Ahn'Qiraj"] = { 60, 60 },
+    ["Naxxramas"] = { 60, 60 },
+    ["Guarida de Alanegra"] = { 60, 60 },
+    ["Blackwing Lair"] = { 60, 60 },
+    ["Ruinas de Ahn'Qiraj"] = { 60, 60 },
+    ["Ruins of Ahn'Qiraj"] = { 60, 60 },
+    ["Templo Sumergido"] = { 50, 60 },
+    ["Sunken Temple"] = { 50, 60 },
+}
+
 -- Sube por el mapa hasta llegar a la zona (no la subzona ni el continente)
 local function ZoneMapID()
     if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
@@ -155,6 +279,8 @@ end
 -- Zona actual: nombre, nivel mínimo, nivel máximo y de dónde sale el dato
 function Adv:CurrentZone()
     local name = GetRealZoneText and GetRealZoneText() or "?"
+    local w = ZONE_BY_NAME[name]
+    if w then return name, w[1], w[2], "wowhead" end
     local mapID = ZoneMapID()
     if mapID and C_Map.GetMapLevels then
         local ok, lo, hi = pcall(C_Map.GetMapLevels, mapID)

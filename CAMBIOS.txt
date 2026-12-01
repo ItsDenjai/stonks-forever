@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.21
+--------------------------------------------------------------
+Mejoras:
+  * Los niveles de zona de Consejos > Materiales ahora son los de WoW
+    Forever, sacados de Wowhead (wowhead.com/forever/zones): unas 70
+    zonas y mazmorras con nivel, incluidas las nuevas del servidor
+    como Clarofluvial (36-44) o la Isla de Zephras (1-12). Funciona
+    con el juego en español y en inglés.
+
+--------------------------------------------------------------
  v0.2.20
 --------------------------------------------------------------
 Novedades:
