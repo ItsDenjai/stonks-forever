@@ -1144,7 +1144,7 @@ function UI:RefreshAH()
         r.cells[1]:SetText(date("%d/%m %H:%M", e.t))
         r.cells[2]:SetText(k[2] .. k[1] .. "|r")
         r.cells[3]:SetText(e.item and T.ItemName(e.item) or e.name or Tr["|cff888888(desconocido)|r"])
-        r.cells[4]:SetText(e.qty or "")
+        r.cells[4]:SetText(e.qty or (e.kind == "sale" and "|cff888888?|r" or ""))
         r.cells[5]:SetText(e.unit and T.Money(e.unit) or "")
         r.cells[6]:SetText(e.total and T.Money(e.total) or "")
         local d = {}
@@ -1526,7 +1526,12 @@ function UI:RefreshStats()
     SetRec(stats.streak, (Tr["%d días"]):format(s.bestStreak or 0), (Tr["Racha actual: %d"]):format(s.streak or 0))
 
     local function ItemTxt(e) return e.item and T.ItemName(e.item) or e.name or "?" end
-    if s.bestSale then SetRec(stats.bestSale, T.Money(s.bestSale.total), ItemTxt(s.bestSale) .. (s.bestSale.qty and s.bestSale.qty > 1 and (" x" .. s.bestSale.qty) or "") .. "  ·  " .. DateText(s.bestSale.t))
+    local function QtyTxt(e)
+        if not e.qty then return " |cff888888" .. Tr["(cantidad desconocida)"] .. "|r" end
+        if e.qty > 1 then return (" x%d |cff888888(%s c/u)|r"):format(e.qty, T.Money(e.total / e.qty)) end
+        return ""
+    end
+    if s.bestSale then SetRec(stats.bestSale, T.Money(s.bestSale.total), ItemTxt(s.bestSale) .. QtyTxt(s.bestSale) .. "  ·  " .. DateText(s.bestSale.t))
     else SetRec(stats.bestSale) end
     if s.bigBuy then SetRec(stats.bigBuy, T.Money(s.bigBuy.total), (s.bigBuy.item and T.ItemName(s.bigBuy.item) or Tr["Compra"]) .. "  ·  " .. DateText(s.bigBuy.t))
     else SetRec(stats.bigBuy) end

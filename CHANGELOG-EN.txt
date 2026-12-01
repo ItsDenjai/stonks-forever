@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.14
+--------------------------------------------------------------
+Fixes:
+  * Auction sales now record how many units you sold. The server
+    doesn't send the quantity in the mail invoice, so it's read from
+    the mail subject or, failing that, from your last post of that
+    item (total / unit price). Old sales are fixed automatically
+    when possible.
+  * "Best auction sale" shows the quantity and the unit price, for
+    example: Peacebloom x25 (90 c each). In "AH Sales", a quantity
+    that can't be known shows as "?".
+
+--------------------------------------------------------------
  v0.2.13
 --------------------------------------------------------------
 New:

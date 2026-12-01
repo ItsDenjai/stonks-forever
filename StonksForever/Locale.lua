@@ -392,6 +392,7 @@ local EN = {
     ["Haz una sesión de 10 min o más en Farmeo."] = "Do a session of 10 min or more in Farming.",
     ["%s  ·  %d%% de lo que ganas"] = "%s  ·  %d%% of what you earn",
     ["%s  ·  %d%% de lo que gastas"] = "%s  ·  %d%% of what you spend",
+    ["(cantidad desconocida)"] = "(unknown quantity)",
 }
 
 local LANGS = { es = true, en = true }

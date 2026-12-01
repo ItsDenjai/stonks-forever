@@ -824,6 +824,22 @@ local function HookAH()
     T:On("COMMODITY_SEARCH_RESULTS_UPDATED", function(itemID) lastSearchKey = { itemID = itemID } end)
 end
 
+-- Cantidad de una venta cuando la factura no la trae (este servidor manda 0):
+-- buscamos la última vez que publicaste ese objeto y dividimos por su precio
+local function InferSaleQty(sale, log)
+    if not sale.item or not sale.total then return nil end
+    local post
+    for _, e in ipairs(log) do
+        if e.kind == "post" and e.item == sale.item and e.unit and e.unit > 0
+            and (e.t or 0) <= (sale.t or time()) then post = e end
+    end
+    if not post then return nil end
+    local q = sale.total / post.unit
+    local r = math.floor(q + 0.5)
+    if r >= 1 and math.abs(q - r) <= 0.02 * q + 0.01 then return r end
+    return nil
+end
+
 -- Ventas: el correo de la subasta trae la factura (precio, comisión, fianza)
 local seenInvoices = {}
 local function LogSale(index)
@@ -833,12 +849,21 @@ local function LogSale(index)
     local key = table.concat({ tostring(itemName), tostring(bid), tostring(count), tostring(buyer) }, "|")
     if seenInvoices[key] and GetTime() - seenInvoices[key] < 10 then return end
     seenInvoices[key] = GetTime()
-    count = count or 1
     local saleID = IDFromName(itemName)
+    -- Cantidad: de la factura, del asunto del correo ("... (5)") o deducida de tu publicación
+    if not count or count < 1 then
+        count = nil
+        local ok, _, _, _, subject = pcall(GetInboxHeaderInfo, index)
+        local n = ok and type(subject) == "string" and not T.IsSecret(subject) and tonumber(subject:match("%((%d+)%)%s*$"))
+        if n and n > 0 then count = n end
+    end
+    local e = { kind = "sale", name = itemName, item = saleID, qty = count, total = bid,
+                cut = consignment, deposit = deposit, t = time() }
+    e.qty = e.qty or InferSaleQty(e, T.charDB.ahlog)
+    e.unit = e.qty and bid / e.qty or nil
     L:AddMaterialSale(saleID, bid - (consignment or 0))
-    L:AddLootSale(saleID, count)
-    Log({ kind = "sale", name = itemName, item = saleID, qty = count, total = bid,
-          unit = bid / math.max(1, count), cut = consignment, deposit = deposit })
+    L:AddLootSale(saleID, e.qty or 1)
+    Log(e)
 end
 
 local expiredPattern
@@ -864,6 +889,13 @@ T:OnInit(function()
     L:ResetSession()
     TrackGoldFn = TrackGold
     SeedRecords()
+    -- Ventas antiguas guardadas con cantidad 0: la deducimos si se puede
+    for _, e in ipairs(T.charDB.ahlog or {}) do
+        if e.kind == "sale" and (e.qty or 0) < 1 then
+            e.qty = InferSaleQty(e, T.charDB.ahlog)
+            e.unit = e.qty and e.total and e.total / e.qty or nil
+        end
+    end
     Prune()
     -- Objetos despojados en días anteriores (datos de versiones previas)
     for _, d in pairs(T.charDB.days) do

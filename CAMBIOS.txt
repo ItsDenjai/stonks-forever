@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.14
+--------------------------------------------------------------
+Arreglos:
+  * Las ventas en subasta ya apuntan cuántas unidades vendiste. El
+    servidor no manda la cantidad en la factura del correo, así que
+    se saca del asunto del correo o, si no, de tu última publicación
+    de ese objeto (total / precio por unidad). Las ventas antiguas se
+    corrigen solas cuando se puede.
+  * "Mejor venta en subasta" muestra la cantidad y el precio por
+    unidad, por ejemplo: Flor de paz x25 (90 c/u). En "Ventas AH",
+    la cantidad que no se puede saber sale como "?".
+
+--------------------------------------------------------------
  v0.2.13
 --------------------------------------------------------------
 Novedades:
