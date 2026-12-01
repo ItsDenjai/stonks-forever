@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.8
+--------------------------------------------------------------
+Changes:
+  * New logo: the suited Stonks orc in front of the stock market. It
+    shows in the panel, the minimap button, the addon list and the
+    Stonks Desktop icon. The addon icon now has a higher resolution
+    (128x128).
+
+--------------------------------------------------------------
  v0.2.7
 --------------------------------------------------------------
 New:

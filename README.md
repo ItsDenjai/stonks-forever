@@ -1,5 +1,7 @@
 # Stonks Forever
 
+![Stonks Forever](docs/logo.jpg)
+
 Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en español e inglés.
 
 - **Precios en los tooltips:** precio de mercado y mínimo de la subasta, precio de vendedor y qué hacer con cada objeto.
@@ -44,5 +46,7 @@ Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt`
 | `StonksDesktop/` | Programa de escritorio (Python 3) |
 | `CAMBIOS.txt` / `CHANGELOG-EN.txt` | Novedades de cada versión |
 | `LEEME.txt` / `README-EN.txt` | Instrucciones para jugadores |
+| `docs/` | Logo e icono |
+| `tools/` | Scripts para crear el zip y las notas de cada versión |
 
 Tus datos se quedan en tu PC, en la carpeta `WTF` del juego: el addon no envía nada a internet.
