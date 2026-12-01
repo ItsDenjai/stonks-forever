@@ -3,6 +3,20 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.15
+--------------------------------------------------------------
+New:
+  * In Tips, new "Scan top" tab: the 50 most expensive items at the
+    auction house, the ones you'd love to see drop. It shows the
+    price, how many are listed and when they were seen. Only prices
+    from the last week count, and items sold by NPCs are left out.
+  * The written tips add the most expensive item at the auction
+    house right now.
+Changes:
+  * The tabs on the right of Tips are now "Materials", "Resale" and
+    "Scan top".
+
+--------------------------------------------------------------
  v0.2.14
 --------------------------------------------------------------
 Fixes:

@@ -393,6 +393,13 @@ local EN = {
     ["%s  ·  %d%% de lo que ganas"] = "%s  ·  %d%% of what you earn",
     ["%s  ·  %d%% de lo que gastas"] = "%s  ·  %d%% of what you spend",
     ["(cantidad desconocida)"] = "(unknown quantity)",
+    ["Reventa"] = "Resale",
+    ["Top del escaneo"] = "Scan top",
+    ["En venta"] = "Listed",
+    ["Visto"] = "Seen",
+    ["Escanea la subasta y aquí verás lo más caro que hay a la venta."] = "Scan the auction house and you'll see the most expensive items for sale here.",
+    ["Lo más caro visto en la última semana  ·  |cff888888~|r: poco en venta"] = "Most expensive seen in the last week  ·  |cff888888~|r: few for sale",
+    ["Lo más caro de la subasta ahora: %s, a %s. ¡Ojalá te caiga!"] = "Most expensive at the auction house right now: %s, at %s. Hope it drops for you!",
 }
 
 local LANGS = { es = true, en = true }

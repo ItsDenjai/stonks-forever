@@ -1603,7 +1603,7 @@ function UI:BuildTips(p)
     note:SetText(Tr["Fiable a partir de 15 min en la zona."])
 
     -- Derecha: Materiales o Reventa de vendedor
-    tips.right = ButtonGroup(p, { { "mats", Tr["Materiales para ti"] }, { "flips", Tr["Reventa de vendedor"] } }, 150,
+    tips.right = ButtonGroup(p, { { "mats", Tr["Materiales"] }, { "flips", Tr["Reventa"] }, { "top", Tr["Top del escaneo"] } }, 120,
         function() UI:Refresh() end)
     tips.right.first:SetPoint("TOPLEFT", half + 8, -122)
     tips.right:Select("mats")
@@ -1623,6 +1623,16 @@ function UI:BuildTips(p)
     tips.flips.box:SetPoint("TOPLEFT", half + 8, -146); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
     tips.flipsEmpty = Text(tips.flips.box, "GameFontDisable", "CENTER")
     tips.flipsEmpty:SetPoint("CENTER"); tips.flipsEmpty:SetWidth(half - 40); tips.flipsEmpty:SetWordWrap(true)
+    tips.top = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 156, icon = true },
+        { title = Tr["Precio/u"], x = 162, w = 86, justify = "RIGHT" },
+        { title = Tr["En venta"], x = 252, w = 44, justify = "RIGHT" },
+        { title = Tr["Visto"], x = 300, w = 46, justify = "RIGHT" },
+    })
+    tips.top.box:SetPoint("TOPLEFT", half + 8, -146); tips.top.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.topEmpty = Text(tips.top.box, "GameFontDisable", "CENTER")
+    tips.topEmpty:SetPoint("CENTER"); tips.topEmpty:SetWidth(half - 40); tips.topEmpty:SetWordWrap(true)
+    tips.topEmpty:SetText(Tr["Escanea la subasta y aquí verás lo más caro que hay a la venta."])
     tips.legend = Text(p, "GameFontDisableSmall", "RIGHT"); tips.legend:SetPoint("BOTTOMRIGHT", 0, 4); tips.legend:SetWidth(half)
 end
 
@@ -1644,9 +1654,26 @@ function UI:RefreshTips()
         row.cells[4]:SetText(T.Money(z.total))
     end)
 
-    local showFlips = tips.right.selected == "flips"
-    tips.mats.box:SetShown(not showFlips)
+    local sel = tips.right.selected
+    local showFlips = sel == "flips"
+    tips.mats.box:SetShown(sel == "mats")
     tips.flips.box:SetShown(showFlips)
+    tips.top.box:SetShown(sel == "top")
+    if sel == "top" then
+        local top = A:TopItems(50)
+        tips.legend:SetText(Tr["Lo más caro visto en la última semana  ·  |cff888888~|r: poco en venta"])
+        tips.topEmpty:SetShown(#top == 0)
+        tips.top:SetData(top, function(row, it)
+            local _, _, _, icon = T.ItemInfo(it.itemID)
+            row.itemID = it.itemID
+            row.icon:SetTexture(icon or 134400)
+            row.cells[1]:SetText(T.ItemName(it.itemID))
+            row.cells[2]:SetText((it.qty < 3 and "|cff888888~|r" or "") .. T.Money(it.price))
+            row.cells[3]:SetText(it.qty > 0 and it.qty or "?")
+            row.cells[4]:SetText("|cff888888" .. T.Ago(it.last):gsub("^hace ", ""):gsub(" ago$", "") .. "|r")
+        end)
+        return
+    end
     if showFlips then
         local flips = A:Flips()
         tips.legend:SetText(Tr["Ganancia ya descontada la comisión  ·  |cff888888~|r: poco en venta  ·  |cffffd100!|r: stock limitado"])

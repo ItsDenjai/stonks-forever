@@ -244,6 +244,26 @@ function Adv:Flips()
     return list
 end
 
+----------------------------------------------------------------------
+-- Top del escaneo: lo más caro que hay en la subasta ("ojalá me cayera")
+-- Solo precios vistos en la última semana y nada que vendan los NPC.
+----------------------------------------------------------------------
+local TOP_MAX_AGE = 7 * 86400
+
+function Adv:TopItems(n)
+    n = n or 50
+    local list = {}
+    local now = time()
+    for id, p in pairs(T.realmDB and T.realmDB.prices or {}) do
+        if p.market and p.market > 0 and p.last and now - p.last <= TOP_MAX_AGE and not self:VendorSource(id) then
+            list[#list + 1] = { itemID = id, price = p.market, qty = p.qty or 0, last = p.last }
+        end
+    end
+    table.sort(list, function(a, b) return a.price > b.price end)
+    for i = #list, n + 1, -1 do list[i] = nil end
+    return list
+end
+
 -- Frases de consejo, de más a menos importante: { color, texto }
 function Adv:Tips()
     local tips = {}
@@ -317,6 +337,12 @@ function Adv:Tips()
             Fmt(bestFlip.itemID), bestFlip.npc, bestFlip.zone, T.Money(bestFlip.buy), T.Money(bestFlip.market), T.Money(bestFlip.profit)))
     elseif self:VendorCount() == 0 then
         add("muted", Tr["Abre la ventana de los vendedores que visites: el addon apunta lo que venden y te avisa si se puede revender en la subasta."])
+    end
+
+    -- 6) Para soñar: lo más caro de la subasta
+    local top = self:TopItems(1)[1]
+    if top then
+        add("muted", (Tr["Lo más caro de la subasta ahora: %s, a %s. ¡Ojalá te caiga!"]):format(Fmt(top.itemID), T.Money(top.price)))
     end
 
     if not T.realmDB.lastFullScan then

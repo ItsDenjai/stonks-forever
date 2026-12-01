@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.15
+--------------------------------------------------------------
+Novedades:
+  * En Consejos, nueva pestaña "Top del escaneo": los 50 objetos más
+    caros de la subasta, de los que ojalá te cayera uno. Muestra el
+    precio, cuántos hay a la venta y cuándo se vieron. Solo cuenta
+    precios de la última semana y no incluye lo que venden los NPC.
+  * Los consejos en texto añaden lo más caro de la subasta ahora.
+Cambios:
+  * Las pestañas de la derecha de Consejos se llaman ahora
+    "Materiales", "Reventa" y "Top del escaneo".
+
+--------------------------------------------------------------
  v0.2.14
 --------------------------------------------------------------
 Arreglos:
