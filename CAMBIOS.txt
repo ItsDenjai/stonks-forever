@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.10
+--------------------------------------------------------------
+Cambios:
+  * La sección Botín pasa a llamarse "Botín y bolsas" y se divide en
+    dos: a la izquierda lo que te va cayendo (Sesión, Hoy o 7 días) y
+    a la derecha lo que llevas en las bolsas, siempre a la vista.
+    Cada lado muestra su valor tal cual y el óptimo, y qué hacer con
+    cada objeto (Subasta, Vendedor o Craftear). Al pasar el ratón
+    sale el detalle completo.
+  * El menú lateral es un poco más ancho para que quepan los nombres.
+
+--------------------------------------------------------------
  v0.2.9
 --------------------------------------------------------------
 Cambios:

@@ -303,10 +303,10 @@ end
 ----------------------------------------------------------------------
 -- Menú lateral: cada sección cambia todo el contenido del panel
 ----------------------------------------------------------------------
-local SB = 140   -- ancho del menú lateral
+local SB = 152   -- ancho del menú lateral
 local SECTIONS = {
     { "balance", "Balance",      "Interface\\Icons\\INV_Misc_Coin_02" },
-    { "loot",    "Botín",        "Interface\\Icons\\INV_Misc_Bag_10" },
+    { "loot",    "Botín y bolsas", "Interface\\Icons\\INV_Misc_Bag_10" },
     { "farm",    "Farmeo",       "Interface\\Icons\\INV_Misc_PocketWatch_01" },
     { "craft",   "Conversiones", "Interface\\Icons\\Trade_BlackSmithing" },
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
@@ -936,50 +936,83 @@ end
 ----------------------------------------------------------------------
 local loot = {}
 
-function UI:BuildLoot(p)
-    loot.source = ButtonGroup(p, { { "session", Tr["Sesión"] }, { "today", Tr["Hoy"] }, { "7", Tr["7 días"] }, { "bags", Tr["Bolsas"] } }, 90,
-        function() UI:Refresh() end)
-    loot.source.first:SetPoint("TOPLEFT", 0, 0)
-    loot.source:Select("session")
-
-    loot.summary = Text(p, FONT, "RIGHT")
-    loot.summary:SetPoint("TOPRIGHT", 0, -5); loot.summary:SetWidth(380)
-
-    loot.list = List(p, {
-        { title = Tr["Objeto"], x = 4, w = 220, icon = true },
-        { title = Tr["Cant."], x = 226, w = 40, justify = "RIGHT" },
-        { title = Tr["Valor/u"], x = 272, w = 90, justify = "RIGHT" },
-        { title = Tr["Total"], x = 366, w = 100, justify = "RIGHT" },
-        { title = Tr["Recomendación"], x = 478, w = 255 },
-    })
-    loot.list.box:SetPoint("TOPLEFT", 0, -28); loot.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+-- Qué hacer con el objeto, en corto (el detalle sale al pasar el ratón)
+local function ShortAction(itemID)
+    local e = T.Analysis:Evaluate(itemID)
+    if not e or not e.raw then
+        if e and e.path then return Tr["|cff40ff40Craftear|r"] end
+        return Tr["|cff666666Sin datos|r"]
+    end
+    if e.path then return Tr["|cff40ff40Craftear|r"] end
+    if e.rawSrc == "vendedor" then return Tr["|cffffd100Vendedor|r"] end
+    return Tr["|cff40c0ffSubasta|r"]
 end
 
-function UI:RefreshLoot()
-    local src = loot.source.selected
-    local items
-    if src == "bags" then items = T.Ledger:Bags()
-    else
-        local tt = T.Ledger:Totals(src)
-        items = {}
-        for id, n in pairs(tt.loot) do items[id] = (items[id] or 0) + n end
-        for id, n in pairs(tt.gather) do items[id] = (items[id] or 0) + n end
-    end
+-- Medio panel: título, resumen y lista de objetos
+local function LootHalf(p, x, w, title)
+    local h = {}
+    h.title = Text(p, "GameFontNormal"); h.title:SetPoint("TOPLEFT", x, -5); h.title:SetText(title)
+    h.summary = Text(p, FONT); h.summary:SetPoint("TOPLEFT", x, -30); h.summary:SetWidth(w)
+    h.list = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 152, icon = true },
+        { title = Tr["Cant."], x = 158, w = 36, justify = "RIGHT" },
+        { title = Tr["Total"], x = 198, w = 76, justify = "RIGHT" },
+        { title = Tr["Qué hacer"], x = 282, w = 64 },
+    })
+    h.list.box:SetPoint("TOPLEFT", x, -48); h.list.box:SetPoint("BOTTOM", 0, 0); h.list.box:SetWidth(w)
+    h.empty = Text(h.list.box, "GameFontDisable", "CENTER")
+    h.empty:SetPoint("CENTER"); h.empty:SetWidth(w - 40); h.empty:SetWordWrap(true)
+    return h
+end
 
+local function FillHalf(h, items, emptyText)
     local data, total, totalBest = T.Analysis:BuildList(items)
-    loot.summary:SetText((Tr["Tal cual: %s   ·   Óptimo: %s   ·   Extra crafteando: %s"]):format(
-        T.Money(total), T.Money(totalBest), T.Money(totalBest - total, true)))
-
-    loot.list:SetData(data, function(row, it)
+    local s = (Tr["Tal cual: %s  ·  Óptimo: %s"]):format(T.Money(total), T.Money(totalBest))
+    if totalBest > total then s = s .. "  " .. T.Money(totalBest - total, true) end
+    h.summary:SetText(s)
+    h.empty:SetShown(#data == 0)
+    h.empty:SetText(emptyText)
+    h.list:SetData(data, function(row, it)
         local _, _, _, icon = T.ItemInfo(it.itemID)
         row.itemID = it.itemID
         row.icon:SetTexture(icon or 134400)
         row.cells[1]:SetText(T.ItemName(it.itemID))
         row.cells[2]:SetText(it.count)
-        row.cells[3]:SetText(it.unit > 0 and T.Money(it.unit) or Tr["|cff666666—|r"])
-        row.cells[4]:SetText(it.unit > 0 and T.Money(it.unit * it.count) or Tr["|cff666666—|r"])
-        row.cells[5]:SetText(T.Analysis:Recommendation(it.itemID))
+        row.cells[3]:SetText(it.unit > 0 and T.Money(it.unit * it.count) or Tr["|cff666666—|r"])
+        row.cells[4]:SetText(ShortAction(it.itemID))
     end)
+end
+
+function UI:BuildLoot(p)
+    local half = (W - 16 - 8) / 2
+
+    -- Izquierda: lo que te va cayendo
+    loot.drops = LootHalf(p, 0, half, Tr["Lo que te va cayendo"])
+    loot.source = ButtonGroup(p, { { "session", Tr["Sesión"] }, { "today", Tr["Hoy"] }, { "7", Tr["7 días"] } }, 66,
+        function() UI:Refresh() end)
+    local last = loot.source.buttons[#loot.source.buttons]
+    last:ClearAllPoints(); last:SetPoint("TOPRIGHT", p, "TOPLEFT", half, 0)
+    for i = #loot.source.buttons - 1, 1, -1 do
+        local b, nextB = loot.source.buttons[i], loot.source.buttons[i + 1]
+        b:ClearAllPoints(); b:SetPoint("RIGHT", nextB, "LEFT", -4, 0)
+    end
+    loot.source:Select("session")
+
+    -- Derecha: lo que llevas en las bolsas
+    loot.bags = LootHalf(p, half + 8, half, Tr["En tus bolsas"])
+    loot.bagsNote = Text(p, "GameFontDisableSmall", "RIGHT")
+    loot.bagsNote:SetPoint("TOPRIGHT", 0, -8)
+    loot.bagsNote:SetText(Tr["Pasa el ratón por un objeto para ver el detalle."])
+end
+
+function UI:RefreshLoot()
+    local tt = T.Ledger:Totals(loot.source.selected)
+    local drops = {}
+    for id, n in pairs(tt.loot) do drops[id] = (drops[id] or 0) + n end
+    for id, n in pairs(tt.gather) do drops[id] = (drops[id] or 0) + n end
+    FillHalf(loot.drops, drops, Tr["Aún no te ha caído nada en este periodo. Despoja enemigos o recolecta y aparecerá aquí."])
+    FillHalf(loot.bags, T.Ledger:Bags(), T.Ledger:IncludesMe() and Tr["Tus bolsas están vacías (los objetos ligados no cuentan)."]
+        or Tr["Las bolsas de este personaje se guardan al cerrar sesión con él."])
 end
 
 ----------------------------------------------------------------------
@@ -1503,7 +1536,6 @@ end
 function UI:Show(page, sub)
     if not frame then CreateMain() end
     frame:Show()
-    if page == "loot" and sub then loot.source:Select(sub) end
     self:ShowPage(page or self.page or "balance")
     UpdateScanBars()
 end
@@ -1537,7 +1569,7 @@ T:Listen("RECIPES_UPDATED", QueueRefresh)
 T:Listen("AH_SHOW", QueueRefresh)
 T:Listen("AH_CLOSED", QueueRefresh)
 T:On("GET_ITEM_INFO_RECEIVED", function() if frame and frame:IsShown() then QueueRefresh() end end)
-T:On("BAG_UPDATE_DELAYED", function() if loot.source and loot.source.selected == "bags" then QueueRefresh() end end)
+T:On("BAG_UPDATE_DELAYED", function() if UI.page == "loot" then QueueRefresh() end end)
 
 ----------------------------------------------------------------------
 -- Botón en la casa de subastas

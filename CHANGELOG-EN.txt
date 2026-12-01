@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.10
+--------------------------------------------------------------
+Changes:
+  * The Loot section is now "Loot & bags" and is split in two: on the
+    left what you're looting (Session, Today or 7 days) and on the
+    right what's in your bags, always in view. Each side shows its
+    value as is and at best, and what to do with each item (Auction,
+    Vendor or Craft). Hover an item for the full details.
+  * The sidebar is a bit wider so the names fit.
+
+--------------------------------------------------------------
  v0.2.9
 --------------------------------------------------------------
 Changes:

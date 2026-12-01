@@ -339,6 +339,19 @@ local EN = {
     ["Sus datos se actualizan al cerrar sesión con él."] = "Their data updates when you log out with them.",
     ["  /sf farmeo  - empezar o terminar una sesión de farmeo (pausa: /sf farmeo pausa)"] = "  /sf farm  - start or finish a farming session (pause: /sf farm pause)",
     ["/h"] = "/h",
+    ["Botín y bolsas"] = "Loot & bags",
+    ["|cff40ff40Craftear|r"] = "|cff40ff40Craft|r",
+    ["|cff666666Sin datos|r"] = "|cff666666No data|r",
+    ["|cffffd100Vendedor|r"] = "|cffffd100Vendor|r",
+    ["|cff40c0ffSubasta|r"] = "|cff40c0ffAuction|r",
+    ["Qué hacer"] = "What to do",
+    ["Tal cual: %s  ·  Óptimo: %s"] = "As is: %s  ·  Best: %s",
+    ["Lo que te va cayendo"] = "What you're looting",
+    ["En tus bolsas"] = "In your bags",
+    ["Pasa el ratón por un objeto para ver el detalle."] = "Hover an item to see the details.",
+    ["Aún no te ha caído nada en este periodo. Despoja enemigos o recolecta y aparecerá aquí."] = "Nothing looted in this period yet. Loot enemies or gather and it will show up here.",
+    ["Tus bolsas están vacías (los objetos ligados no cuentan)."] = "Your bags are empty (soulbound items don't count).",
+    ["Las bolsas de este personaje se guardan al cerrar sesión con él."] = "This character's bags are saved when you log out with them.",
 }
 
 local LANGS = { es = true, en = true }

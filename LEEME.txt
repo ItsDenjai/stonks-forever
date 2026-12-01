@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.9  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.10  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.9): si sale algún error de Lua,
+Es una versión de prueba (0.2.10): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -64,7 +64,8 @@ Si sale como "desactualizado":
    tienes 7 secciones:
      - Balance: ingresos, gastos, balance neto, oro por hora, un
        análisis en texto y gráficas de los últimos 14 días.
-     - Botín: lo que has saqueado o lo que llevas en las bolsas, con
+     - Botín y bolsas: a la izquierda lo que te va cayendo (sesión,
+       hoy o 7 días) y a la derecha lo que llevas en las bolsas, con
        su valor y qué hacer con cada objeto.
      - Farmeo: pulsa "Empezar a farmear" al salir y "Terminar sesión"
        al acabar. Te dice cuánto has sacado y a cuánto por hora, con
