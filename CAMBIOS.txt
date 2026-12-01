@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.26
+--------------------------------------------------------------
+Novedades:
+  * Guía de bienvenida: 7 pantallas cortas que explican cómo usar el
+    addon (escanear la subasta, tooltips, el panel, sesiones de
+    farmeo, consejos y estadísticas). Sale sola la primera vez y se
+    puede volver a ver con:
+    - el botón "?" junto a la X del panel,
+    - "Ayuda" en el menú del clic derecho del minimapa,
+    - el comando /sf ayuda.
+
+--------------------------------------------------------------
  v0.2.25
 --------------------------------------------------------------
 Novedades:

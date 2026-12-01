@@ -392,6 +392,15 @@ local function CreateMain()
 
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
+    local help = Button(frame, "?", 24, function() UI:ShowGuide() end)
+    help:SetHeight(22); help:SetPoint("RIGHT", close, "LEFT", -2, 0)
+    help:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Ayuda"])
+        GameTooltip:AddLine(Tr["Abre la guía de Stonks Forever."], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    help:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     tabs = Sidebar(frame, function(key) UI:ShowPage(key) end)
     UI:BuildCharPicker(frame, close)
@@ -2029,6 +2038,7 @@ function UI:OpenLauncherMenu(owner)
     end
     sep()
     add(Tr["Abrir panel"], function() UI:Show() end)
+    add(Tr["Ayuda"], function() UI:ShowGuide() end)
     add(Tr["Ver sesiones de farmeo"], function() UI:Show("farm") end)
     add(Tr["Ver botín y bolsas"], function() UI:Show("loot") end)
     if T.Prices:IsAHOpen() then add(Tr["Escanear subasta"], function() T.Prices:StartScan() end) end
@@ -2083,6 +2093,98 @@ function UI:ShowLauncherTooltip(owner, anchor)
     if owner == mini then GameTooltip:AddLine(Tr["Arrastra para moverlo  ·  /sf minimapa para ocultarlo"], 0.5, 0.5, 0.5) end
     GameTooltip:Show()
 end
+
+----------------------------------------------------------------------
+-- Guía de bienvenida (sale la primera vez y desde "Ayuda")
+----------------------------------------------------------------------
+local GUIDE = {
+    { UI.ICON, "Bienvenido a Stonks Forever", "Stonks Forever te dice cuánto vale todo lo que consigues y lleva la cuenta de tu oro: lo que ganas, lo que gastas y en qué.\n\nEsta guía tarda un minuto. Puedes volver a verla cuando quieras desde el menú del botón del minimapa (clic derecho > Ayuda) o con /sf ayuda." },
+    { "Interface\\Icons\\INV_Misc_Coin_02", "1. Escanea la subasta", "Ve a la casa de subastas: con la casilla Auto marcada, el addon la escanea solo al abrirla (el servidor permite un escaneo completo cada 15 minutos). Verás una barra de progreso.\n\nCuando buscas un objeto en la subasta, su precio también se actualiza al momento." },
+    { "Interface\\Icons\\INV_Misc_Note_02", "2. Mira los tooltips", "Pasa el ratón por cualquier objeto: verás su precio en subasta, el del vendedor y una recomendación en amarillo (venderlo en subasta, al vendedor o craftearlo).\n\nSi lo vende un NPC, también verás quién, dónde y si compensa revenderlo." },
+    { "Interface\\Icons\\INV_Misc_Bag_10", "3. El panel", "Escribe /sf o haz clic en el botón del minimapa. En el menú de la izquierda tienes:\n- Balance: ingresos, gastos, gráficas y análisis.\n- Botín y bolsas: lo que te cae y lo que llevas.\n- Crafteos: qué recetas dan beneficio.\n- Ventas AH: tus subastas, ventas y pérdidas.\n- Cuenta: todos tus personajes." },
+    { "Interface\\Icons\\INV_Misc_PocketWatch_01", "4. Sesiones de farmeo", "Antes de salir a farmear, haz clic derecho en el botón del minimapa y elige Empezar sesión de farmeo. Saldrá un contador en pantalla con el tiempo, lo que llevas y el oro por hora.\n\nAl terminar, la sesión queda guardada en Sesiones para comparar." },
+    { "Interface\\Icons\\INV_Misc_Book_09", "5. Consejos y estadísticas", "Consejos te dice qué te renta farmear: tu mejor zona, el material que más vale en la zona en la que estás, qué objetos de vendedor se pueden revender y lo más caro de la subasta.\n\nEstadísticas guarda tus récords: mayor cantidad de oro, mejor día, mejor venta..." },
+    { "Interface\\Icons\\INV_Misc_Spyglass_03", "¡Listo!", "Un par de trucos:\n- Abre tus profesiones una vez para que el addon aprenda tus recetas.\n- Abre la ventana de los vendedores que visites para descubrir reventas.\n- El botón ES / EN de abajo cambia el idioma.\n\nTodo se guarda en tu PC. ¡Que suban esos stonks!" }
+}
+local guide
+
+local function BuildGuide()
+    local g = Panel(UIParent, 0.05, 0.05, 0.07, 0.98)
+    g:SetSize(540, 330); g:SetPoint("CENTER", 0, 60)
+    g:SetFrameStrata("DIALOG"); g:SetClampedToScreen(true)
+    g:SetMovable(true); g:EnableMouse(true); g:RegisterForDrag("LeftButton")
+    g:SetScript("OnDragStart", g.StartMoving); g:SetScript("OnDragStop", g.StopMovingOrSizing)
+    g:SetBackdropBorderColor(1, 0.82, 0, 0.8)
+    _G.StonksForeverGuide = g
+    tinsert(UISpecialFrames, "StonksForeverGuide")
+
+    local head = Text(g, "GameFontNormalSmall"); head:SetPoint("TOPLEFT", 14, -12)
+    head:SetText(Tr["|cffffd100Stonks|r |cff40c0ffForever|r  ·  Guía"])
+    local close = CreateFrame("Button", nil, g, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 2, 2)
+    close:SetScript("OnClick", function() UI:CloseGuide() end)
+
+    g.icon = g:CreateTexture(nil, "ARTWORK")
+    g.icon:SetSize(64, 64); g.icon:SetPoint("TOPLEFT", 20, -40)
+    g.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    g.title = Text(g, "GameFontNormalHuge"); g.title:SetPoint("TOPLEFT", g.icon, "TOPRIGHT", 16, -4); g.title:SetPoint("RIGHT", -20, 0)
+    g.body = Text(g, "GameFontHighlight"); g.body:SetPoint("TOPLEFT", g.icon, "TOPRIGHT", 16, -36); g.body:SetPoint("RIGHT", -24, 0)
+    g.body:SetWordWrap(true); g.body:SetJustifyV("TOP"); g.body:SetSpacing(3)
+
+    g.prev = Button(g, Tr["Anterior"], 100, function() UI:GuidePage(g.page - 1) end)
+    g.prev:SetPoint("BOTTOMLEFT", 14, 12)
+    g.next = Button(g, Tr["Siguiente"], 120, function()
+        if g.page >= #GUIDE then UI:CloseGuide() else UI:GuidePage(g.page + 1) end
+    end)
+    g.next:SetPoint("BOTTOMRIGHT", -14, 12)
+    g.skip = Button(g, Tr["Saltar guía"], 100, function() UI:CloseGuide() end)
+    g.skip:SetPoint("RIGHT", g.next, "LEFT", -6, 0)
+
+    -- Puntitos de progreso
+    g.dots = {}
+    for i = 1, #GUIDE do
+        local d = g:CreateTexture(nil, "ARTWORK")
+        d:SetSize(8, 8); d:SetTexture("Interface\\Buttons\\WHITE8x8")
+        d:SetPoint("BOTTOM", g, "BOTTOM", (i - (#GUIDE + 1) / 2) * 14, 20)
+        g.dots[i] = d
+    end
+    g:Hide()
+    return g
+end
+
+function UI:GuidePage(i)
+    guide = guide or BuildGuide()
+    i = math.max(1, math.min(#GUIDE, i))
+    guide.page = i
+    local pg = GUIDE[i]
+    guide.icon:SetTexture(pg[1])
+    guide.title:SetText(Tr[pg[2]])
+    guide.body:SetText(Tr[pg[3]])
+    guide.prev:SetEnabled(i > 1)
+    guide.next:SetText(i == #GUIDE and Tr["¡A por ello!"] or Tr["Siguiente"])
+    guide.skip:SetShown(i < #GUIDE)
+    for n, d in ipairs(guide.dots) do
+        if n == i then d:SetVertexColor(1, 0.82, 0, 1) else d:SetVertexColor(0.4, 0.4, 0.45, 1) end
+    end
+end
+
+function UI:ShowGuide()
+    guide = guide or BuildGuide()
+    self:GuidePage(1)
+    guide:Show()
+end
+
+function UI:CloseGuide()
+    if guide then guide:Hide() end
+    T.settings.guideSeen = T.version
+end
+
+-- La primera vez que se usa el addon, la guía sale sola
+T:OnInit(function()
+    if not T.settings.guideSeen then
+        C_Timer.After(4, function() if not InCombatLockdown() then UI:ShowGuide() end end)
+    end
+end)
 
 -- Funciones globales que usa el .toc (## AddonCompartmentFunc ...)
 function StonksForever_OnCompartmentClick(_, btn)

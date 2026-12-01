@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.26
+--------------------------------------------------------------
+New:
+  * Welcome guide: 7 short screens that explain how to use the addon
+    (scanning the auction house, tooltips, the panel, farming
+    sessions, tips and statistics). It shows up by itself the first
+    time and you can see it again with:
+    - the "?" button next to the panel's X,
+    - "Help" in the minimap right-click menu,
+    - the /sf help command.
+
+--------------------------------------------------------------
  v0.2.25
 --------------------------------------------------------------
 New:

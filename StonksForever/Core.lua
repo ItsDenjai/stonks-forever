@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.25"
+T.version = "0.2.26"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -250,6 +250,8 @@ SlashCmdList.STONKS = function(msg)
         else
             print(Tr["  /sf idioma es | en | auto"])
         end
+    elseif msg == "ayuda" or msg == "help" or msg == "guia" or msg == "guide" then
+        if T.UI then T.UI:ShowGuide() end
     elseif msg == "tooltip" then
         T.settings.tooltip = not T.settings.tooltip
         T:Print("tooltip " .. (T.settings.tooltip and Tr["activado"] or Tr["desactivado"]))
@@ -260,6 +262,7 @@ SlashCmdList.STONKS = function(msg)
         else
             T:Print(Tr["comandos:"])
             print(Tr["  /sf  - abrir/cerrar panel"])
+            print(Tr["  /sf ayuda  - guía de uso del addon"])
             print(Tr["  /sf scan  - escanear la subasta (con la casa de subastas abierta)"])
             print(Tr["  /sf bolsas  - analizar lo que llevas en las bolsas"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
