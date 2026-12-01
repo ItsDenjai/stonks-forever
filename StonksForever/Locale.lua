@@ -361,6 +361,8 @@ local EN = {
     ["Abre la ventana de los vendedores que visites: el addon apunta lo que venden y te avisa si se puede revender en la subasta."] = "Open the window of the vendors you visit: the addon notes what they sell and tells you if it can be resold at the auction house.",
     ["Lo vende %s (%s)"] = "Sold by %s (%s)",
     ["  Reventa en subasta"] = "  Auction resale",
+    ["Cuenta"] = "Account",
+    ["Cuenta: todos tus personajes"] = "Account: all your characters",
 }
 
 local LANGS = { es = true, en = true }

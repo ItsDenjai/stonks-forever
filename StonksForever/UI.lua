@@ -311,17 +311,25 @@ local SECTIONS = {
     { "craft",   "Conversiones", "Interface\\Icons\\Trade_BlackSmithing" },
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
     { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
-    { "chars",   "Personajes",   "Interface\\Icons\\INV_Misc_GroupNeedMore" },
+    -- bottom = abajo del todo, separado del resto por una línea
+    { "chars",   "Cuenta",       "Interface\\Icons\\INV_Misc_GroupNeedMore", bottom = true },
 }
 
 local function Sidebar(parent, onSelect)
     local bar = Panel(parent, 0.03, 0.03, 0.045, 0.95)
     bar:SetPoint("TOPLEFT", 8, -42); bar:SetPoint("BOTTOMLEFT", 8, 36); bar:SetWidth(SB - 12)
     local group = { buttons = {} }
-    for i, s in ipairs(SECTIONS) do
+    local top, bottom = 0, 0
+    for _, s in ipairs(SECTIONS) do
         local b = CreateFrame("Button", nil, bar)
         b:SetHeight(32)
-        b:SetPoint("TOPLEFT", 1, -6 - (i - 1) * 34); b:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
+        if s.bottom then
+            b:SetPoint("BOTTOMLEFT", 1, 6 + bottom * 34); b:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
+            bottom = bottom + 1
+        else
+            b:SetPoint("TOPLEFT", 1, -6 - top * 34); b:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
+            top = top + 1
+        end
         b.key = s[1]
         b.sel = b:CreateTexture(nil, "BACKGROUND")
         b.sel:SetAllPoints(); b.sel:SetColorTexture(1, 0.82, 0, 0.12)
@@ -338,6 +346,14 @@ local function Sidebar(parent, onSelect)
         b:SetScript("OnClick", function() group:Select(s[1]); onSelect(s[1]) end)
         group.buttons[#group.buttons + 1] = b
     end
+    -- Línea que separa las secciones de abajo (Cuenta) del resto
+    if bottom > 0 then
+        local line = bar:CreateTexture(nil, "ARTWORK")
+        line:SetHeight(1)
+        line:SetPoint("BOTTOMLEFT", 10, 6 + bottom * 34 + 4); line:SetPoint("BOTTOMRIGHT", -10, 6 + bottom * 34 + 4)
+        line:SetColorTexture(0.35, 0.35, 0.4, 0.9)
+    end
+
     function group:Select(key)
         self.selected = key
         for _, b in ipairs(self.buttons) do
@@ -1369,7 +1385,7 @@ local chars = {}
 
 function UI:BuildChars(p)
     local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 0, -4)
-    t:SetText(Tr["Todos tus personajes"])
+    t:SetText(Tr["Cuenta: todos tus personajes"])
     local hint = Text(p, "GameFontDisableSmall", "RIGHT"); hint:SetPoint("TOPRIGHT", 0, -6)
     hint:SetText(Tr["Clic en un personaje para ver su balance."])
 
