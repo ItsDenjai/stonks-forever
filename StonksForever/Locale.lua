@@ -415,6 +415,9 @@ local EN = {
     [" (estimado por tu nivel)"] = " (estimated from your level)",
     ["nivel %d-%d"] = "level %d-%d",
     ["En %s, con %s, lo que más vale recoger es %s (%s/u)."] = "In %s, with %s, the most valuable thing to gather is %s (%s each).",
+    ["Ocultar las que no compensan"] = "Hide the ones not worth it",
+    ["%d de %d compensan"] = "%d of %d worth it",
+    ["|cff4ce666verde|r compensa  ·  |cfff25959rojo|r no  ·  |cff888888~|r poco en venta  ·  |cffffd100!|r stock limitado"] = "|cff4ce666green|r worth it  ·  |cfff25959red|r not  ·  |cff888888~|r few listed  ·  |cffffd100!|r limited stock",
 }
 
 local LANGS = { es = true, en = true }

@@ -1671,7 +1671,19 @@ function UI:BuildTips(p)
         { title = Tr["Subasta"], x = 180, w = 82, justify = "RIGHT" },
         { title = Tr["Ganancia/u"], x = 264, w = 82, justify = "RIGHT" },
     })
-    tips.flips.box:SetPoint("TOPLEFT", half + 8, -188); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.flips.box:SetPoint("TOPLEFT", half + 8, -212); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    -- Casilla para esconder lo que no compensa revender
+    tips.flipsHide = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
+    tips.flipsHide:SetSize(22, 22); tips.flipsHide:SetPoint("TOPLEFT", half + 6, -188)
+    local hideLabel = tips.flipsHide.Text or tips.flipsHide.text or Text(tips.flipsHide, FONT)
+    if not tips.flipsHide.Text and not tips.flipsHide.text then hideLabel:SetPoint("LEFT", tips.flipsHide, "RIGHT", 2, 0) end
+    hideLabel:SetText(Tr["Ocultar las que no compensan"])
+    tips.flipsHide:SetChecked(T.settings.hideBadFlips and true or false)
+    tips.flipsHide:SetScript("OnClick", function(self)
+        T.settings.hideBadFlips = self:GetChecked() and true or nil
+        UI:Refresh()
+    end)
+    tips.flipsCount = Text(p, "GameFontDisableSmall", "RIGHT"); tips.flipsCount:SetPoint("TOPRIGHT", 0, -194)
     tips.flipsEmpty = Text(tips.flips.box, "GameFontDisable", "CENTER")
     tips.flipsEmpty:SetPoint("CENTER"); tips.flipsEmpty:SetWidth(half - 40); tips.flipsEmpty:SetWordWrap(true)
     tips.top = List(p, {
@@ -1711,6 +1723,8 @@ function UI:RefreshTips()
     tips.flips.box:SetShown(showFlips)
     tips.top.box:SetShown(sel == "top")
     tips.matsHead:SetShown(sel == "mats")
+    tips.flipsHide:SetShown(showFlips)
+    tips.flipsCount:SetShown(showFlips)
     for _, b in ipairs(tips.matsFilter.buttons) do b:SetShown(sel == "mats") end
     if sel == "top" then
         local top = A:TopItems(50)
@@ -1728,13 +1742,30 @@ function UI:RefreshTips()
         return
     end
     if showFlips then
-        local flips = A:Flips()
-        tips.legend:SetText(Tr["Ganancia ya descontada la comisión  ·  |cff888888~|r: poco en venta  ·  |cffffd100!|r: stock limitado"])
+        local all = A:Flips()
+        local flips, good = {}, 0
+        for _, f in ipairs(all) do
+            if f.worth then good = good + 1 end
+            if f.worth or not T.settings.hideBadFlips then flips[#flips + 1] = f end
+        end
+        tips.flipsCount:SetText((Tr["%d de %d compensan"]):format(good, #all))
+        tips.legend:SetText(Tr["|cff4ce666verde|r compensa  ·  |cfff25959rojo|r no  ·  |cff888888~|r poco en venta  ·  |cffffd100!|r stock limitado"])
         tips.flipsEmpty:SetShown(#flips == 0)
         tips.flipsEmpty:SetText(A:VendorCount() == 0
             and Tr["Aún no conozco ningún vendedor. Abre la ventana de los vendedores que visites y aquí verás lo que se puede revender."]
             or (Tr["De los %d objetos de vendedor que conozco, ninguno se paga ahora más caro en la subasta."]):format(A:VendorCount()))
         tips.flips:SetData(flips, function(row, f)
+            if not row.tint then
+                row.tint = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+                row.tint:SetAllPoints()
+                row.bar = row:CreateTexture(nil, "ARTWORK")
+                row.bar:SetPoint("TOPLEFT"); row.bar:SetPoint("BOTTOMLEFT"); row.bar:SetWidth(3)
+            end
+            if f.worth then
+                row.tint:SetColorTexture(0.3, 0.9, 0.4, 0.13); row.bar:SetColorTexture(0.3, 0.9, 0.4, 0.9)
+            else
+                row.tint:SetColorTexture(0.95, 0.3, 0.3, 0.13); row.bar:SetColorTexture(0.95, 0.3, 0.3, 0.9)
+            end
             local _, _, _, icon = T.ItemInfo(f.itemID)
             row.itemID = f.itemID
             row.icon:SetTexture(icon or 134400)

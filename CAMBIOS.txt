@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.23
+--------------------------------------------------------------
+Cambios:
+  * Reventa marca en verde lo que merece la pena (gana al menos un
+    15 % tras la comisión y hay al menos 3 a la venta) y en rojo lo
+    que no (poca ganancia, pérdidas o casi sin mercado). Lo que
+    compensa sale primero.
+  * Nueva casilla "Ocultar las que no compensan" para ver solo lo
+    verde, y un contador de cuántas compensan. Se recuerda tu
+    elección.
+
+--------------------------------------------------------------
  v0.2.22
 --------------------------------------------------------------
 Cambios:

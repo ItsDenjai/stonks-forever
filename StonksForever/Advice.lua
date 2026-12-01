@@ -459,13 +459,17 @@ function Adv:Flips()
         if market and not IsGear(id) then
             local net = market * (1 - cut)
             local profit = net - v.price
-            if profit > 0 then
-                list[#list + 1] = { itemID = id, buy = v.price, market = market, net = net, profit = profit,
-                    pct = profit / v.price, qty = qty or 0, npc = v.npc, zone = v.zone, limited = v.limited }
-            end
+            local pct = profit / v.price
+            -- Merece la pena: gana al menos un 15 % (y 10 cobres) y hay algo de mercado (3+ a la venta)
+            local worth = profit >= 10 and pct >= 0.15 and (qty or 0) >= 3
+            list[#list + 1] = { itemID = id, buy = v.price, market = market, net = net, profit = profit,
+                pct = pct, qty = qty or 0, npc = v.npc, zone = v.zone, limited = v.limited, worth = worth }
         end
     end
-    table.sort(list, function(a, b) return a.profit > b.profit end)
+    table.sort(list, function(a, b)
+        if a.worth ~= b.worth then return a.worth end
+        return a.profit > b.profit
+    end)
     return list
 end
 
@@ -556,7 +560,7 @@ function Adv:Tips()
     local flips = self:Flips()
     local bestFlip
     for _, f in ipairs(flips) do
-        if f.pct >= 0.2 and f.qty >= 5 then bestFlip = f; break end
+        if f.worth and f.pct >= 0.2 and f.qty >= 5 then bestFlip = f; break end
     end
     if bestFlip then
         add("good", (Tr["Reventa: %s lo vende %s (%s) a %s y en la subasta sale a %s (+%s/u)."]):format(

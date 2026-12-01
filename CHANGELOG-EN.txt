@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.23
+--------------------------------------------------------------
+Changes:
+  * Resale marks in green what's worth it (at least 15 % profit after
+    the cut and at least 3 listed) and in red what isn't (little
+    profit, a loss or barely any market). Worthwhile items come
+    first.
+  * New "Hide the ones not worth it" checkbox to see only the green
+    ones, plus a count of how many are worth it. Your choice is
+    saved.
+
+--------------------------------------------------------------
  v0.2.22
 --------------------------------------------------------------
 Changes:
