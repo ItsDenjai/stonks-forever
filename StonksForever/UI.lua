@@ -1568,7 +1568,7 @@ end
 function UI:BuildTips(p)
     -- Cuadro de consejos
     local box = Panel(p, 0.04, 0.06, 0.05, 0.9)
-    box:SetPoint("TOPLEFT", 0, 0); box:SetPoint("TOPRIGHT", 0, 0); box:SetHeight(118)
+    box:SetPoint("TOPLEFT", 0, 0); box:SetPoint("TOPRIGHT", 0, 0); box:SetHeight(158)
     box:SetBackdropBorderColor(0.3, 0.9, 0.4, 1)
     local title = Text(box, "GameFontNormal"); title:SetPoint("TOPLEFT", 10, -8)
     title:SetText(Tr["Qué te renta farmear"])
@@ -1578,14 +1578,14 @@ function UI:BuildTips(p)
     local half = (W - 16 - 8) / 2
 
     -- Tus zonas
-    local zt = Text(p, "GameFontNormal"); zt:SetPoint("TOPLEFT", 0, -128); zt:SetText(Tr["Tus zonas (oro + botín por hora)"])
+    local zt = Text(p, "GameFontNormal"); zt:SetPoint("TOPLEFT", 0, -170); zt:SetText(Tr["Tus zonas (oro + botín por hora)"])
     tips.zones = List(p, {
         { title = Tr["Zona"], x = 4, w = 120 },
         { title = Tr["Tiempo"], x = 126, w = 62, justify = "RIGHT" },
         { title = Tr["Por hora"], x = 190, w = 80, justify = "RIGHT" },
         { title = Tr["Total"], x = 272, w = 66, justify = "RIGHT" },
     })
-    tips.zones.box:SetPoint("TOPLEFT", 0, -146); tips.zones.box:SetPoint("BOTTOMLEFT", 0, 22); tips.zones.box:SetWidth(half)
+    tips.zones.box:SetPoint("TOPLEFT", 0, -188); tips.zones.box:SetPoint("BOTTOMLEFT", 0, 22); tips.zones.box:SetWidth(half)
     tips.zonesEmpty = Text(tips.zones.box, "GameFontDisable", "CENTER")
     tips.zonesEmpty:SetPoint("CENTER"); tips.zonesEmpty:SetWidth(half - 30); tips.zonesEmpty:SetWordWrap(true)
     tips.zonesEmpty:SetText(Tr["Aún no hay datos. Se mide el tiempo que pasas en cada zona (fuera de ciudades y sin estar ausente) y lo que sacas en ella."])
@@ -1605,7 +1605,7 @@ function UI:BuildTips(p)
     -- Derecha: Materiales o Reventa de vendedor
     tips.right = ButtonGroup(p, { { "mats", Tr["Materiales"] }, { "flips", Tr["Reventa"] }, { "top", Tr["Top del escaneo"] } }, 120,
         function() UI:Refresh() end)
-    tips.right.first:SetPoint("TOPLEFT", half + 8, -122)
+    tips.right.first:SetPoint("TOPLEFT", half + 8, -164)
     tips.right:Select("mats")
     for _, b in ipairs(tips.right.buttons) do b:SetHeight(20) end
     tips.mats = List(p, {
@@ -1613,23 +1613,23 @@ function UI:BuildTips(p)
         { title = Tr["Dónde / requisito"], x = 146, w = 118 },
         { title = Tr["Precio/u"], x = 266, w = 80, justify = "RIGHT" },
     })
-    tips.mats.box:SetPoint("TOPLEFT", half + 8, -146); tips.mats.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.mats.box:SetPoint("TOPLEFT", half + 8, -188); tips.mats.box:SetPoint("BOTTOMRIGHT", 0, 22)
     tips.flips = List(p, {
         { title = Tr["Objeto"], x = 4, w = 116, icon = true },
         { title = Tr["Compra"], x = 122, w = 66, justify = "RIGHT" },
         { title = Tr["Subasta"], x = 190, w = 70, justify = "RIGHT" },
         { title = Tr["Ganancia/u"], x = 262, w = 84, justify = "RIGHT" },
     })
-    tips.flips.box:SetPoint("TOPLEFT", half + 8, -146); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.flips.box:SetPoint("TOPLEFT", half + 8, -188); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
     tips.flipsEmpty = Text(tips.flips.box, "GameFontDisable", "CENTER")
     tips.flipsEmpty:SetPoint("CENTER"); tips.flipsEmpty:SetWidth(half - 40); tips.flipsEmpty:SetWordWrap(true)
     tips.top = List(p, {
-        { title = Tr["Objeto"], x = 4, w = 156, icon = true },
-        { title = Tr["Precio/u"], x = 162, w = 86, justify = "RIGHT" },
-        { title = Tr["En venta"], x = 252, w = 44, justify = "RIGHT" },
+        { title = Tr["Objeto"], x = 4, w = 132, icon = true },
+        { title = Tr["Precio/u"], x = 138, w = 118, justify = "RIGHT" },
+        { title = Tr["En venta"], x = 260, w = 36, justify = "RIGHT" },
         { title = Tr["Visto"], x = 300, w = 46, justify = "RIGHT" },
     })
-    tips.top.box:SetPoint("TOPLEFT", half + 8, -146); tips.top.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.top.box:SetPoint("TOPLEFT", half + 8, -188); tips.top.box:SetPoint("BOTTOMRIGHT", 0, 22)
     tips.topEmpty = Text(tips.top.box, "GameFontDisable", "CENTER")
     tips.topEmpty:SetPoint("CENTER"); tips.topEmpty:SetWidth(half - 40); tips.topEmpty:SetWordWrap(true)
     tips.topEmpty:SetText(Tr["Escanea la subasta y aquí verás lo más caro que hay a la venta."])

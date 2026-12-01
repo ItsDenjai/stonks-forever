@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.16
+--------------------------------------------------------------
+Cambios:
+  * Consejos: el cuadro de consejos en texto es más alto, para que
+    quepan todas las líneas sin cortarse.
+  * Top del escaneo: la columna de precio es más ancha y ya no corta
+    las platas y los cobres.
+
+--------------------------------------------------------------
  v0.2.15
 --------------------------------------------------------------
 Novedades:
