@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.16  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.17  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.16): si sale algún error de Lua,
+Es una versión de prueba (0.2.17): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -70,7 +70,8 @@ Si sale como "desactualizado":
      - Farmeo: pulsa "Empezar a farmear" al salir y "Terminar sesión"
        al acabar. Te dice cuánto has sacado y a cuánto por hora, con
        un pequeño contador en pantalla mientras farmeas.
-     - Conversiones: qué crafteos dan beneficio.
+     - Conversiones: qué crafteos dan beneficio. Por defecto solo las
+       recetas que sabe tu personaje; con "Todas" ves el resto.
      - Ventas AH: registro de tus operaciones en la subasta.
      - Consejos: qué te renta farmear. Mide el oro por hora que te da
        cada zona y te dice qué material vale más recoger con tus

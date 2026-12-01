@@ -235,7 +235,10 @@ function A:AllRecipeProfits()
             out[#out + 1] = { recipe = r, profit = profit, value = value, cost = cost, known = T.Recipes:IsKnown(r) }
         end
     end
-    table.sort(out, function(a, b) return a.profit > b.profit end)
+    table.sort(out, function(a, b)
+        if a.profit ~= b.profit then return a.profit > b.profit end
+        return a.known and not b.known
+    end)
     return out
 end
 

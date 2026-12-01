@@ -1039,8 +1039,16 @@ end
 local craft = {}
 
 function UI:BuildCraft(p)
+    -- Por defecto solo las recetas que sabe el personaje conectado
+    craft.show = ButtonGroup(p, { { "mine", Tr["Mis recetas"] }, { "all", Tr["Todas"] } }, 100, function(key)
+        T.settings.craftShow = key
+        UI:Refresh()
+    end)
+    craft.show.first:SetPoint("TOPLEFT", 0, 0)
+    craft.show:Select(T.settings.craftShow == "all" and "all" or "mine")
+
     local info = Text(p, FONT)
-    info:SetPoint("TOPLEFT", 0, -4); info:SetWidth(W - 40)
+    info:SetPoint("TOPLEFT", 214, 0); info:SetPoint("RIGHT", 0, 0); info:SetWordWrap(true)
     info:SetText(Tr["Beneficio por crafteo = valor del producto (neto de comisión) − lo que sacarías vendiendo los reactivos. "] ..
         Tr["|cff888888Abre tus profesiones para que se añadan tus recetas.|r"])
 
@@ -1052,11 +1060,29 @@ function UI:BuildCraft(p)
         { title = Tr["Beneficio"], x = 596, w = 90, justify = "RIGHT" },
         { title = "", x = 690, w = 50 },
     })
-    craft.list.box:SetPoint("TOPLEFT", 0, -24); craft.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+    craft.list.box:SetPoint("TOPLEFT", 0, -30); craft.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+    craft.empty = Text(craft.list.box, "GameFontDisable", "CENTER")
+    craft.empty:SetPoint("CENTER"); craft.empty:SetWidth(500); craft.empty:SetWordWrap(true)
 end
 
 function UI:RefreshCraft()
-    local data = T.Analysis:AllRecipeProfits()
+    local mine = craft.show.selected ~= "all"
+    local data, seen = {}, {}
+    for _, it in ipairs(T.Analysis:AllRecipeProfits()) do
+        local r = it.recipe
+        -- La misma receta puede venir dos veces (integrada y aprendida por un alt): solo una
+        local parts = {}
+        for id, q in pairs(r.reagents) do parts[#parts + 1] = id .. "x" .. q end
+        table.sort(parts)
+        local sig = r.output .. "|" .. (r.yield or 1) .. "|" .. table.concat(parts, ",")
+        if (not mine or it.known) and not seen[sig] then
+            seen[sig] = true
+            data[#data + 1] = it
+        end
+    end
+    craft.empty:SetShown(#data == 0)
+    craft.empty:SetText(mine and Tr["Este personaje aún no tiene recetas con beneficio. Abre la ventana de tus profesiones para que el addon aprenda las que sabes, o pulsa «Todas» para ver todas las conocidas."]
+        or Tr["No hay recetas con precios suficientes. Escanea la subasta."])
     craft.list:SetData(data, function(row, it)
         local r = it.recipe
         local _, _, _, icon = T.ItemInfo(r.output)

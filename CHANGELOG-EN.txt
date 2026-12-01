@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.17
+--------------------------------------------------------------
+Changes:
+  * Crafting now shows by default only the recipes the character
+    you're playing knows. The "All" button also shows the built-in
+    ones and those of your other characters. Your choice is saved.
+Fixes:
+  * Recipes no longer show up twice in Crafting (for example, Bronze
+    Bar twice).
+
+--------------------------------------------------------------
  v0.2.16
 --------------------------------------------------------------
 Changes:

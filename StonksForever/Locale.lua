@@ -400,6 +400,10 @@ local EN = {
     ["Escanea la subasta y aquí verás lo más caro que hay a la venta."] = "Scan the auction house and you'll see the most expensive items for sale here.",
     ["Lo más caro visto en la última semana  ·  |cff888888~|r: poco en venta"] = "Most expensive seen in the last week  ·  |cff888888~|r: few for sale",
     ["Lo más caro de la subasta ahora: %s, a %s. ¡Ojalá te caiga!"] = "Most expensive at the auction house right now: %s, at %s. Hope it drops for you!",
+    ["Mis recetas"] = "My recipes",
+    ["Todas"] = "All",
+    ["Este personaje aún no tiene recetas con beneficio. Abre la ventana de tus profesiones para que el addon aprenda las que sabes, o pulsa «Todas» para ver todas las conocidas."] = "This character has no profitable recipes yet. Open your professions window so the addon learns the ones you know, or press \"All\" to see every known recipe.",
+    ["No hay recetas con precios suficientes. Escanea la subasta."] = "Not enough prices for any recipe. Scan the auction house.",
 }
 
 local LANGS = { es = true, en = true }

@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.17
+--------------------------------------------------------------
+Cambios:
+  * Conversiones muestra por defecto solo las recetas que sabe el
+    personaje con el que juegas. Con el botón "Todas" ves también las
+    integradas y las de tus otros personajes. Se recuerda tu elección.
+Arreglos:
+  * Ya no salen recetas repetidas en Conversiones (por ejemplo, el
+    Lingote de bronce dos veces).
+
+--------------------------------------------------------------
  v0.2.16
 --------------------------------------------------------------
 Cambios:
