@@ -3,6 +3,22 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.11
+--------------------------------------------------------------
+Novedades:
+  * Reventa de vendedor: objetos que venden los NPC y en la subasta
+    se pagan más caros (porque mucha gente no sabe que los venden).
+    - El addon aprende qué vende cada vendedor, y a qué precio, al
+      abrir su ventana. Cuantos más visites, más encuentra.
+    - En Consejos, el panel de la derecha tiene ahora dos pestañas:
+      "Materiales para ti" y "Reventa de vendedor", con lo que cuesta
+      comprarlo, su precio en subasta y la ganancia por unidad ya
+      descontada la comisión.
+    - El mejor caso sale también en los consejos en texto.
+    - En el tooltip de esos objetos ves qué NPC lo vende, dónde, a
+      cuánto y lo que ganarías revendiéndolo.
+
+--------------------------------------------------------------
  v0.2.10
 --------------------------------------------------------------
 Cambios:

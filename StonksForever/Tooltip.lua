@@ -27,6 +27,17 @@ local function AddLines(tt, itemID)
     if e.vendor and e.vendor > 0 then
         tt:AddDoubleLine(Tr["Vendedor"], T.Money(e.vendor), 1, 1, 1, 1, 1, 1)
     end
+    -- Si un NPC lo vende: dónde y a cuánto (y si sale a cuenta revenderlo)
+    local vs = T.Advice and T.Advice:VendorSource(itemID)
+    if vs then
+        tt:AddDoubleLine((Tr["Lo vende %s (%s)"]):format(vs.npc, vs.zone), T.Money(vs.price), 0.7, 0.7, 0.7, 1, 1, 1)
+        if e.market then
+            local profit = e.market * (1 - (T.settings.ahCut or 0.05)) - vs.price
+            if profit > 0 then
+                tt:AddDoubleLine(Tr["  Reventa en subasta"], T.Money(profit, true) .. Tr["/u"], 0.7, 0.7, 0.7, 1, 1, 1)
+            end
+        end
+    end
 
     -- Refinar / convertir este material: valor por unidad comparado con venderlo tal cual
     if #convs > 0 then

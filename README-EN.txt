@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.10  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.11  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.10): if you get a Lua error, send a
+This is a test version (0.2.11): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -80,7 +80,10 @@ If it shows as "out of date":
      - AH Sales: log of your auction house operations.
      - Tips: what pays off to farm. It measures the gold per hour
        each zone gives you and tells you which material is worth
-       most to gather with your professions and level.
+       most to gather with your professions and level. "Vendor
+       resale" lists items sold by NPCs that go for more at the
+       auction house (it learns what each vendor sells when you open
+       their window).
      - Characters: all your characters with their level, gold and
        what they made today and over 7 days.
    The character selector at the top lets you see one character

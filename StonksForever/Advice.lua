@@ -168,6 +168,82 @@ end
 
 local function Fmt(id) return T.ItemName(id) end
 
+----------------------------------------------------------------------
+-- Reventa: objetos que venden los NPC y en la subasta se pagan más caros
+-- El addon aprende qué vende cada vendedor (y a qué precio) cuando abres
+-- su ventana. Solo cuenta lo que se compra con oro.
+----------------------------------------------------------------------
+local function VendorDB()
+    T.realmDB.vendor = T.realmDB.vendor or {}
+    return T.realmDB.vendor
+end
+
+local function MerchantItem(i)
+    local price, qty, avail, ext
+    if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
+        local info = C_MerchantFrame.GetItemInfo(i)
+        if info then price, qty, avail, ext = info.price, info.stackCount, info.numAvailable, info.hasExtendedCost end
+    elseif GetMerchantItemInfo then
+        local _
+        _, _, price, qty, avail, _, _, ext = GetMerchantItemInfo(i)
+    end
+    local id = GetMerchantItemID and GetMerchantItemID(i)
+    if not id and GetMerchantItemLink then id = T.ItemIDFromLink(GetMerchantItemLink(i)) end
+    return id, price, qty, avail, ext
+end
+
+local function ScanMerchant()
+    if not T.realmDB or not GetMerchantNumItems then return end
+    local n = GetMerchantNumItems() or 0
+    if n == 0 then return end
+    local db = VendorDB()
+    local npc = UnitName("npc") or "?"
+    local zone = GetRealZoneText and GetRealZoneText() or "?"
+    for i = 1, n do
+        local ok, id, price, qty, avail, ext = pcall(MerchantItem, i)
+        if ok and id and price and price > 0 and not ext and not T.IsSecret(price) then
+            local unit = price / math.max(1, qty or 1)
+            local v = db[id]
+            -- Nos quedamos con el vendedor más barato (o actualizamos el mismo)
+            if not v or unit < v.price or v.npc == npc then
+                db[id] = { price = unit, npc = npc, zone = zone, limited = (avail or -1) >= 0 or nil, seen = time() }
+            end
+        end
+    end
+end
+T:On("MERCHANT_SHOW", function() C_Timer.After(0.3, ScanMerchant) end)
+T:On("MERCHANT_UPDATE", ScanMerchant)
+
+-- Lo que sabemos de quién vende un objeto: { price, npc, zone, limited } o nil
+function Adv:VendorSource(itemID)
+    return T.realmDB and T.realmDB.vendor and T.realmDB.vendor[itemID]
+end
+
+function Adv:VendorCount()
+    local n = 0
+    for _ in pairs(T.realmDB and T.realmDB.vendor or {}) do n = n + 1 end
+    return n
+end
+
+-- Objetos que da beneficio comprar al NPC y poner en la subasta
+function Adv:Flips()
+    local list = {}
+    local cut = T.settings.ahCut or 0.05
+    for id, v in pairs(T.realmDB and T.realmDB.vendor or {}) do
+        local market, _, _, qty = T.Prices:Get(id)
+        if market then
+            local net = market * (1 - cut)
+            local profit = net - v.price
+            if profit > 0 then
+                list[#list + 1] = { itemID = id, buy = v.price, market = market, net = net, profit = profit,
+                    pct = profit / v.price, qty = qty or 0, npc = v.npc, zone = v.zone, limited = v.limited }
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.profit > b.profit end)
+    return list
+end
+
 -- Frases de consejo, de más a menos importante: { color, texto }
 function Adv:Tips()
     local tips = {}
@@ -228,6 +304,19 @@ function Adv:Tips()
         if bestLine then
             add("info", (Tr["No tienes profesiones de recolección. Para empezar, %s es la que más paga ahora mismo."]):format(Tr[Adv.PROF_NAMES[bestLine]]))
         end
+    end
+
+    -- 5) Reventa de objetos de vendedor
+    local flips = self:Flips()
+    local bestFlip
+    for _, f in ipairs(flips) do
+        if f.pct >= 0.2 and f.qty >= 5 then bestFlip = f; break end
+    end
+    if bestFlip then
+        add("good", (Tr["Reventa: %s lo vende %s (%s) a %s y en la subasta sale a %s (+%s/u)."]):format(
+            Fmt(bestFlip.itemID), bestFlip.npc, bestFlip.zone, T.Money(bestFlip.buy), T.Money(bestFlip.market), T.Money(bestFlip.profit)))
+    elseif self:VendorCount() == 0 then
+        add("muted", Tr["Abre la ventana de los vendedores que visites: el addon apunta lo que venden y te avisa si se puede revender en la subasta."])
     end
 
     if not T.realmDB.lastFullScan then

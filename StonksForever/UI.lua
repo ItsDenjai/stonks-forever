@@ -1476,16 +1476,28 @@ function UI:BuildTips(p)
     local note = Text(p, "GameFontDisableSmall"); note:SetPoint("LEFT", reset, "RIGHT", 8, 0)
     note:SetText(Tr["Fiable a partir de 15 min en la zona."])
 
-    -- Materiales
-    local mt = Text(p, "GameFontNormal"); mt:SetPoint("TOPLEFT", half + 8, -128); mt:SetText(Tr["Materiales para ti"])
+    -- Derecha: Materiales o Reventa de vendedor
+    tips.right = ButtonGroup(p, { { "mats", Tr["Materiales para ti"] }, { "flips", Tr["Reventa de vendedor"] } }, 150,
+        function() UI:Refresh() end)
+    tips.right.first:SetPoint("TOPLEFT", half + 8, -122)
+    tips.right:Select("mats")
+    for _, b in ipairs(tips.right.buttons) do b:SetHeight(20) end
     tips.mats = List(p, {
         { title = Tr["Material"], x = 4, w = 140, icon = true },
         { title = Tr["Dónde / requisito"], x = 146, w = 118 },
         { title = Tr["Precio/u"], x = 266, w = 80, justify = "RIGHT" },
     })
     tips.mats.box:SetPoint("TOPLEFT", half + 8, -146); tips.mats.box:SetPoint("BOTTOMRIGHT", 0, 22)
-    local legend = Text(p, "GameFontDisableSmall"); legend:SetPoint("BOTTOMRIGHT", 0, 4)
-    legend:SetText(Tr["|cff4ce666verde|r: puedes ya  ·  |cffffd100amarillo|r: te falta  ·  gris: otra profesión"])
+    tips.flips = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 116, icon = true },
+        { title = Tr["Compra"], x = 122, w = 66, justify = "RIGHT" },
+        { title = Tr["Subasta"], x = 190, w = 70, justify = "RIGHT" },
+        { title = Tr["Ganancia/u"], x = 262, w = 84, justify = "RIGHT" },
+    })
+    tips.flips.box:SetPoint("TOPLEFT", half + 8, -146); tips.flips.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.flipsEmpty = Text(tips.flips.box, "GameFontDisable", "CENTER")
+    tips.flipsEmpty:SetPoint("CENTER"); tips.flipsEmpty:SetWidth(half - 40); tips.flipsEmpty:SetWordWrap(true)
+    tips.legend = Text(p, "GameFontDisableSmall", "RIGHT"); tips.legend:SetPoint("BOTTOMRIGHT", 0, 4); tips.legend:SetWidth(half)
 end
 
 function UI:RefreshTips()
@@ -1506,6 +1518,29 @@ function UI:RefreshTips()
         row.cells[4]:SetText(T.Money(z.total))
     end)
 
+    local showFlips = tips.right.selected == "flips"
+    tips.mats.box:SetShown(not showFlips)
+    tips.flips.box:SetShown(showFlips)
+    if showFlips then
+        local flips = A:Flips()
+        tips.legend:SetText(Tr["Ganancia ya descontada la comisión  ·  |cff888888~|r: poco en venta  ·  |cffffd100!|r: stock limitado"])
+        tips.flipsEmpty:SetShown(#flips == 0)
+        tips.flipsEmpty:SetText(A:VendorCount() == 0
+            and Tr["Aún no conozco ningún vendedor. Abre la ventana de los vendedores que visites y aquí verás lo que se puede revender."]
+            or (Tr["De los %d objetos de vendedor que conozco, ninguno se paga ahora más caro en la subasta."]):format(A:VendorCount()))
+        tips.flips:SetData(flips, function(row, f)
+            local _, _, _, icon = T.ItemInfo(f.itemID)
+            row.itemID = f.itemID
+            row.icon:SetTexture(icon or 134400)
+            row.cells[1]:SetText(T.ItemName(f.itemID) .. (f.limited and " |cffffd100!|r" or ""))
+            row.cells[2]:SetText(T.Money(f.buy))
+            row.cells[3]:SetText((f.qty < 20 and "|cff888888~|r" or "") .. T.Money(f.market))
+            local pctTxt = f.pct >= 10 and ">999%" or ("%d%%"):format(math.floor(f.pct * 100 + 0.5))
+            row.cells[4]:SetText(T.Money(f.profit, true) .. " |cff888888" .. pctTxt .. "|r")
+        end)
+        return
+    end
+    tips.legend:SetText(Tr["|cff4ce666verde|r: puedes ya  ·  |cffffd100amarillo|r: te falta  ·  gris: otra profesión"])
     tips.mats:SetData(A:Materials(), function(row, m)
         local _, _, _, icon = T.ItemInfo(m.itemID)
         row.itemID = m.itemID

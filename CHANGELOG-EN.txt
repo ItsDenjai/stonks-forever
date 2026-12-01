@@ -3,6 +3,22 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.11
+--------------------------------------------------------------
+New:
+  * Vendor resale: items sold by NPCs that go for more at the auction
+    house (because many players don't know vendors sell them).
+    - The addon learns what each vendor sells, and at what price,
+      when you open their window. The more vendors you visit, the
+      more it finds.
+    - In Tips, the right panel now has two tabs: "Materials for you"
+      and "Vendor resale", with the buy price, the auction price and
+      the profit per unit after the auction cut.
+    - The best case also shows in the written tips.
+    - The tooltip of those items shows which NPC sells it, where, for
+      how much and what you'd make reselling it.
+
+--------------------------------------------------------------
  v0.2.10
 --------------------------------------------------------------
 Changes:

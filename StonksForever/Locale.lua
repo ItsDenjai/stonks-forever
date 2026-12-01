@@ -352,6 +352,15 @@ local EN = {
     ["Aún no te ha caído nada en este periodo. Despoja enemigos o recolecta y aparecerá aquí."] = "Nothing looted in this period yet. Loot enemies or gather and it will show up here.",
     ["Tus bolsas están vacías (los objetos ligados no cuentan)."] = "Your bags are empty (soulbound items don't count).",
     ["Las bolsas de este personaje se guardan al cerrar sesión con él."] = "This character's bags are saved when you log out with them.",
+    ["Reventa de vendedor"] = "Vendor resale",
+    ["Ganancia/u"] = "Profit/u",
+    ["Ganancia ya descontada la comisión  ·  |cff888888~|r: poco en venta  ·  |cffffd100!|r: stock limitado"] = "Profit after the auction cut  ·  |cff888888~|r: few for sale  ·  |cffffd100!|r: limited stock",
+    ["Aún no conozco ningún vendedor. Abre la ventana de los vendedores que visites y aquí verás lo que se puede revender."] = "I don't know any vendor yet. Open the window of the vendors you visit and you'll see here what can be resold.",
+    ["De los %d objetos de vendedor que conozco, ninguno se paga ahora más caro en la subasta."] = "Of the %d vendor items I know, none sells for more at the auction house right now.",
+    ["Reventa: %s lo vende %s (%s) a %s y en la subasta sale a %s (+%s/u)."] = "Resale: %s is sold by %s (%s) for %s and goes for %s at the auction house (+%s each).",
+    ["Abre la ventana de los vendedores que visites: el addon apunta lo que venden y te avisa si se puede revender en la subasta."] = "Open the window of the vendors you visit: the addon notes what they sell and tells you if it can be resold at the auction house.",
+    ["Lo vende %s (%s)"] = "Sold by %s (%s)",
+    ["  Reventa en subasta"] = "  Auction resale",
 }
 
 local LANGS = { es = true, en = true }
