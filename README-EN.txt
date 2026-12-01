@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.12  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.13  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.12): if you get a Lua error, send a
+This is a test version (0.2.13): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -67,7 +67,7 @@ If it shows as "out of date":
 3. Hover over any item: you'll see its value and whether crafting
    it pays off.
 4. Type  /sf  to open the panel. The menu on the left has 5
-   sections (7):
+   sections (8):
      - Balance: income, expenses, net balance, gold per hour,
        a written analysis and charts of the last 14 days.
      - Loot & bags: on the left what you're looting (session, today
@@ -84,6 +84,10 @@ If it shows as "out of date":
        resale" lists items sold by NPCs that go for more at the
        auction house (it learns what each vendor sells when you open
        their window).
+     - Statistics: your money journey. Totals earned and spent and
+       records: most gold ever, best and worst day, biggest single
+       income and expense, best auction sale, best farming session,
+       streaks of days in profit...
      - Account (at the bottom of the menu): all your characters with
        their level, gold and what they made today and over 7 days.
    The character selector at the top lets you see one character

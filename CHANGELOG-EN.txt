@@ -3,6 +3,22 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.13
+--------------------------------------------------------------
+New:
+  * New "Statistics" section: your money journey.
+    - All-time totals: earned, spent, net and average per day.
+    - Records: most gold ever, best and worst day, biggest single
+      income and expense, streak of days in profit, best auction sale
+      and biggest purchase, your top earner, best farming session and
+      where you earn and spend the most.
+    - Records are kept forever, even though daily data is deleted
+      after 120 days. Single income and expense are tracked from this
+      version on.
+    - Works with the character selector: one character or the whole
+      account.
+
+--------------------------------------------------------------
  v0.2.12
 --------------------------------------------------------------
 Changes:

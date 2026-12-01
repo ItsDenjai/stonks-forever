@@ -3,6 +3,21 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.13
+--------------------------------------------------------------
+Novedades:
+  * Nueva sección "Estadísticas": tu viaje monetario.
+    - Totales de siempre: ganado, gastado, neto y media por día.
+    - Récords: mayor cantidad de oro, mejor y peor día, mayor ingreso
+      y gasto de golpe, racha de días en positivo, mejor venta y mayor
+      compra en subasta, lo que más oro te ha dado, mejor sesión de
+      farmeo y en qué ganas y gastas más.
+    - Los récords se guardan para siempre, aunque los datos diarios se
+      borren a los 120 días. El ingreso y el gasto "de golpe" se
+      apuntan a partir de esta versión.
+    - Funciona con el selector de personaje: uno o toda la cuenta.
+
+--------------------------------------------------------------
  v0.2.12
 --------------------------------------------------------------
 Cambios:

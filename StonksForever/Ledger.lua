@@ -110,9 +110,11 @@ local function Prune()
 end
 
 -- Oro con el que acaba cada día (se actualiza con cada cambio)
+local TrackGoldFn
 local function SnapGold(money)
     T.charDB.gold = T.charDB.gold or {}
     T.charDB.gold[T.Today()] = money
+    if TrackGoldFn then TrackGoldFn(money) end
 end
 
 function L:ResetSession()
@@ -186,6 +188,150 @@ function L:ResetZones()
     T:Fire("LEDGER_UPDATED")
 end
 
+----------------------------------------------------------------------
+-- Estadísticas: totales de siempre y récords
+-- Los días se borran a los 120, así que los récords se guardan aparte
+-- y no caducan. Los movimientos de correo y banco de hermandad no
+-- cuentan (suelen ser oro que pasas entre tus personajes).
+----------------------------------------------------------------------
+local SKIP_STATS = { mail = true, gbank = true }
+
+local function Rec(c)
+    c = c or T.charDB
+    c.records = c.records or {}
+    return c.records
+end
+
+local function KeyTime(key)
+    local y, m, d = key:match("^(%d+)-(%d+)-(%d+)$")
+    if not y then return nil end
+    return time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+end
+L.KeyTime = KeyTime
+
+local function TrackMoney(cat, delta)
+    if SKIP_STATS[cat] then return end
+    local r = Rec()
+    if delta > 0 then
+        r.lifeInc = (r.lifeInc or 0) + delta
+        if not r.bigIn or delta > r.bigIn.v then r.bigIn = { v = delta, cat = cat, t = time() } end
+    else
+        r.lifeExp = (r.lifeExp or 0) - delta
+        if not r.bigOut or -delta > r.bigOut.v then r.bigOut = { v = -delta, cat = cat, t = time() } end
+    end
+end
+
+local function TrackGold(money)
+    local r = Rec()
+    if not r.maxGold or money > r.maxGold.v then r.maxGold = { v = money, t = time() } end
+end
+
+-- Primera vez: rellena los totales con los días que ya había guardados
+local function SeedRecords()
+    local r = Rec()
+    if r.seeded then return end
+    r.lifeInc, r.lifeExp = r.lifeInc or 0, r.lifeExp or 0
+    for key, d in pairs(T.charDB.days or {}) do
+        for cat, v in pairs(d.inc or {}) do if not SKIP_STATS[cat] then r.lifeInc = r.lifeInc + v end end
+        for cat, v in pairs(d.exp or {}) do if not SKIP_STATS[cat] then r.lifeExp = r.lifeExp + v end end
+        if not r.firstDay or key < r.firstDay then r.firstDay = key end
+    end
+    for key, g in pairs(T.charDB.gold or {}) do
+        if not r.maxGold or g > r.maxGold.v then r.maxGold = { v = g, t = KeyTime(key) or time() } end
+    end
+    r.seeded = true
+end
+
+function L:Stats()
+    local chars = self:SelectedChars()
+    local filter = self:GetFilter()
+    T.db.statRecords = T.db.statRecords or {}
+    local scope = filter or "account"
+    local sr = T.db.statRecords[scope] or {}
+    T.db.statRecords[scope] = sr
+
+    local s = { lifeInc = 0, lifeExp = 0, catInc = {}, catExp = {}, salesCount = 0, salesSum = 0, soldBy = {}, farmSecs = 0 }
+    local byKey = {}
+    for ck, c in pairs(chars) do
+        local r = c.records or {}
+        s.lifeInc = s.lifeInc + (r.lifeInc or 0)
+        s.lifeExp = s.lifeExp + (r.lifeExp or 0)
+        if r.firstDay and (not s.firstDay or r.firstDay < s.firstDay) then s.firstDay = r.firstDay end
+        if r.bigIn and (not s.bigIn or r.bigIn.v > s.bigIn.v) then s.bigIn = { v = r.bigIn.v, cat = r.bigIn.cat, t = r.bigIn.t, char = ck } end
+        if r.bigOut and (not s.bigOut or r.bigOut.v > s.bigOut.v) then s.bigOut = { v = r.bigOut.v, cat = r.bigOut.cat, t = r.bigOut.t, char = ck } end
+        if filter and r.maxGold then s.maxGold = { v = r.maxGold.v, t = r.maxGold.t } end
+
+        for key, d in pairs(c.days or {}) do
+            local e = byKey[key] or { inc = 0, exp = 0 }
+            byKey[key] = e
+            for cat, v in pairs(d.inc or {}) do if not SKIP_STATS[cat] then e.inc = e.inc + v; s.catInc[cat] = (s.catInc[cat] or 0) + v end end
+            for cat, v in pairs(d.exp or {}) do if not SKIP_STATS[cat] then e.exp = e.exp + v; s.catExp[cat] = (s.catExp[cat] or 0) + v end end
+        end
+
+        for _, e in ipairs(c.ahlog or {}) do
+            if e.kind == "sale" and e.total then
+                s.salesCount = s.salesCount + 1
+                s.salesSum = s.salesSum + e.total
+                local k = e.item or e.name or "?"
+                s.soldBy[k] = (s.soldBy[k] or 0) + e.total
+                if not s.bestSale or e.total > s.bestSale.total then s.bestSale = e end
+            elseif e.kind == "buy" and e.total then
+                if not s.bigBuy or e.total > s.bigBuy.total then s.bigBuy = e end
+            end
+        end
+
+        for _, f in ipairs(c.farms or {}) do
+            s.farmSecs = s.farmSecs + (f.secs or 0)
+            if (f.secs or 0) >= 600 and T.Farm then
+                local v = T.Farm:Value(f)
+                if v.perHour and (not s.bestFarm or v.perHour > s.bestFarm.perHour) then
+                    s.bestFarm = { perHour = v.perHour, total = v.total, secs = f.secs, zone = f.zone, t = f.start }
+                end
+            end
+        end
+    end
+
+    -- Días: mejor, peor y rachas de días en positivo (solo días jugados)
+    local keys = {}
+    for key in pairs(byKey) do keys[#keys + 1] = key end
+    table.sort(keys)
+    s.days = #keys
+    if keys[1] and (not s.firstDay or keys[1] < s.firstDay) then s.firstDay = keys[1] end
+    local run, best = 0, 0
+    for _, key in ipairs(keys) do
+        local e = byKey[key]
+        local net = e.inc - e.exp
+        if e.inc > 0 or e.exp > 0 then
+            if not sr.bestDay or net > sr.bestDay.v then sr.bestDay = { v = net, key = key } end
+            if net < 0 and (not sr.worstDay or net < sr.worstDay.v) then sr.worstDay = { v = net, key = key } end
+            if net > 0 then run = run + 1; if run > best then best = run end else run = 0 end
+        end
+    end
+    s.streak = run
+    if not sr.bestStreak or best > sr.bestStreak then sr.bestStreak = best end
+    s.bestStreak = sr.bestStreak
+    s.bestDay, s.worstDay = sr.bestDay, sr.worstDay
+
+    -- Mayor cantidad de oro: de la cuenta (todos) o del personaje elegido
+    if not filter then
+        local total = self:AllCharsMoney()
+        if not sr.maxGold or total > sr.maxGold.v then sr.maxGold = { v = total, t = time() } end
+        for _, d in ipairs(self:DailyGold(KEEP_DAYS)) do
+            if d.gold > sr.maxGold.v then sr.maxGold = { v = d.gold, t = KeyTime(d.key) } end
+        end
+        s.maxGold = sr.maxGold
+    end
+
+    -- Lo que más vendes (por oro sacado)
+    for k, v in pairs(s.soldBy) do
+        if not s.topSold or v > s.topSold.v then s.topSold = { key = k, v = v } end
+    end
+    -- Categoría con más ingresos y con más gastos
+    for k, v in pairs(s.catInc) do if not s.topInc or v > s.topInc.v then s.topInc = { cat = k, v = v } end end
+    for k, v in pairs(s.catExp) do if not s.topExp or v > s.topExp.v then s.topExp = { cat = k, v = v } end end
+    return s
+end
+
 local function RecordMoney(delta, retried)
     local cat = Classify(delta)
     if cat == "other" and not retried and C_Timer then
@@ -204,6 +350,7 @@ local function RecordMoney(delta, retried)
         Add(d.exp, cat, -delta); Add(L.session.exp, cat, -delta)
     end
     L:OnAHMoney(cat, math.abs(delta))
+    TrackMoney(cat, delta)
     if T.Farm then T.Farm:OnMoney(cat, delta) end
     T:Fire("LEDGER_UPDATED")
 end
@@ -715,6 +862,8 @@ local lastMoney
 
 T:OnInit(function()
     L:ResetSession()
+    TrackGoldFn = TrackGold
+    SeedRecords()
     Prune()
     -- Objetos despojados en días anteriores (datos de versiones previas)
     for _, d in pairs(T.charDB.days) do

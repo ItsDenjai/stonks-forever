@@ -311,6 +311,7 @@ local SECTIONS = {
     { "craft",   "Conversiones", "Interface\\Icons\\Trade_BlackSmithing" },
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
     { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
+    { "stats",   "Estadísticas", "Interface\\Icons\\INV_Misc_Spyglass_03" },
     -- bottom = abajo del todo, separado del resto por una línea
     { "chars",   "Cuenta",       "Interface\\Icons\\INV_Misc_GroupNeedMore", bottom = true },
 }
@@ -427,7 +428,7 @@ local function CreateMain()
     panelBar.onShow = function(scanning) statusText:SetShown(not scanning) end
 
     pages = {}
-    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "chars" }) do
+    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "stats", "chars" }) do
         local p = CreateFrame("Frame", nil, frame)
         p:SetPoint("TOPLEFT", SB + 4, -42); p:SetPoint("BOTTOMRIGHT", -12, 36)
         p:Hide()
@@ -440,6 +441,7 @@ local function CreateMain()
     UI:BuildTips(pages.tips)
     UI:BuildFarm(pages.farm)
     UI:BuildChars(pages.chars)
+    UI:BuildStats(pages.stats)
 end
 
 -- Texto del progreso del escaneo (porcentaje o lo que diga el modo por páginas)
@@ -1444,6 +1446,109 @@ function UI:RefreshChars()
 end
 
 ----------------------------------------------------------------------
+-- Página: Estadísticas (tu viaje monetario)
+----------------------------------------------------------------------
+local stats = {}
+
+local function DayText(key)
+    local y, m, d = (key or ""):match("^%d%d(%d%d)-(%d+)-(%d+)$")
+    if not y then return "" end
+    return ("%s/%s/%s"):format(d, m, y)
+end
+
+local function DateText(t) return t and date("%d/%m/%y", t) or "" end
+
+local function RecCard(p, label, col, row, cw)
+    local c = Panel(p, 0.06, 0.06, 0.085, 0.95)
+    c:SetSize(cw, 64); c:SetPoint("TOPLEFT", col * (cw + 8), -96 - row * 72)
+    c.label = Text(c, "GameFontNormalSmall"); c.label:SetPoint("TOPLEFT", 9, -8); c.label:SetText(label)
+    c.value = Text(c, "GameFontHighlightLarge"); c.value:SetPoint("TOPLEFT", 9, -24); c.value:SetWidth(cw - 18)
+    c.sub = Text(c, "GameFontDisableSmall"); c.sub:SetPoint("BOTTOMLEFT", 9, 8); c.sub:SetWidth(cw - 18)
+    return c
+end
+
+local function SetRec(c, value, sub)
+    c.value:SetText(value or "|cff666666—|r")
+    c.sub:SetText(sub or "")
+end
+
+function UI:BuildStats(p)
+    local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 0, -4)
+    t:SetText(Tr["Tu viaje monetario"])
+    stats.since = Text(p, "GameFontDisableSmall", "RIGHT"); stats.since:SetPoint("TOPRIGHT", 0, -6); stats.since:SetWidth(420)
+
+    local tw, tgap = 185, 8
+    stats.cInc  = Card(p, Tr["Ganado en total"], 0, tw)
+    stats.cExp  = Card(p, Tr["Gastado en total"], (tw + tgap), tw)
+    stats.cNet  = Card(p, Tr["Neto total"], (tw + tgap) * 2, tw)
+    stats.cAvg  = Card(p, Tr["Media por día jugado"], (tw + tgap) * 3, W - 16 - (tw + tgap) * 3)
+
+    local cw = (W - 16 - 16) / 3
+    stats.maxGold  = RecCard(p, Tr["Mayor cantidad de oro"], 0, 0, cw)
+    stats.bestDay  = RecCard(p, Tr["Mejor día"], 1, 0, cw)
+    stats.worstDay = RecCard(p, Tr["Peor día"], 2, 0, cw)
+    stats.bigIn    = RecCard(p, Tr["Mayor ingreso de golpe"], 0, 1, cw)
+    stats.bigOut   = RecCard(p, Tr["Gasto más grande"], 1, 1, cw)
+    stats.streak   = RecCard(p, Tr["Racha de días en positivo"], 2, 1, cw)
+    stats.bestSale = RecCard(p, Tr["Mejor venta en subasta"], 0, 2, cw)
+    stats.bigBuy   = RecCard(p, Tr["Mayor compra en subasta"], 1, 2, cw)
+    stats.topSold  = RecCard(p, Tr["Lo que más oro te ha dado en subasta"], 2, 2, cw)
+    stats.bestFarm = RecCard(p, Tr["Mejor sesión de farmeo"], 0, 3, cw)
+    stats.topInc   = RecCard(p, Tr["Tu principal fuente de oro"], 1, 3, cw)
+    stats.topExp   = RecCard(p, Tr["En lo que más gastas"], 2, 3, cw)
+
+    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("BOTTOMLEFT", 0, 2)
+    note:SetText(Tr["No cuenta el oro que pasas entre tus personajes por correo o banco de hermandad."])
+end
+
+function UI:RefreshStats()
+    local L = T.Ledger
+    local s = L:Stats()
+    local showChar = not L:GetFilter()
+    local function Who(ck) return showChar and ck and ("  ·  " .. L:CharLabel(ck)) or "" end
+    local function Cat(list, k) return Tr[(list and list[k]) or k or "?"] end
+
+    stats.since:SetText(s.firstDay and (Tr["Desde el %s  ·  %d días con datos"]):format(DayText(s.firstDay), s.days) or "")
+    stats.cInc.value:SetText(T.Money(s.lifeInc))
+    stats.cExp.value:SetText(T.Money(s.lifeExp))
+    stats.cNet.value:SetText(T.Money(s.lifeInc - s.lifeExp, true))
+    stats.cAvg.value:SetText(s.days > 0 and T.Money((s.lifeInc - s.lifeExp) / s.days, true) or "—")
+
+    if s.maxGold then SetRec(stats.maxGold, T.Money(s.maxGold.v), DateText(s.maxGold.t)) else SetRec(stats.maxGold) end
+    if s.bestDay then SetRec(stats.bestDay, T.Money(s.bestDay.v, true), DayText(s.bestDay.key)) else SetRec(stats.bestDay) end
+    if s.worstDay then SetRec(stats.worstDay, T.Money(s.worstDay.v, true), DayText(s.worstDay.key))
+    else SetRec(stats.worstDay, "|cff4ce666" .. Tr["Ninguno"] .. "|r", Tr["Aún no has tenido un día en negativo."]) end
+
+    if s.bigIn then SetRec(stats.bigIn, T.Money(s.bigIn.v), Cat(L.INCOME, s.bigIn.cat) .. "  ·  " .. DateText(s.bigIn.t) .. Who(s.bigIn.char))
+    else SetRec(stats.bigIn, nil, Tr["Se apunta desde esta versión."]) end
+    if s.bigOut then SetRec(stats.bigOut, T.Money(s.bigOut.v), Cat(L.EXPENSE, s.bigOut.cat) .. "  ·  " .. DateText(s.bigOut.t) .. Who(s.bigOut.char))
+    else SetRec(stats.bigOut, nil, Tr["Se apunta desde esta versión."]) end
+    SetRec(stats.streak, (Tr["%d días"]):format(s.bestStreak or 0), (Tr["Racha actual: %d"]):format(s.streak or 0))
+
+    local function ItemTxt(e) return e.item and T.ItemName(e.item) or e.name or "?" end
+    if s.bestSale then SetRec(stats.bestSale, T.Money(s.bestSale.total), ItemTxt(s.bestSale) .. (s.bestSale.qty and s.bestSale.qty > 1 and (" x" .. s.bestSale.qty) or "") .. "  ·  " .. DateText(s.bestSale.t))
+    else SetRec(stats.bestSale) end
+    if s.bigBuy then SetRec(stats.bigBuy, T.Money(s.bigBuy.total), (s.bigBuy.item and T.ItemName(s.bigBuy.item) or Tr["Compra"]) .. "  ·  " .. DateText(s.bigBuy.t))
+    else SetRec(stats.bigBuy) end
+    if s.topSold then
+        local name = type(s.topSold.key) == "number" and T.ItemName(s.topSold.key) or tostring(s.topSold.key)
+        SetRec(stats.topSold, name, T.Money(s.topSold.v) .. (Tr["  ·  %d ventas en total"]):format(s.salesCount))
+    else SetRec(stats.topSold) end
+    if s.bestFarm then
+        SetRec(stats.bestFarm, T.Money(s.bestFarm.perHour, true) .. Tr["/h"], (s.bestFarm.zone or "?") .. "  ·  " .. T.Duration(s.bestFarm.secs) .. "  ·  " .. DateText(s.bestFarm.t))
+    else SetRec(stats.bestFarm, nil, Tr["Haz una sesión de 10 min o más en Farmeo."]) end
+    local inc, exp = s.lifeInc > 0 and s.lifeInc or 1, s.lifeExp > 0 and s.lifeExp or 1
+    if s.topInc then
+        local tot = 0; for _, v in pairs(s.catInc) do tot = tot + v end
+        SetRec(stats.topInc, Cat(L.INCOME, s.topInc.cat), (Tr["%s  ·  %d%% de lo que ganas"]):format(T.Money(s.topInc.v), math.floor(s.topInc.v / math.max(1, tot) * 100 + 0.5)))
+    else SetRec(stats.topInc) end
+    if s.topExp then
+        local tot = 0; for _, v in pairs(s.catExp) do tot = tot + v end
+        SetRec(stats.topExp, Cat(L.EXPENSE, s.topExp.cat), (Tr["%s  ·  %d%% de lo que gastas"]):format(T.Money(s.topExp.v), math.floor(s.topExp.v / math.max(1, tot) * 100 + 0.5)))
+    else SetRec(stats.topExp) end
+end
+
+----------------------------------------------------------------------
 -- Página: Consejos (qué farmear)
 ----------------------------------------------------------------------
 local tips = {}
@@ -1604,7 +1709,8 @@ function UI:Refresh()
     elseif self.page == "ah" then self:RefreshAH()
     elseif self.page == "tips" then self:RefreshTips()
     elseif self.page == "farm" then self:RefreshFarm()
-    elseif self.page == "chars" then self:RefreshChars() end
+    elseif self.page == "chars" then self:RefreshChars()
+    elseif self.page == "stats" then self:RefreshStats() end
 end
 
 local pending = false

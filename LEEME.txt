@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.12  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.13  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.12): si sale algún error de Lua,
+Es una versión de prueba (0.2.13): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -61,7 +61,7 @@ Si sale como "desactualizado":
 3. Pasa el ratón por cualquier objeto: verás su valor y si conviene
    craftearlo.
 4. Escribe  /sf  para abrir el panel. En el menú de la izquierda
-   tienes 7 secciones:
+   tienes 8 secciones:
      - Balance: ingresos, gastos, balance neto, oro por hora, un
        análisis en texto y gráficas de los últimos 14 días.
      - Botín y bolsas: a la izquierda lo que te va cayendo (sesión,
@@ -77,6 +77,10 @@ Si sale como "desactualizado":
        profesiones y tu nivel. En "Reventa de vendedor" ves los
        objetos que venden los NPC y en la subasta se pagan más caros
        (aprende lo que vende cada vendedor al abrir su ventana).
+     - Estadísticas: tu viaje monetario. Totales ganados y gastados
+       y récords: mayor cantidad de oro, mejor y peor día, mayor
+       ingreso y gasto de golpe, mejor venta en subasta, mejor sesión
+       de farmeo, rachas de días en positivo...
      - Cuenta (abajo del todo del menú): todos tus personajes con su
        nivel, su oro y lo que han ganado hoy y en 7 días.
    Con el selector de personaje de arriba ves uno o todos juntos.

@@ -10,6 +10,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 - **Farmeo:** sesiones que empiezas y terminas tú, con contador en pantalla y oro por hora.
 - **Consejos:** oro por hora de cada zona y qué material te renta más recoger.
 - **Ventas AH:** registro de tus operaciones en la subasta.
+- **Estadísticas:** totales y récords de tu viaje monetario (mayor cantidad de oro, mejor día, mejor venta...).
 - **Cuenta:** el oro y el progreso de todos tus personajes.
 - **Stonks Desktop:** programa para ver tu economía en el navegador sin abrir el juego.
 
