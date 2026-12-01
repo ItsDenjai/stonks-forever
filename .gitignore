@@ -1,0 +1,13 @@
+# Zips de cada versión: se publican como Releases en GitHub, no van en el repositorio
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# Configuración local de Stonks Desktop (rutas de tu PC)
+StonksDesktop/config.json
+
+# Windows
+Thumbs.db
+desktop.ini

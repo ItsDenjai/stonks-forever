@@ -1,0 +1,1666 @@
+-- StonksForever: panel principal (Balance, Botín, Conversiones), botón de escaneo y minimapa
+local _, T = ...
+local Tr = T.Tr
+
+local UI = {}
+T.UI = UI
+
+local W, H = 780, 520
+UI.ICON = "Interface\\AddOns\\StonksForever\\Media\\icon"
+local FONT = "GameFontHighlightSmall"
+
+----------------------------------------------------------------------
+-- Helpers
+----------------------------------------------------------------------
+local function Text(parent, template, justify)
+    local fs = parent:CreateFontString(nil, "OVERLAY", template or FONT)
+    fs:SetJustifyH(justify or "LEFT")
+    fs:SetWordWrap(false)
+    return fs
+end
+
+local function Panel(parent, r, g, b, a)
+    local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    f:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1,
+    })
+    f:SetBackdropColor(r or 0.06, g or 0.06, b or 0.08, a or 0.92)
+    f:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+    return f
+end
+
+local function Button(parent, label, width, onClick)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(width or 90, 22)
+    b:SetText(label)
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+-- Barra de progreso del escaneo. Avanza suave hacia el valor real;
+-- si aún no se sabe cuánto falta, un bloque va y viene.
+local scanBars = {}
+local function ProgressBar(parent, width, height)
+    local bar = CreateFrame("StatusBar", nil, parent, "BackdropTemplate")
+    bar:SetSize(width, height or 16)
+    bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    bar:SetBackdropColor(0, 0, 0, 0.7)
+    bar:SetBackdropBorderColor(0.4, 0.35, 0.1, 1)
+    bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    bar:SetStatusBarColor(1, 0.75, 0.1)
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(0)
+    bar.text = Text(bar, FONT, "CENTER")
+    bar.text:SetPoint("CENTER")
+    bar.shown = 0
+    bar:SetScript("OnUpdate", function(self, elapsed)
+        local P = T.Prices
+        if not P.scanning then self:Hide(); return end
+        local f = P:Fraction()
+        if f then
+            self.shown = self.shown + (f - self.shown) * math.min(1, elapsed * 6)
+            self:SetValue(self.shown)
+            self:SetStatusBarColor(1, 0.75, 0.1)
+        else
+            -- Sin dato: barra que respira mientras esperamos al servidor
+            self.t = (self.t or 0) + elapsed
+            self.shown = 0
+            self:SetValue(1)
+            self:SetStatusBarColor(1, 0.75, 0.1, 0.25 + 0.2 * math.sin(self.t * 4))
+        end
+        self.text:SetText(UI.ScanText())
+    end)
+    bar:Hide()
+    scanBars[#scanBars + 1] = bar
+    return bar
+end
+
+local function UpdateScanBars()
+    for _, bar in ipairs(scanBars) do
+        if T.Prices.scanning then
+            if not bar:IsShown() then bar.shown = 0; bar:Show() end
+            if bar.onShow then bar.onShow(true) end
+        else
+            bar:Hide()
+            if bar.onShow then bar.onShow(false) end
+        end
+    end
+end
+
+-- Casilla "Escaneo automático" (sincronizada en todos los sitios donde aparece)
+local autoChecks = {}
+local function AutoCheck(parent)
+    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    cb:SetSize(24, 24)
+    local label = cb.Text or cb.text or Text(cb, FONT)
+    if not cb.Text and not cb.text then label:SetPoint("LEFT", cb, "RIGHT", 2, 0) end
+    label:SetText("Auto")
+    cb:SetScript("OnClick", function(self) T.Prices:SetAutoScan(self:GetChecked()) end)
+    cb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(Tr["Escaneo automático"])
+        GameTooltip:AddLine(Tr["Escanea al abrir la casa de subastas y repite cada vez que el servidor lo permita (15 min)."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    cb:SetChecked(T.settings and T.settings.autoScan)
+    autoChecks[#autoChecks + 1] = cb
+    return cb
+end
+T:Listen("AUTOSCAN_CHANGED", function(on)
+    for _, cb in ipairs(autoChecks) do cb:SetChecked(on) end
+end)
+
+-- Grupo de botones excluyentes (pestañas / periodos)
+local function ButtonGroup(parent, items, width, onSelect)
+    local group = { buttons = {} }
+    local prev
+    for _, it in ipairs(items) do
+        local b = Button(parent, Tr[it[2]], width, function() group:Select(it[1]); onSelect(it[1]) end)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) end
+        b.key = it[1]
+        group.buttons[#group.buttons + 1] = b
+        prev = b
+    end
+    function group:Select(key)
+        self.selected = key
+        for _, b in ipairs(self.buttons) do
+            if b.key == key then b:LockHighlight(); b:GetFontString():SetTextColor(1, 0.82, 0)
+            else b:UnlockHighlight(); b:GetFontString():SetTextColor(1, 1, 1) end
+        end
+    end
+    group.first = group.buttons[1]
+    return group
+end
+
+-- Lista con scroll y columnas
+local function List(parent, columns, rowH)
+    rowH = rowH or 22
+    local box = Panel(parent, 0.03, 0.03, 0.05, 0.9)
+    local header = CreateFrame("Frame", nil, box)
+    header:SetPoint("TOPLEFT", 4, -4); header:SetPoint("TOPRIGHT", -26, -4); header:SetHeight(18)
+    for _, c in ipairs(columns) do
+        local fs = Text(header, "GameFontNormalSmall", c.justify)
+        fs:SetPoint("LEFT", c.x, 0); fs:SetWidth(c.w); fs:SetText(c.title)
+    end
+
+    local sf = CreateFrame("ScrollFrame", nil, box, "UIPanelScrollFrameTemplate")
+    sf:SetPoint("TOPLEFT", 4, -24); sf:SetPoint("BOTTOMRIGHT", -26, 4)
+    local content = CreateFrame("Frame", nil, sf)
+    content:SetSize(1, 1)
+    sf:SetScrollChild(content)
+    sf:SetScript("OnSizeChanged", function(self, w) content:SetWidth(w) end)
+
+    local list = { box = box, rows = {}, columns = columns }
+
+    local function GetRow(i)
+        local row = list.rows[i]
+        if row then return row end
+        row = CreateFrame("Button", nil, content)
+        row:SetHeight(rowH)
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * rowH); row:SetPoint("RIGHT", content, "RIGHT")
+        local bg = row:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(); bg:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.03 or 0)
+        local hl = row:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.08)
+        row.cells = {}
+        for ci, c in ipairs(columns) do
+            local x = c.x
+            if c.icon then
+                local ic = row:CreateTexture(nil, "ARTWORK")
+                ic:SetSize(rowH - 4, rowH - 4); ic:SetPoint("LEFT", x, 0)
+                ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                row.icon = ic
+                x = x + rowH
+            end
+            local fs = Text(row, FONT, c.justify)
+            fs:SetPoint("LEFT", x, 0); fs:SetWidth(c.w - (c.icon and rowH or 0))
+            row.cells[ci] = fs
+        end
+        row:SetScript("OnEnter", function(self)
+            if self.itemID then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetItemByID(self.itemID)
+                GameTooltip:Show()
+            end
+        end)
+        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row:SetScript("OnClick", function(self)
+            if self.itemID and IsModifiedClick("CHATLINK") then
+                local _, link = T.ItemInfo(self.itemID)
+                if link then ChatEdit_InsertLink(link) end
+            end
+        end)
+        list.rows[i] = row
+        return row
+    end
+
+    -- fill(row, item) debe rellenar row.cells, row.icon y row.itemID
+    function list:SetData(data, fill)
+        for i, item in ipairs(data) do
+            local row = GetRow(i)
+            row.itemID = nil
+            fill(row, item)
+            row:Show()
+        end
+        for i = #data + 1, #self.rows do self.rows[i]:Hide() end
+        content:SetHeight(math.max(1, #data * rowH))
+    end
+    return list
+end
+
+----------------------------------------------------------------------
+-- Selector de personaje (todos o uno): afecta a Balance y Botín
+----------------------------------------------------------------------
+local picker
+
+local function ClassName(key, class)
+    local label = T.Ledger:CharLabel(key)
+    local cc = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if cc and key then return ("|c%s%s|r"):format(cc.colorStr or "ffffffff", label) end
+    return label
+end
+
+function UI:UpdateCharPicker()
+    if not picker then return end
+    local f = T.Ledger:GetFilter()
+    local c = f and T.db.chars[f]
+    picker.btn:SetText((f and ClassName(f, c and c.class) or Tr["Todos los personajes"]))
+end
+
+function UI:BuildCharPicker(parent, anchor)
+    picker = {}
+    local btn = Button(parent, "", 150, function()
+        if picker.menu:IsShown() then picker.menu:Hide() else UI:OpenCharMenu() end
+    end)
+    btn:SetPoint("RIGHT", anchor, "LEFT", -10, 0)
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Personaje"])
+        GameTooltip:AddLine(Tr["Elige de qué personaje ver el balance, el botín y las bolsas, o todos juntos."], 1, 1, 1, true)
+        GameTooltip:AddLine(Tr["Los demás personajes se actualizan al cerrar sesión con ellos."], 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    picker.btn = btn
+
+    local menu = Panel(parent, 0.06, 0.06, 0.08, 0.98)
+    menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+    menu:SetWidth(240)
+    menu:SetFrameStrata("DIALOG")
+    menu:EnableMouse(true)
+    menu:Hide()
+    menu.rows = {}
+    picker.menu = menu
+    parent:HookScript("OnHide", function() menu:Hide() end)
+    UI:UpdateCharPicker()
+end
+
+function UI:OpenCharMenu()
+    local menu = picker.menu
+    local entries = { { key = nil } }
+    local all = 0
+    local list = T.Ledger:CharList()
+    for _, c in ipairs(list) do
+        if c.key == T.CharKey() then c.money = GetMoney() end
+        all = all + c.money
+        entries[#entries + 1] = c
+    end
+    entries[1].money = all
+
+    local sel = T.Ledger:GetFilter()
+    local rowH = 20
+    for i, e in ipairs(entries) do
+        local row = menu.rows[i]
+        if not row then
+            row = CreateFrame("Button", nil, menu)
+            row:SetHeight(rowH)
+            row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * rowH); row:SetPoint("RIGHT", -4, 0)
+            local hl = row:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.12)
+            row.check = Text(row, FONT); row.check:SetPoint("LEFT", 4, 0)
+            row.name = Text(row, FONT); row.name:SetPoint("LEFT", 18, 0); row.name:SetWidth(120)
+            row.money = Text(row, FONT, "RIGHT"); row.money:SetPoint("RIGHT", -4, 0); row.money:SetWidth(100)
+            row:SetScript("OnClick", function(self)
+                menu:Hide()
+                T.Ledger:SetFilter(self.key)
+                UI:UpdateCharPicker()
+                UI:Refresh()
+            end)
+            menu.rows[i] = row
+        end
+        row.key = e.key
+        row.check:SetText(e.key == sel and Tr["|cffffd100>|r"] or "")
+        row.name:SetText(e.key and ClassName(e.key, e.class) or Tr["|cffffd100Todos tus personajes|r"])
+        row.money:SetText(T.Money(e.money))
+        row:Show()
+    end
+    for i = #entries + 1, #menu.rows do menu.rows[i]:Hide() end
+    menu:SetHeight(8 + #entries * rowH)
+    menu:Show()
+end
+
+----------------------------------------------------------------------
+-- Menú lateral: cada sección cambia todo el contenido del panel
+----------------------------------------------------------------------
+local SB = 140   -- ancho del menú lateral
+local SECTIONS = {
+    { "balance", "Balance",      "Interface\\Icons\\INV_Misc_Coin_02" },
+    { "loot",    "Botín",        "Interface\\Icons\\INV_Misc_Bag_10" },
+    { "farm",    "Farmeo",       "Interface\\Icons\\INV_Misc_PocketWatch_01" },
+    { "craft",   "Conversiones", "Interface\\Icons\\Trade_BlackSmithing" },
+    { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
+    { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
+    { "chars",   "Personajes",   "Interface\\Icons\\INV_Misc_GroupNeedMore" },
+}
+
+local function Sidebar(parent, onSelect)
+    local bar = Panel(parent, 0.03, 0.03, 0.045, 0.95)
+    bar:SetPoint("TOPLEFT", 8, -42); bar:SetPoint("BOTTOMLEFT", 8, 36); bar:SetWidth(SB - 12)
+    local group = { buttons = {} }
+    for i, s in ipairs(SECTIONS) do
+        local b = CreateFrame("Button", nil, bar)
+        b:SetHeight(32)
+        b:SetPoint("TOPLEFT", 1, -6 - (i - 1) * 34); b:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
+        b.key = s[1]
+        b.sel = b:CreateTexture(nil, "BACKGROUND")
+        b.sel:SetAllPoints(); b.sel:SetColorTexture(1, 0.82, 0, 0.12)
+        b.accent = b:CreateTexture(nil, "ARTWORK")
+        b.accent:SetPoint("TOPLEFT"); b.accent:SetPoint("BOTTOMLEFT"); b.accent:SetWidth(3)
+        b.accent:SetColorTexture(1, 0.82, 0, 1)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.06)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(22, 22); b.icon:SetPoint("LEFT", 10, 0); b.icon:SetTexture(s[3])
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.label = Text(b, "GameFontNormal"); b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+        b.label:SetText(Tr[s[2]])
+        b:SetScript("OnClick", function() group:Select(s[1]); onSelect(s[1]) end)
+        group.buttons[#group.buttons + 1] = b
+    end
+    function group:Select(key)
+        self.selected = key
+        for _, b in ipairs(self.buttons) do
+            local on = b.key == key
+            b.sel:SetShown(on); b.accent:SetShown(on)
+            b.label:SetTextColor(on and 1 or 0.85, on and 0.82 or 0.85, on and 0 or 0.85)
+            b.icon:SetDesaturated(not on); b.icon:SetAlpha(on and 1 or 0.75)
+        end
+    end
+    group.frame = bar
+    return group
+end
+
+----------------------------------------------------------------------
+-- Marco principal
+----------------------------------------------------------------------
+local frame, pages, tabs, statusText, scanBtnMain
+
+local function CreateMain()
+    frame = Panel(UIParent, 0.05, 0.05, 0.07, 0.96)
+    frame:SetSize(W + SB, H)
+    frame:SetPoint("CENTER")
+    frame:SetFrameStrata("HIGH")
+    frame:SetMovable(true); frame:EnableMouse(true); frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:Hide()
+    _G.StonksForeverFrame = frame
+    tinsert(UISpecialFrames, "StonksForeverFrame")
+
+    local title = Text(frame, "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 14, -12)
+    title:SetText(Tr["|T"] .. UI.ICON .. Tr[":20|t |cffffd100Stonks|r |cff40c0ffForever|r  |cff888888v"] .. T.version .. "|r")
+
+    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 2, 2)
+
+    tabs = Sidebar(frame, function(key) UI:ShowPage(key) end)
+    UI:BuildCharPicker(frame, close)
+    picker.btn:ClearAllPoints()
+    picker.btn:SetPoint("TOP", frame, "TOP", 0, -10)
+    picker.btn:SetWidth(200)
+
+    statusText = Text(frame, FONT)
+    statusText:SetPoint("BOTTOMLEFT", 14, 12)
+    statusText:SetWidth(W - 160)
+
+    scanBtnMain = Button(frame, Tr["Escanear subasta"], 130, function() T.Prices:StartScan() end)
+    scanBtnMain:SetPoint("BOTTOMRIGHT", -12, 8)
+    local auto = AutoCheck(frame)
+    auto:SetPoint("RIGHT", scanBtnMain, "LEFT", -48, 0)
+
+    -- Selector de idioma (ES / EN): cambia y recarga la interfaz
+    local langBtn = Button(frame, T.lang == "en" and "EN" or "ES", 44, function()
+        T:SetLanguage(T.lang == "en" and "es" or "en")
+    end)
+    langBtn:SetPoint("RIGHT", auto, "LEFT", -12, 0)
+    langBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(Tr["Idioma"] .. " / Language")
+        GameTooltip:AddLine(Tr["Cambia el idioma del addon (recarga la interfaz)."], 1, 1, 1, true)
+        GameTooltip:AddLine("ES: Español   ·   EN: English", 0.7, 0.7, 0.7)
+        GameTooltip:Show()
+    end)
+    langBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    statusText:SetWidth(W + SB - 310)
+
+    local panelBar = ProgressBar(frame, W + SB - 330, 16)
+    panelBar:SetPoint("BOTTOMLEFT", 12, 11)
+    panelBar.onShow = function(scanning) statusText:SetShown(not scanning) end
+
+    pages = {}
+    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "chars" }) do
+        local p = CreateFrame("Frame", nil, frame)
+        p:SetPoint("TOPLEFT", SB + 4, -42); p:SetPoint("BOTTOMRIGHT", -12, 36)
+        p:Hide()
+        pages[key] = p
+    end
+    UI:BuildBalance(pages.balance)
+    UI:BuildLoot(pages.loot)
+    UI:BuildCraft(pages.craft)
+    UI:BuildAH(pages.ah)
+    UI:BuildTips(pages.tips)
+    UI:BuildFarm(pages.farm)
+    UI:BuildChars(pages.chars)
+end
+
+-- Texto del progreso del escaneo (porcentaje o lo que diga el modo por páginas)
+function UI.ScanText()
+    local P = T.Prices
+    if P.progress then return (Tr["Escaneando %d%%"]):format(math.floor(P.progress * 100)) end
+    return P.progressText or Tr["Escaneando..."]
+end
+
+function UI:UpdateStatus()
+    if not frame then return end
+    self:UpdateScanLabel()
+    local s
+    if self.page == "balance" then
+        s = (Tr["Precios: |cffffffff%d|r objetos"]):format(T.Prices:Count())
+    else
+        s = (Tr["Precios: |cffffffff%d|r objetos  ·  Último escaneo: |cffffffff%s|r"]):format(T.Prices:Count(), T.Ago(T.realmDB.lastFullScan))
+    end
+    if T.Prices.scanning then
+        s = s .. Tr["  ·  |cff40ff40"] .. UI.ScanText() .. "|r"
+    end
+    statusText:SetText(s)
+    scanBtnMain:SetEnabled(T.Prices:IsAHOpen() and not T.Prices.scanning)
+end
+
+----------------------------------------------------------------------
+-- Página: Balance
+----------------------------------------------------------------------
+local bal = {}
+
+-- Texto "Último escaneo" de la pestaña Balance: verde < 1 h, amarillo < 6 h, rojo más viejo
+function UI:UpdateScanLabel()
+    if not bal.scan then return end
+    if T.Prices.scanning then
+        bal.scan.text:SetText("|cff40ff40" .. UI.ScanText() .. "|r")
+        return
+    end
+    local last = T.realmDB.lastFullScan
+    local age = last and (time() - last) or math.huge
+    local color = age < 3600 and "|cff40ff40" or age < 6 * 3600 and "|cffffd100" or "|cffff5050"
+    bal.scan.text:SetText(Tr["|cffaaaaaaÚltimo escaneo:|r "] .. color .. (last and T.Ago(last) or Tr["nunca"]) .. "|r")
+end
+
+local PERIODS = { { "session", "Sesión" }, { "today", "Hoy" }, { "7", "7 días" }, { "30", "30 días" }, { "all", "Todo" } }
+
+local function Card(parent, label, x, w)
+    local c = Panel(parent, 0.08, 0.08, 0.11, 0.95)
+    c:SetSize(w, 52); c:SetPoint("TOPLEFT", x, -30)
+    c.label = Text(c, "GameFontNormalSmall"); c.label:SetPoint("TOPLEFT", 8, -8); c.label:SetText(label)
+    c.value = Text(c, "GameFontHighlight"); c.value:SetPoint("BOTTOMLEFT", 8, 9); c.value:SetWidth(w - 16)
+    return c
+end
+
+local function CategoryColumn(parent, title, x, w, r, g, b)
+    local col = Panel(parent, 0.04, 0.04, 0.06, 0.9)
+    col:SetPoint("TOPLEFT", x, -90); col:SetSize(w, 214)
+    local t = Text(col, "GameFontNormal"); t:SetPoint("TOPLEFT", 8, -6); t:SetText(title)
+    col.total = Text(col, "GameFontHighlight", "RIGHT"); col.total:SetPoint("TOPRIGHT", -8, -6)
+    col.lines = {}
+    for i = 1, 11 do
+        local y = -26 - (i - 1) * 17
+        local bar = col:CreateTexture(nil, "ARTWORK")
+        bar:SetPoint("TOPLEFT", 8, y - 1); bar:SetHeight(15); bar:SetColorTexture(r, g, b, 0.22)
+        local name = Text(col, FONT); name:SetPoint("TOPLEFT", 12, y - 2); name:SetWidth(w * 0.55)
+        local val = Text(col, FONT, "RIGHT"); val:SetPoint("TOPRIGHT", -10, y - 2); val:SetWidth(w * 0.42)
+        col.lines[i] = { bar = bar, name = name, val = val }
+    end
+    col.maxBar = w - 16
+    return col
+end
+
+local function FillColumn(col, order, labels, values, total)
+    local rows = {}
+    for _, k in ipairs(order) do
+        if (values[k] or 0) > 0 then rows[#rows + 1] = { label = Tr[labels[k]], v = values[k] } end
+    end
+    table.sort(rows, function(a, b) return a.v > b.v end)
+    local maxV = rows[1] and rows[1].v or 1
+    for i, line in ipairs(col.lines) do
+        local r = rows[i]
+        if r then
+            line.name:SetText(r.label); line.val:SetText(T.Money(r.v))
+            line.bar:SetWidth(math.max(1, col.maxBar * r.v / maxV)); line.bar:Show()
+        else
+            line.name:SetText(i == 1 and Tr["|cff666666Sin movimientos|r"] or ""); line.val:SetText(""); line.bar:Hide()
+        end
+    end
+    col.total:SetText(T.Money(total))
+end
+
+function UI:BuildBalance(p)
+    bal.period = ButtonGroup(p, PERIODS, 80, function() UI:Refresh() end)
+    bal.period.first:SetPoint("TOPLEFT", 0, 0)
+    bal.period:Select("session")
+
+    -- Último escaneo de la subasta, en el hueco a la derecha de los periodos
+    local scan = CreateFrame("Frame", nil, p)
+    scan:SetPoint("TOPRIGHT", 0, 0); scan:SetSize(320, 22)
+    scan.text = Text(scan, "GameFontNormal", "RIGHT")
+    scan.text:SetPoint("RIGHT", -2, 0)
+    scan:EnableMouse(true)
+    scan:SetScript("OnEnter", function(self)
+        local last = T.realmDB.lastFullScan
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Último escaneo de la subasta"])
+        GameTooltip:AddDoubleLine(Tr["Fecha"], last and date("%d/%m %H:%M", last) or Tr["nunca"], 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr["Objetos con precio"], T.Prices:Count(), 1, 1, 1, 1, 1, 1)
+        local ok, wait = T.Prices:CanFullScan()
+        GameTooltip:AddLine(ok and Tr["Ya puedes volver a escanear."]
+            or (Tr["Próximo escaneo posible en %d min."]):format(math.ceil(wait / 60)), 0.7, 0.7, 0.7)
+        GameTooltip:Show()
+    end)
+    scan:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    scan:SetScript("OnUpdate", function(self, elapsed)
+        self.t = (self.t or 0) + elapsed
+        if self.t > 5 then self.t = 0; UI:UpdateScanLabel() end
+    end)
+    bal.scan = scan
+
+    local cw, gap = 102, 7
+    bal.cInc   = Card(p, Tr["Ingresos"], 0, cw)
+    bal.cExp   = Card(p, Tr["Gastos"], (cw + gap), cw)
+    bal.cNet   = Card(p, Tr["Balance neto"], (cw + gap) * 2, cw)
+    bal.cRate  = Card(p, Tr["Oro / hora"], (cw + gap) * 3, cw)
+    bal.cLoot  = Card(p, Tr["Botín enemigos"], (cw + gap) * 4, cw)
+    bal.cMat   = Card(p, Tr["Materiales"], (cw + gap) * 5, cw)
+    bal.cAH    = Card(p, Tr["Ventas subasta"], (cw + gap) * 6, cw)
+    local function CardTip(card, title, text)
+        card:EnableMouse(true)
+        card:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(title)
+            GameTooltip:AddLine(text, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    CardTip(bal.cLoot, Tr["Botín de enemigos"], Tr["Lo que valen los objetos despojados de cadáveres y cofres que aún no has vendido (lo vendido ya cuenta en Ingresos). No incluye lo que recolectas (minería, hierbas, desuello, pesca)."])
+    CardTip(bal.cMat, Tr["Materiales vendidos"], Tr["Oro que has sacado vendiendo materiales que recolectaste (en subasta o al vendedor). Lo que usas para craftear no cuenta."])
+    CardTip(bal.cAH, Tr["Ventas en subasta"], Tr["Oro cobrado del correo por tus ventas en la casa de subastas, ya sin la comisión."])
+
+    local colW = (W - 24 - 16) / 3
+    bal.inc = CategoryColumn(p, Tr["|cff40ff40Ingresos|r"], 0, colW, 0.25, 1, 0.25)
+    bal.exp = CategoryColumn(p, Tr["|cffff4040Gastos|r"], colW + 8, colW, 1, 0.25, 0.25)
+
+    -- Tercer cuadro: análisis en texto del periodo
+    local an = Panel(p, 0.04, 0.04, 0.06, 0.9)
+    an:SetPoint("TOPLEFT", (colW + 8) * 2, -90); an:SetSize(colW, 214)
+    an.title = Text(an, "GameFontNormal"); an.title:SetPoint("TOPLEFT", 8, -6)
+    an.text = Text(an, FONT)
+    an.text:SetPoint("TOPLEFT", 8, -28); an.text:SetPoint("BOTTOMRIGHT", -8, 6)
+    an.text:SetWordWrap(true); an.text:SetJustifyV("TOP")
+    if an.text.SetSpacing then an.text:SetSpacing(3) end
+    bal.analysis = an
+
+    -- Gráfica de líneas: ingresos (verde) y gastos (rojo) por día, últimos 14 días
+    local chart = Panel(p, 0.04, 0.04, 0.06, 0.9)
+    chart:SetPoint("TOPLEFT", 0, -312); chart:SetPoint("BOTTOMRIGHT", 0, 0)
+    bal.chartMode = ButtonGroup(chart, { { "flow", Tr["Ingresos y gastos"] }, { "gold", Tr["Oro total"] } }, 120, function(key)
+        T.settings.chartMode = key
+        UI:Refresh()
+    end)
+    for _, b in ipairs(bal.chartMode.buttons) do b:SetHeight(18) end
+    bal.chartMode.first:SetPoint("TOPLEFT", 6, -4)
+    bal.chartMode:Select("flow")
+    local ct = Text(chart, "GameFontNormalSmall")
+    ct:SetPoint("LEFT", bal.chartMode.buttons[2], "RIGHT", 10, 0)
+    bal.chartTitle = ct
+    bal.gold = Text(chart, "GameFontHighlight", "RIGHT"); bal.gold:SetPoint("TOPRIGHT", -8, -6)
+
+    local plot = CreateFrame("Frame", nil, chart)
+    plot:SetPoint("TOPLEFT", 64, -28); plot:SetPoint("BOTTOMRIGHT", -14, 20)
+    bal.plot = plot
+
+    -- Rejilla horizontal con etiquetas de oro (0, mitad, máximo)
+    bal.grid = {}
+    for i = 1, 3 do
+        local g = plot:CreateTexture(nil, "BACKGROUND")
+        g:SetHeight(1)
+        g:SetColorTexture(1, 1, 1, i == 1 and 0.25 or 0.08)
+        local lbl = Text(chart, "GameFontDisableSmall", "RIGHT")
+        lbl:SetWidth(58)
+        bal.grid[i] = { tex = g, lbl = lbl }
+    end
+
+    local n = 14
+    bal.days = {}
+    bal.incLines, bal.expLines = {}, {}
+    local function NewLine(r, g, b2)
+        if not plot.CreateLine then return nil end
+        local l = plot:CreateLine(nil, "ARTWORK")
+        l:SetThickness(2)
+        l:SetColorTexture(r, g, b2, 1)
+        return l
+    end
+    local function NewDot(r, g, b2)
+        local d = plot:CreateTexture(nil, "OVERLAY")
+        d:SetSize(6, 6)
+        d:SetColorTexture(r, g, b2, 1)
+        return d
+    end
+    for i = 1, n do
+        if i < n then
+            bal.expLines[i] = NewLine(0.95, 0.35, 0.35)
+            bal.incLines[i] = NewLine(0.3, 0.9, 0.4)
+        end
+        local col = CreateFrame("Frame", nil, plot)
+        col:EnableMouse(true)
+        local hl = col:CreateTexture(nil, "BACKGROUND")
+        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.05); hl:Hide()
+        local lbl = Text(chart, "GameFontDisableSmall", "CENTER")
+        lbl:SetWidth(44)
+        col:SetScript("OnEnter", function(self)
+            hl:Show()
+            if not self.data then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(self.data.key)
+            if self.data.gold then
+                GameTooltip:AddDoubleLine(Tr["Oro al final del día"], T.Money(self.data.gold), 1, 0.82, 0, 1, 1, 1)
+                if self.data.change then
+                    GameTooltip:AddDoubleLine(Tr["Cambio"], T.Money(self.data.change, true), 1, 1, 1, 1, 1, 1)
+                end
+                GameTooltip:Show()
+                return
+            end
+            GameTooltip:AddDoubleLine(Tr["Ingresos"], T.Money(self.data.inc), 0.3, 0.9, 0.4, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Gastos"], T.Money(self.data.exp), 0.95, 0.35, 0.35, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Neto"], T.Money(self.data.net, true), 1, 1, 1, 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        col:SetScript("OnLeave", function() hl:Hide(); GameTooltip:Hide() end)
+        bal.days[i] = { col = col, lbl = lbl, inc = NewDot(0.3, 0.9, 0.4), exp = NewDot(0.95, 0.35, 0.35) }
+    end
+    plot:SetScript("OnSizeChanged", function() if bal.daily then UI:DrawChart() end end)
+end
+
+-- Máximo "redondo" para el eje Y (1, 2, 2.5, 5 × 10^n cobre)
+local function NiceMax(v)
+    if v <= 0 then return 10000 end
+    local mag = 10 ^ math.floor(math.log10(v))
+    for _, f in ipairs({ 1, 2, 2.5, 5, 10 }) do
+        if f * mag >= v then return f * mag end
+    end
+    return 10 * mag
+end
+
+-- Etiqueta corta del eje: 12o, 2.5o, 50p, 30c
+local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:11:11:1:0|t"
+local SILVER_ICON = "|TInterface\\MoneyFrame\\UI-SilverIcon:11:11:1:0|t"
+local COPPER_ICON = "|TInterface\\MoneyFrame\\UI-CopperIcon:11:11:1:0|t"
+local function ShortMoney(c)
+    local function num(x) return (("%.1f"):format(x):gsub("%.0$", "")) end
+    if c >= 10000 then return num(c / 10000) .. GOLD_ICON end
+    if c >= 100 then return num(c / 100) .. SILVER_ICON end
+    return num(c) .. COPPER_ICON
+end
+
+-- Gráfica de oro total: eje Y ajustado a los datos; tramos verdes si sube y rojos si baja
+function UI:DrawGoldChart()
+    local daily, plot = bal.goldDaily, bal.plot
+    local w, h = plot:GetWidth(), plot:GetHeight()
+    if not w or w <= 0 or not h or h <= 0 then return end
+    local n = #bal.days
+    local lo, hi
+    for _, d in ipairs(daily) do
+        lo = math.min(lo or d.gold, d.gold); hi = math.max(hi or d.gold, d.gold)
+    end
+    local step = NiceMax(math.max((hi - lo) / 2, 10000))
+    local base = math.floor(lo / step) * step
+    while base + 2 * step < hi do step = NiceMax(step * 1.01) ; base = math.floor(lo / step) * step end
+    local top = base + 2 * step
+
+    for i, g in ipairs(bal.grid) do
+        local y = h * (i - 1) / 2
+        g.tex:ClearAllPoints()
+        g.tex:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", 0, y)
+        g.tex:SetPoint("BOTTOMRIGHT", plot, "BOTTOMRIGHT", 0, y)
+        g.lbl:ClearAllPoints()
+        g.lbl:SetPoint("RIGHT", plot, "BOTTOMLEFT", -6, y)
+        local v = base + step * (i - 1)
+        g.lbl:SetText(v == 0 and "0" or ShortMoney(v))
+    end
+
+    local colW = w / n
+    local function X(i) return (i - 0.5) * colW end
+    local function Y(v) return h * (v - base) / (top - base) end
+    for i, day in ipairs(bal.days) do
+        local d = daily[i]
+        d.change = i > 1 and (d.gold - daily[i - 1].gold) or nil
+        day.col.data = d
+        day.col:ClearAllPoints()
+        day.col:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", (i - 1) * colW, 0)
+        day.col:SetSize(colW, h)
+        day.lbl:ClearAllPoints()
+        day.lbl:SetPoint("TOP", plot, "BOTTOMLEFT", X(i), -4)
+        day.lbl:SetText(d.key:sub(9, 10) .. "/" .. d.key:sub(6, 7))
+        day.exp:Hide()
+        day.inc:Show(); day.inc:SetColorTexture(1, 0.82, 0, 1)
+        day.inc:ClearAllPoints(); day.inc:SetPoint("CENTER", plot, "BOTTOMLEFT", X(i), Y(d.gold))
+        if i < n then
+            local nx = daily[i + 1]
+            local li, le = bal.incLines[i], bal.expLines[i]
+            if li then
+                le:Hide(); li:Show()
+                if nx.gold > d.gold then li:SetColorTexture(0.3, 0.9, 0.4, 1)
+                elseif nx.gold < d.gold then li:SetColorTexture(0.95, 0.35, 0.35, 1)
+                else li:SetColorTexture(1, 0.82, 0, 0.8) end
+                li:SetStartPoint("BOTTOMLEFT", plot, X(i), Y(d.gold)); li:SetEndPoint("BOTTOMLEFT", plot, X(i + 1), Y(nx.gold))
+            end
+        end
+    end
+end
+
+function UI:DrawChart()
+    if bal.chartMode.selected == "gold" then return self:DrawGoldChart() end
+    local daily, plot = bal.daily, bal.plot
+    local w, h = plot:GetWidth(), plot:GetHeight()
+    if not w or w <= 0 or not h or h <= 0 then return end
+    local n = #bal.days
+    local maxV = 0
+    for _, d in ipairs(daily) do maxV = math.max(maxV, d.inc, d.exp) end
+    local top = NiceMax(maxV)
+
+    for i, g in ipairs(bal.grid) do
+        local v = top * (i - 1) / 2
+        local y = h * (i - 1) / 2
+        g.tex:ClearAllPoints()
+        g.tex:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", 0, y)
+        g.tex:SetPoint("BOTTOMRIGHT", plot, "BOTTOMRIGHT", 0, y)
+        g.lbl:ClearAllPoints()
+        g.lbl:SetPoint("RIGHT", plot, "BOTTOMLEFT", -6, y)
+        g.lbl:SetText(i == 1 and "0" or ShortMoney(v))
+    end
+
+    local step = w / n
+    local function X(i) return (i - 0.5) * step end
+    local function Y(v) return h * v / top end
+    for i, day in ipairs(bal.days) do
+        local d = daily[i]
+        day.col.data = d
+        day.col:ClearAllPoints()
+        day.col:SetPoint("BOTTOMLEFT", plot, "BOTTOMLEFT", (i - 1) * step, 0)
+        day.col:SetSize(step, h)
+        day.lbl:ClearAllPoints()
+        day.lbl:SetPoint("TOP", plot, "BOTTOMLEFT", X(i), -4)
+        day.lbl:SetText(d.key:sub(9, 10) .. "/" .. d.key:sub(6, 7))
+        day.inc:Show(); day.exp:Show(); day.inc:SetColorTexture(0.3, 0.9, 0.4, 1)
+        day.inc:ClearAllPoints(); day.inc:SetPoint("CENTER", plot, "BOTTOMLEFT", X(i), Y(d.inc))
+        day.exp:ClearAllPoints(); day.exp:SetPoint("CENTER", plot, "BOTTOMLEFT", X(i), Y(d.exp))
+        if i < n then
+            local nx = daily[i + 1]
+            local li, le = bal.incLines[i], bal.expLines[i]
+            if li then
+                li:Show(); le:Show(); li:SetColorTexture(0.3, 0.9, 0.4, 1)
+                li:SetStartPoint("BOTTOMLEFT", plot, X(i), Y(d.inc)); li:SetEndPoint("BOTTOMLEFT", plot, X(i + 1), Y(nx.inc))
+                le:SetStartPoint("BOTTOMLEFT", plot, X(i), Y(d.exp)); le:SetEndPoint("BOTTOMLEFT", plot, X(i + 1), Y(nx.exp))
+            end
+        end
+    end
+end
+
+----------------------------------------------------------------------
+-- Cuadro de análisis en texto (verde = bueno, rojo = malo)
+----------------------------------------------------------------------
+local GOOD, BAD, NOTE, MUTED = "|cff4ce666", "|cfff25959", "|cffffd100", "|cff999999"
+local PERIOD_NAMES = { session = "la sesión", today = "hoy", ["7"] = "los últimos 7 días", ["30"] = "los últimos 30 días", all = "todo el historial" }
+
+local function AnalysisLines(period, t, lootValue)
+    local L, lines = T.Ledger, {}
+    lootValue = lootValue or 0
+    local function add(color, text) lines[#lines + 1] = color .. "• " .. text .. "|r" end
+    local inc, exp = t.incTotal, t.expTotal
+
+    if inc == 0 and exp == 0 and lootValue == 0 then
+        add(MUTED, (Tr["Sin movimientos en %s."]):format(Tr[PERIOD_NAMES[period]]))
+        return lines
+    end
+
+    -- Resultado neto, con y sin el botín por vender
+    if t.net >= 0 then add(GOOD, (Tr["Has ganado %s en %s."]):format(T.Money(t.net), Tr[PERIOD_NAMES[period]]))
+    else add(BAD, (Tr["Has perdido %s en %s."]):format(T.Money(-t.net), Tr[PERIOD_NAMES[period]])) end
+    if lootValue > 0 then
+        local total = t.net + lootValue
+        add(total >= 0 and GOOD or BAD, (Tr["Con el botín que llevas (%s) quedarías en %s."]):format(T.Money(lootValue), (total < 0 and "-" or "+") .. T.Money(math.abs(total))))
+    end
+
+    -- Ritmo por hora en la sesión
+    if period == "session" and t.seconds and t.seconds > 300 then
+        local perHour = (t.net + lootValue) / (t.seconds / 3600)
+        add(perHour >= 0 and GOOD or BAD, (Tr["Ritmo: %s por hora."]):format((perHour < 0 and "-" or "+") .. T.Money(math.abs(perHour))))
+    end
+
+    -- Mejor fuente de ingresos
+    local bestK, bestV = nil, 0
+    for k, v in pairs(t.inc) do if v > bestV then bestK, bestV = k, v end end
+    if bestK and inc > 0 then
+        add(GOOD, (Tr["Tu mejor fuente: %s (%d%% de lo que entra)."]):format(Tr[L.INCOME[bestK] or bestK], math.floor(bestV / inc * 100 + 0.5)))
+    end
+
+    -- Mayor gasto
+    local worstK, worstV = nil, 0
+    for k, v in pairs(t.exp) do if v > worstV then worstK, worstV = k, v end end
+    if worstK then
+        local pctInc = inc > 0 and worstV / inc or 1
+        local color = (worstK == "trainer" or pctInc < 0.25) and NOTE or BAD
+        add(color, (Tr["Tu mayor gasto: %s (%s)."]):format(Tr[L.EXPENSE[worstK] or worstK], T.Money(worstV)))
+    end
+
+    -- Reparaciones
+    local repair = t.exp.repair or 0
+    if repair > 0 and inc > 0 and repair / inc > 0.2 then
+        add(BAD, (Tr["Las reparaciones se comen el %d%% de lo que ganas."]):format(math.floor(repair / inc * 100 + 0.5)))
+    end
+
+    -- Subasta: ventas frente a fianzas y cancelaciones
+    local ahSale, deposits, cancels = t.inc.ahsale or 0, t.exp.ahdeposit or 0, t.exp.ahcancel or 0
+    if ahSale > 0 then
+        add(GOOD, (Tr["Subasta: has vendido %s."]):format(T.Money(ahSale)))
+        if deposits > ahSale * 0.2 then add(BAD, (Tr["Las fianzas (%s) son altas para lo que vendes."]):format(T.Money(deposits))) end
+    elseif deposits > 0 then
+        add(NOTE, (Tr["Has pagado %s en fianzas; aún no has cobrado ventas."]):format(T.Money(deposits)))
+    end
+    if cancels > 0 then add(BAD, (Tr["Cancelar subastas te ha costado %s."]):format(T.Money(cancels))) end
+
+    -- Gastos mayores que ingresos
+    if exp > inc and inc > 0 then
+        add(BAD, (Tr["Gastas %d%% más de lo que ingresas."]):format(math.floor((exp / inc - 1) * 100 + 0.5)))
+    end
+    return lines
+end
+
+local function FillAnalysis(box, period, t, lootValue)
+    box.title:SetText((Tr["Análisis de %s"]):format(Tr[PERIOD_NAMES[period]]))
+    box.text:SetText(table.concat(AnalysisLines(period, t, lootValue), "\n"))
+end
+
+-- Valor del botín que aún no has vendido (lo vendido ya está en Ingresos)
+local function LootValue(loot, sold)
+    local v = 0
+    for itemID, count in pairs(loot) do
+        count = count - ((sold and sold[itemID]) or 0)
+        if count > 0 then
+            local e = T.Analysis:Evaluate(itemID)
+            if e and e.raw then v = v + e.raw * count end
+        end
+    end
+    return v
+end
+
+function UI:RefreshBalance()
+    local period = bal.period.selected
+    local t = T.Ledger:Totals(period)
+    local lootValue = LootValue(t.loot, t.lootsold)
+
+    bal.cInc.value:SetText(T.Money(t.incTotal))
+    bal.cExp.value:SetText(T.Money(t.expTotal))
+    bal.cNet.value:SetText(T.Money(t.net, true))
+    bal.cLoot.value:SetText(T.Money(lootValue))
+    bal.cMat.value:SetText(T.Money(t.matsold or 0))
+    bal.cAH.value:SetText(T.Money(t.inc.ahsale or 0))
+    if period == "session" and t.seconds and t.seconds > 60 then
+        bal.cRate.label:SetText(Tr["Oro/hora + botín"])
+        local hours = t.seconds / 3600
+        bal.cRate.value:SetText(T.Money((t.net + lootValue) / hours, true))
+    else
+        local days = period == "7" and 7 or period == "30" and 30 or 1
+        bal.cRate.label:SetText(period == "today" and Tr["Neto + botín hoy"] or Tr["Media diaria"])
+        if period == "today" then
+            bal.cRate.value:SetText(T.Money(t.net + lootValue, true))
+        elseif period == "all" then
+            local n = T.Ledger:DayCount()
+            bal.cRate.value:SetText(T.Money(t.net / math.max(1, n), true))
+        else
+            bal.cRate.value:SetText(T.Money(t.net / days, true))
+        end
+    end
+
+    FillColumn(bal.inc, T.Ledger.INCOME_ORDER, T.Ledger.INCOME, t.inc, t.incTotal)
+    FillColumn(bal.exp, T.Ledger.EXPENSE_ORDER, T.Ledger.EXPENSE, t.exp, t.expTotal)
+    FillAnalysis(bal.analysis, period, t, lootValue)
+
+    -- Bordes: verde el cuadro que ha ido bien, rojo el que ha ido mal
+    local NEUTRAL = { 0.25, 0.25, 0.3 }
+    local function Border(f, c, a) f:SetBackdropBorderColor(c[1], c[2], c[3], a or 1) end
+    local G, R = { 0.3, 0.9, 0.4 }, { 0.95, 0.35, 0.35 }
+    Border(bal.inc, NEUTRAL); Border(bal.exp, NEUTRAL); Border(bal.analysis, NEUTRAL)
+    if t.incTotal > 0 or t.expTotal > 0 then
+        if t.incTotal >= t.expTotal then Border(bal.inc, G) else Border(bal.exp, R) end
+        Border(bal.analysis, (t.net + lootValue) >= 0 and G or R)
+    end
+
+    local total = T.Ledger:AllCharsMoney()
+    bal.gold:SetText(T.Money(total))
+    local who = T.Ledger:GetFilter()
+    local whoText = who and (Tr["oro de "] .. T.Ledger:CharLabel(who)) or Tr["oro de todos tus personajes"]
+    local mode = T.settings.chartMode == "gold" and "gold" or "flow"
+    bal.chartMode:Select(mode)
+    if mode == "gold" then
+        bal.chartTitle:SetText(Tr["Últimos 14 días: |cff4ce666sube|r / |cfff25959baja|r   |cff888888("] .. whoText .. Tr[")|r"])
+        bal.goldDaily = T.Ledger:DailyGold(#bal.days)
+    else
+        bal.chartTitle:SetText(Tr["Últimos 14 días: |cff4ce666ingresos|r / |cfff25959gastos|r   |cff888888("] .. whoText .. Tr[")|r"])
+    end
+    bal.daily = T.Ledger:DailyNet(#bal.days)
+    self:DrawChart()
+end
+
+----------------------------------------------------------------------
+-- Página: Botín (y bolsas)
+----------------------------------------------------------------------
+local loot = {}
+
+function UI:BuildLoot(p)
+    loot.source = ButtonGroup(p, { { "session", Tr["Sesión"] }, { "today", Tr["Hoy"] }, { "7", Tr["7 días"] }, { "bags", Tr["Bolsas"] } }, 90,
+        function() UI:Refresh() end)
+    loot.source.first:SetPoint("TOPLEFT", 0, 0)
+    loot.source:Select("session")
+
+    loot.summary = Text(p, FONT, "RIGHT")
+    loot.summary:SetPoint("TOPRIGHT", 0, -5); loot.summary:SetWidth(380)
+
+    loot.list = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 220, icon = true },
+        { title = Tr["Cant."], x = 226, w = 40, justify = "RIGHT" },
+        { title = Tr["Valor/u"], x = 272, w = 90, justify = "RIGHT" },
+        { title = Tr["Total"], x = 366, w = 100, justify = "RIGHT" },
+        { title = Tr["Recomendación"], x = 478, w = 255 },
+    })
+    loot.list.box:SetPoint("TOPLEFT", 0, -28); loot.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+end
+
+function UI:RefreshLoot()
+    local src = loot.source.selected
+    local items
+    if src == "bags" then items = T.Ledger:Bags()
+    else
+        local tt = T.Ledger:Totals(src)
+        items = {}
+        for id, n in pairs(tt.loot) do items[id] = (items[id] or 0) + n end
+        for id, n in pairs(tt.gather) do items[id] = (items[id] or 0) + n end
+    end
+
+    local data, total, totalBest = T.Analysis:BuildList(items)
+    loot.summary:SetText((Tr["Tal cual: %s   ·   Óptimo: %s   ·   Extra crafteando: %s"]):format(
+        T.Money(total), T.Money(totalBest), T.Money(totalBest - total, true)))
+
+    loot.list:SetData(data, function(row, it)
+        local _, _, _, icon = T.ItemInfo(it.itemID)
+        row.itemID = it.itemID
+        row.icon:SetTexture(icon or 134400)
+        row.cells[1]:SetText(T.ItemName(it.itemID))
+        row.cells[2]:SetText(it.count)
+        row.cells[3]:SetText(it.unit > 0 and T.Money(it.unit) or Tr["|cff666666—|r"])
+        row.cells[4]:SetText(it.unit > 0 and T.Money(it.unit * it.count) or Tr["|cff666666—|r"])
+        row.cells[5]:SetText(T.Analysis:Recommendation(it.itemID))
+    end)
+end
+
+----------------------------------------------------------------------
+-- Página: Conversiones
+----------------------------------------------------------------------
+local craft = {}
+
+function UI:BuildCraft(p)
+    local info = Text(p, FONT)
+    info:SetPoint("TOPLEFT", 0, -4); info:SetWidth(W - 40)
+    info:SetText(Tr["Beneficio por crafteo = valor del producto (neto de comisión) − lo que sacarías vendiendo los reactivos. "] ..
+        Tr["|cff888888Abre tus profesiones para que se añadan tus recetas.|r"])
+
+    craft.list = List(p, {
+        { title = Tr["Producto"], x = 4, w = 210, icon = true },
+        { title = Tr["Reactivos"], x = 216, w = 200 },
+        { title = Tr["Coste"], x = 420, w = 85, justify = "RIGHT" },
+        { title = Tr["Valor"], x = 508, w = 85, justify = "RIGHT" },
+        { title = Tr["Beneficio"], x = 596, w = 90, justify = "RIGHT" },
+        { title = "", x = 690, w = 50 },
+    })
+    craft.list.box:SetPoint("TOPLEFT", 0, -24); craft.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+end
+
+function UI:RefreshCraft()
+    local data = T.Analysis:AllRecipeProfits()
+    craft.list:SetData(data, function(row, it)
+        local r = it.recipe
+        local _, _, _, icon = T.ItemInfo(r.output)
+        row.itemID = r.output
+        row.icon:SetTexture(icon or 134400)
+        local name = T.ItemName(r.output)
+        if r.yield ~= 1 then name = name .. (" x%g"):format(r.yield) end
+        row.cells[1]:SetText(name)
+        local parts = {}
+        for id, q in pairs(r.reagents) do parts[#parts + 1] = q .. "× " .. T.ItemName(id) end
+        row.cells[2]:SetText(table.concat(parts, ", "))
+        row.cells[3]:SetText(T.Money(it.cost))
+        row.cells[4]:SetText(T.Money(it.value))
+        row.cells[5]:SetText(T.Money(it.profit, true))
+        row.cells[6]:SetText(it.known and Tr["|cff40ff40Sabes|r"] or Tr["|cff888888—|r"])
+    end)
+end
+
+----------------------------------------------------------------------
+-- Página: Subasta (registro de operaciones)
+----------------------------------------------------------------------
+local ahp = {}
+local KINDS = {
+    sale    = { "Venta", "|cff40ff40" },
+    buy     = { "Compra", "|cffff6060" },
+    post    = { "Publicada", "|cff40c0ff" },
+    cancel  = { "Cancelada", "|cffff9933" },
+    expired = { "Caducada", "|cff999999" },
+}
+local KIND_FILTERS = {
+    { "all", "Todo" }, { "sale", "Ventas" }, { "buy", "Compras" },
+    { "post", "Publicadas" }, { "gone", "Canceladas/caducadas" },
+}
+
+function UI:BuildAH(p)
+    ahp.kind = ButtonGroup(p, KIND_FILTERS, 86, function() UI:Refresh() end)
+    ahp.kind.buttons[#ahp.kind.buttons]:SetWidth(150)
+    ahp.kind.first:SetPoint("TOPLEFT", 0, 0)
+    ahp.kind:Select("all")
+
+    ahp.summary = Text(p, FONT, "RIGHT")
+    ahp.summary:SetPoint("TOPRIGHT", 0, -5); ahp.summary:SetWidth(240)
+
+    ahp.list = List(p, {
+        { title = Tr["Fecha"], x = 4, w = 70 },
+        { title = Tr["Tipo"], x = 76, w = 68 },
+        { title = Tr["Objeto"], x = 146, w = 196, icon = true },
+        { title = Tr["Cant."], x = 344, w = 40, justify = "RIGHT" },
+        { title = Tr["Precio/u"], x = 388, w = 86, justify = "RIGHT" },
+        { title = Tr["Total"], x = 478, w = 96, justify = "RIGHT" },
+        { title = Tr["Detalle"], x = 584, w = 150 },
+    })
+    ahp.list.box:SetPoint("TOPLEFT", 0, -28); ahp.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+
+    ahp.empty = Text(ahp.list.box, "GameFontDisable", "CENTER")
+    ahp.empty:SetPoint("CENTER"); ahp.empty:SetWidth(600); ahp.empty:SetWordWrap(true)
+    ahp.empty:SetText(Tr["Aún no hay operaciones registradas.\nSe apuntan al publicar, comprar, cancelar, "] ..
+        Tr["cuando caduca una subasta y al recoger del correo el oro de tus ventas."])
+end
+
+function UI:RefreshAH()
+    local filter = ahp.kind.selected
+    local showChar = not T.Ledger:GetFilter()
+    local data = {}
+    local sales, buys, cuts, deposits = 0, 0, 0, 0
+    for _, row in ipairs(T.Ledger:AHLog()) do
+        local e = row.e
+        if e.kind == "sale" then sales = sales + (e.total or 0) - (e.cut or 0); cuts = cuts + (e.cut or 0)
+        elseif e.kind == "buy" then buys = buys + (e.total or 0)
+        elseif e.kind == "post" then deposits = deposits + (e.deposit or 0) end
+        if filter == "all" or e.kind == filter or (filter == "gone" and (e.kind == "cancel" or e.kind == "expired")) then
+            data[#data + 1] = row
+        end
+    end
+    ahp.summary:SetText((Tr["Ventas netas |cff40ff40%s|r  ·  Compras |cffff6060%s|r"]):format(T.Money(sales), T.Money(buys)))
+    ahp.empty:SetShown(#data == 0)
+
+    ahp.list:SetData(data, function(r, row)
+        local e = row.e
+        local icon = e.item and select(4, T.ItemInfo(e.item))
+        r.itemID = e.item
+        r.icon:SetTexture(icon or 134400)
+        local k = KINDS[e.kind] or { e.kind, "" }
+        k = { Tr[k[1]], k[2] }
+        r.cells[1]:SetText(date("%d/%m %H:%M", e.t))
+        r.cells[2]:SetText(k[2] .. k[1] .. "|r")
+        r.cells[3]:SetText(e.item and T.ItemName(e.item) or e.name or Tr["|cff888888(desconocido)|r"])
+        r.cells[4]:SetText(e.qty or "")
+        r.cells[5]:SetText(e.unit and T.Money(e.unit) or "")
+        r.cells[6]:SetText(e.total and T.Money(e.total) or "")
+        local d = {}
+        if e.kind == "sale" and e.cut then d[#d + 1] = Tr["comisión "] .. T.Money(e.cut) end
+        if e.kind == "post" and e.deposit then d[#d + 1] = Tr["fianza "] .. T.Money(e.deposit) end
+        if e.fee then d[#d + 1] = Tr["coste "] .. T.Money(e.fee) end
+        if showChar then d[#d + 1] = "|cff888888" .. T.Ledger:CharLabel(row.char) .. "|r" end
+        r.cells[7]:SetText(table.concat(d, "  ·  "))
+    end)
+end
+
+----------------------------------------------------------------------
+-- Página: Farmeo (sesiones que empiezas y acabas tú)
+----------------------------------------------------------------------
+local farm = {}
+
+function UI:BuildFarm(p)
+    farm.startBtn = Button(p, Tr["Empezar a farmear"], 160, function() T.Farm:Toggle() end)
+    farm.startBtn:SetPoint("TOPLEFT", 0, 0)
+    farm.pauseBtn = Button(p, Tr["Pausa"], 100, function() T.Farm:TogglePause() end)
+    farm.pauseBtn:SetPoint("LEFT", farm.startBtn, "RIGHT", 6, 0)
+    farm.status = Text(p, "GameFontNormal", "RIGHT")
+    farm.status:SetPoint("TOPRIGHT", 0, -4); farm.status:SetWidth(440)
+
+    local cw, gap = 102, 7
+    farm.cTime   = Card(p, Tr["Tiempo"], 0, cw)
+    farm.cGold   = Card(p, Tr["Oro despojado"], (cw + gap), cw)
+    farm.cLoot   = Card(p, Tr["Botín enemigos"], (cw + gap) * 2, cw)
+    farm.cGather = Card(p, Tr["Recolectado"], (cw + gap) * 3, cw)
+    farm.cExp    = Card(p, Tr["Gastos"], (cw + gap) * 4, cw)
+    farm.cTotal  = Card(p, Tr["Total"], (cw + gap) * 5, cw)
+    farm.cRate   = Card(p, Tr["Por hora"], (cw + gap) * 6, W - 16 - (cw + gap) * 6)
+
+    local half = (W - 16 - 8) / 2
+    farm.itemsTitle = Text(p, "GameFontNormal"); farm.itemsTitle:SetPoint("TOPLEFT", 0, -92)
+    farm.items = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 180, icon = true },
+        { title = Tr["Cant."], x = 186, w = 50, justify = "RIGHT" },
+        { title = Tr["Valor"], x = 240, w = 98, justify = "RIGHT" },
+    })
+    farm.items.box:SetPoint("TOPLEFT", 0, -110); farm.items.box:SetPoint("BOTTOMLEFT", 0, 0); farm.items.box:SetWidth(half)
+    farm.itemsEmpty = Text(farm.items.box, "GameFontDisable", "CENTER")
+    farm.itemsEmpty:SetPoint("CENTER"); farm.itemsEmpty:SetWidth(half - 30); farm.itemsEmpty:SetWordWrap(true)
+
+    local ht = Text(p, "GameFontNormal"); ht:SetPoint("TOPLEFT", half + 8, -92); ht:SetText(Tr["Sesiones anteriores"])
+    local del = Button(p, Tr["Borrar"], 70, function() StaticPopup_Show("STONKS_DELETE_FARMS") end)
+    del:SetPoint("TOPRIGHT", 0, -88); del:SetHeight(20)
+    StaticPopupDialogs["STONKS_DELETE_FARMS"] = {
+        text = Tr["¿Borrar el historial de sesiones de farmeo de los personajes seleccionados?"],
+        button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+        OnAccept = function() farm.selected = nil; T.Farm:DeleteHistory() end,
+    }
+    farm.hist = List(p, {
+        { title = Tr["Fecha"], x = 4, w = 70 },
+        { title = Tr["Zona"], x = 76, w = 106 },
+        { title = Tr["Tiempo"], x = 184, w = 66, justify = "RIGHT" },
+        { title = Tr["Por hora"], x = 254, w = 92, justify = "RIGHT" },
+    })
+    farm.hist.box:SetPoint("TOPLEFT", half + 8, -110); farm.hist.box:SetPoint("BOTTOMRIGHT", 0, 0)
+    farm.histEmpty = Text(farm.hist.box, "GameFontDisable", "CENTER")
+    farm.histEmpty:SetPoint("CENTER"); farm.histEmpty:SetWidth(half - 30); farm.histEmpty:SetWordWrap(true)
+    farm.histEmpty:SetText(Tr["Aquí aparecerán tus sesiones al terminarlas."])
+
+    -- El cronómetro avanza cada segundo mientras miras la página
+    p:SetScript("OnUpdate", function(self, elapsed)
+        self.t = (self.t or 0) + elapsed
+        if self.t >= 1 then self.t = 0; if T.Farm:IsRunning() then UI:RefreshFarmLive() end end
+    end)
+end
+
+-- Sesión que se muestra: la elegida en el historial o la que está en marcha
+local function ShownFarm()
+    if farm.selected then return farm.selected, false end
+    return T.Farm:Current(), true
+end
+
+function UI:RefreshFarmLive()
+    local F = T.Farm
+    local f, live = ShownFarm()
+    if F:IsActive() then
+        farm.startBtn:SetText(Tr["Terminar sesión"])
+        farm.pauseBtn:Show()
+        farm.pauseBtn:SetText(F:IsRunning() and Tr["Pausa"] or Tr["Reanudar"])
+    else
+        farm.startBtn:SetText(Tr["Empezar a farmear"])
+        farm.pauseBtn:Hide()
+    end
+    if not f then
+        farm.status:SetText(Tr["|cff888888Pulsa «Empezar a farmear» cuando salgas a farmear.|r"])
+        for _, c in ipairs({ farm.cTime, farm.cGold, farm.cLoot, farm.cGather, farm.cExp, farm.cTotal, farm.cRate }) do c.value:SetText("—") end
+        return
+    end
+    local v = F:Value(f)
+    if live then
+        local state = F:IsRunning() and Tr["|cff4ce666En marcha|r"] or Tr["|cffffd100En pausa|r"]
+        farm.status:SetText(state .. "  ·  " .. T.Clock(v.secs) .. "  ·  " .. (GetRealZoneText() or ""))
+    else
+        farm.status:SetText((Tr["|cff40c0ffSesión del %s en %s|r  ·  |cffaaaaaa(clic de nuevo para volver a la actual)|r"]):format(
+            date("%d/%m %H:%M", f.start), f.zone or "?"))
+    end
+    farm.cTime.value:SetText(live and T.Clock(v.secs) or T.Duration(v.secs))
+    farm.cGold.value:SetText(T.Money(v.gold))
+    farm.cLoot.value:SetText(T.Money(v.loot))
+    farm.cGather.value:SetText(T.Money(v.gather))
+    farm.cExp.value:SetText(T.Money(v.exp))
+    farm.cTotal.value:SetText(T.Money(v.total, true))
+    farm.cRate.value:SetText(v.perHour and T.Money(v.perHour, true) or "—")
+end
+
+function UI:RefreshFarm()
+    self:RefreshFarmLive()
+    local f, live = ShownFarm()
+
+    -- Objetos de la sesión mostrada
+    farm.itemsTitle:SetText(live and Tr["Lo que llevas en esta sesión"] or Tr["Lo que sacaste en esa sesión"])
+    local data = {}
+    if f then
+        local A = T.Analysis
+        for _, src in ipairs({ f.items or {}, f.gather or {} }) do
+            for id, n in pairs(src) do
+                local v = A:RawValue(id)
+                data[#data + 1] = { itemID = id, count = n, value = (v or 0) * n, gather = src == f.gather }
+            end
+        end
+        table.sort(data, function(a, b) return a.value > b.value end)
+    end
+    farm.itemsEmpty:SetShown(#data == 0)
+    farm.itemsEmpty:SetText(f and Tr["Aún no has conseguido objetos en esta sesión."] or Tr["Empieza una sesión y aquí verás todo lo que vas sacando."])
+    farm.items:SetData(data, function(row, it)
+        local _, _, _, icon = T.ItemInfo(it.itemID)
+        row.itemID = it.itemID
+        row.icon:SetTexture(icon or 134400)
+        row.cells[1]:SetText(T.ItemName(it.itemID) .. (it.gather and " |cff888888" .. Tr["(recolectado)"] .. "|r" or ""))
+        row.cells[2]:SetText(it.count)
+        row.cells[3]:SetText(T.Money(it.value))
+    end)
+
+    -- Historial
+    local hist = T.Farm:History()
+    farm.histEmpty:SetShown(#hist == 0)
+    farm.hist:SetData(hist, function(row, h)
+        local hf = h.farm
+        local v = T.Farm:Value(hf)
+        local sel = farm.selected == hf
+        local c = sel and "|cff40c0ff" or ""
+        row.cells[1]:SetText(c .. date("%d/%m %H:%M", hf.start) .. (sel and "|r" or ""))
+        row.cells[2]:SetText(c .. (hf.zone or "?") .. (sel and "|r" or ""))
+        row.cells[3]:SetText(T.Duration(v.secs))
+        row.cells[4]:SetText(v.perHour and T.Money(v.perHour, true) or "—")
+        row:SetScript("OnClick", function()
+            farm.selected = (farm.selected ~= hf) and hf or nil
+            UI:RefreshFarm()
+        end)
+        row:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine((Tr["Sesión del %s"]):format(date("%d/%m %H:%M", hf.start)))
+            if not T.Ledger:GetFilter() then GameTooltip:AddLine(T.Ledger:CharLabel(h.char), 0.7, 0.7, 0.7) end
+            GameTooltip:AddDoubleLine(Tr["Oro despojado"], T.Money(v.gold), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Botín enemigos"], T.Money(v.loot), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Recolectado"], T.Money(v.gather), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Gastos"], T.Money(v.exp), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine(Tr["Total"], T.Money(v.total, true), 1, 0.82, 0, 1, 1, 1)
+            GameTooltip:AddLine(Tr["Clic para ver sus objetos."], 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        end)
+    end)
+end
+
+----------------------------------------------------------------------
+-- Mini contador flotante mientras farmeas (se puede mover)
+----------------------------------------------------------------------
+local tracker
+
+local function BuildTracker()
+    tracker = Panel(UIParent, 0.05, 0.05, 0.07, 0.9)
+    tracker:SetSize(230, 62)
+    tracker:SetFrameStrata("MEDIUM")
+    tracker:SetMovable(true); tracker:EnableMouse(true); tracker:SetClampedToScreen(true)
+    tracker:RegisterForDrag("LeftButton")
+    tracker:SetScript("OnDragStart", tracker.StartMoving)
+    tracker:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, rel, x, y = self:GetPoint()
+        T.settings.farmTracker = { point, rel, x, y }
+    end)
+    local pos = T.settings.farmTracker
+    if pos then tracker:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else tracker:SetPoint("TOP", 0, -120) end
+
+    tracker.title = Text(tracker, "GameFontNormalSmall"); tracker.title:SetPoint("TOPLEFT", 8, -7)
+    tracker.clock = Text(tracker, "GameFontHighlight", "RIGHT"); tracker.clock:SetPoint("TOPRIGHT", -8, -6)
+    tracker.total = Text(tracker, FONT); tracker.total:SetPoint("TOPLEFT", 8, -24); tracker.total:SetWidth(194)
+    tracker.rate = Text(tracker, FONT); tracker.rate:SetPoint("TOPLEFT", 8, -42); tracker.rate:SetWidth(118)
+
+    local pause = Button(tracker, Tr["Pausa"], 58, function() T.Farm:TogglePause() end)
+    pause:SetSize(58, 18); pause:SetPoint("BOTTOMRIGHT", -46, 5)
+    tracker.pause = pause
+    local stop = Button(tracker, Tr["Fin"], 38, function() T.Farm:Stop() end)
+    stop:SetSize(38, 18); stop:SetPoint("BOTTOMRIGHT", -6, 5)
+    tracker:SetScript("OnMouseUp", function(_, btn) if btn == "RightButton" then UI:Show("farm") end end)
+    tracker:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Sesión de farmeo"])
+        GameTooltip:AddLine(Tr["Arrastra para moverlo. Clic derecho: abrir el panel."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    tracker:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    tracker:SetScript("OnUpdate", function(self, elapsed)
+        self.t = (self.t or 0) + elapsed
+        if self.t >= 1 then self.t = 0; UI:UpdateTracker() end
+    end)
+end
+
+function UI:UpdateTracker()
+    local F = T.Farm
+    if not F or not F:IsActive() or T.settings.farmTrackerHidden then
+        if tracker then tracker:Hide() end
+        return
+    end
+    if not tracker then BuildTracker() end
+    local v = F:Value(F:Current())
+    tracker.title:SetText(F:IsRunning() and Tr["|cff4ce666Farmeando|r"] or Tr["|cffffd100En pausa|r"])
+    tracker.clock:SetText(T.Clock(v.secs))
+    tracker.total:SetText(Tr["Total: "] .. T.Money(v.total, true))
+    tracker.rate:SetText(v.perHour and (T.Money(v.perHour, true) .. Tr["/h"]) or "")
+    tracker.pause:SetText(F:IsRunning() and Tr["Pausa"] or Tr["Seguir"])
+    tracker:Show()
+end
+
+T:Listen("FARM_UPDATED", function()
+    UI:UpdateTracker()
+    if UI.page == "farm" then UI:Refresh() end
+end)
+T:OnInit(function() C_Timer.After(1, function() UI:UpdateTracker() end) end)
+
+----------------------------------------------------------------------
+-- Página: Todos tus personajes
+----------------------------------------------------------------------
+local chars = {}
+
+function UI:BuildChars(p)
+    local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 0, -4)
+    t:SetText(Tr["Todos tus personajes"])
+    local hint = Text(p, "GameFontDisableSmall", "RIGHT"); hint:SetPoint("TOPRIGHT", 0, -6)
+    hint:SetText(Tr["Clic en un personaje para ver su balance."])
+
+    local cw, gap = 182, 8
+    chars.cGold  = Card(p, Tr["Oro total"], 0, cw)
+    chars.cCount = Card(p, Tr["Personajes"], (cw + gap), cw)
+    chars.cToday = Card(p, Tr["Neto hoy"], (cw + gap) * 2, cw)
+    chars.cWeek  = Card(p, Tr["Neto 7 días"], (cw + gap) * 3, W - 16 - (cw + gap) * 3)
+
+    chars.list = List(p, {
+        { title = Tr["Personaje"], x = 4, w = 200 },
+        { title = Tr["Nivel"], x = 206, w = 50, justify = "RIGHT" },
+        { title = Tr["Oro"], x = 262, w = 120, justify = "RIGHT" },
+        { title = Tr["Neto hoy"], x = 388, w = 100, justify = "RIGHT" },
+        { title = Tr["Neto 7 días"], x = 494, w = 100, justify = "RIGHT" },
+        { title = Tr["Última vez"], x = 604, w = 120, justify = "RIGHT" },
+    }, 24)
+    chars.list.box:SetPoint("TOPLEFT", 0, -92); chars.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
+end
+
+local function Signed(v)
+    if v == 0 then return "|cff888888" .. T.Money(0) .. "|r" end
+    return T.Money(v, true)
+end
+
+function UI:RefreshChars()
+    local L = T.Ledger
+    local list = L:AllChars()
+    local gold, today, week = 0, 0, 0
+    for _, c in ipairs(list) do gold = gold + c.money; today = today + c.today; week = week + c.week end
+    chars.cGold.value:SetText(T.Money(gold))
+    chars.cCount.value:SetText(#list)
+    chars.cToday.value:SetText(Signed(today))
+    chars.cWeek.value:SetText(Signed(week))
+
+    chars.list:SetData(list, function(row, c)
+        row.cells[1]:SetText(ClassName(c.key, c.class) .. (c.me and Tr[" |cff4ce666(conectado)|r"] or ""))
+        row.cells[2]:SetText(c.level or "?")
+        row.cells[3]:SetText(T.Money(c.money))
+        row.cells[4]:SetText(Signed(c.today))
+        row.cells[5]:SetText(Signed(c.week))
+        row.cells[6]:SetText(c.me and Tr["ahora"] or T.Ago(c.lastSeen))
+        row:SetScript("OnClick", function()
+            L:SetFilter(c.key)
+            UI:UpdateCharPicker()
+            UI:ShowPage("balance")
+        end)
+        row:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(ClassName(c.key, c.class))
+            GameTooltip:AddLine(Tr["Clic para ver su balance."], 0.7, 0.7, 0.7)
+            if not c.me then GameTooltip:AddLine(Tr["Sus datos se actualizan al cerrar sesión con él."], 0.6, 0.6, 0.6, true) end
+            GameTooltip:Show()
+        end)
+    end)
+end
+
+----------------------------------------------------------------------
+-- Página: Consejos (qué farmear)
+----------------------------------------------------------------------
+local tips = {}
+local TIP_COLORS = { good = "|cff4ce666", bad = "|cfff25959", info = "|cff40c0ff", muted = "|cffaaaaaa" }
+
+local function Duration(secs)
+    local h, m = math.floor(secs / 3600), math.floor((secs % 3600) / 60)
+    if h > 0 then return ("%d h %02d min"):format(h, m) end
+    return ("%d min"):format(m)
+end
+
+function UI:BuildTips(p)
+    -- Cuadro de consejos
+    local box = Panel(p, 0.04, 0.06, 0.05, 0.9)
+    box:SetPoint("TOPLEFT", 0, 0); box:SetPoint("TOPRIGHT", 0, 0); box:SetHeight(118)
+    box:SetBackdropBorderColor(0.3, 0.9, 0.4, 1)
+    local title = Text(box, "GameFontNormal"); title:SetPoint("TOPLEFT", 10, -8)
+    title:SetText(Tr["Qué te renta farmear"])
+    tips.text = Text(box, FONT); tips.text:SetPoint("TOPLEFT", 10, -28); tips.text:SetPoint("RIGHT", -10, 0)
+    tips.text:SetWordWrap(true); tips.text:SetJustifyV("TOP"); tips.text:SetSpacing(3)
+
+    local half = (W - 16 - 8) / 2
+
+    -- Tus zonas
+    local zt = Text(p, "GameFontNormal"); zt:SetPoint("TOPLEFT", 0, -128); zt:SetText(Tr["Tus zonas (oro + botín por hora)"])
+    tips.zones = List(p, {
+        { title = Tr["Zona"], x = 4, w = 120 },
+        { title = Tr["Tiempo"], x = 126, w = 62, justify = "RIGHT" },
+        { title = Tr["Por hora"], x = 190, w = 80, justify = "RIGHT" },
+        { title = Tr["Total"], x = 272, w = 66, justify = "RIGHT" },
+    })
+    tips.zones.box:SetPoint("TOPLEFT", 0, -146); tips.zones.box:SetPoint("BOTTOMLEFT", 0, 22); tips.zones.box:SetWidth(half)
+    tips.zonesEmpty = Text(tips.zones.box, "GameFontDisable", "CENTER")
+    tips.zonesEmpty:SetPoint("CENTER"); tips.zonesEmpty:SetWidth(half - 30); tips.zonesEmpty:SetWordWrap(true)
+    tips.zonesEmpty:SetText(Tr["Aún no hay datos. Se mide el tiempo que pasas en cada zona (fuera de ciudades y sin estar ausente) y lo que sacas en ella."])
+
+    local reset = Button(p, Tr["Borrar zonas"], 110, function()
+        StaticPopup_Show("STONKS_RESET_ZONES")
+    end)
+    reset:SetPoint("BOTTOMLEFT", 0, -2); reset:SetHeight(20)
+    StaticPopupDialogs["STONKS_RESET_ZONES"] = {
+        text = Tr["¿Borrar las estadísticas de zonas de los personajes seleccionados?"],
+        button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+        OnAccept = function() T.Ledger:ResetZones() end,
+    }
+    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("LEFT", reset, "RIGHT", 8, 0)
+    note:SetText(Tr["Fiable a partir de 15 min en la zona."])
+
+    -- Materiales
+    local mt = Text(p, "GameFontNormal"); mt:SetPoint("TOPLEFT", half + 8, -128); mt:SetText(Tr["Materiales para ti"])
+    tips.mats = List(p, {
+        { title = Tr["Material"], x = 4, w = 140, icon = true },
+        { title = Tr["Dónde / requisito"], x = 146, w = 118 },
+        { title = Tr["Precio/u"], x = 266, w = 80, justify = "RIGHT" },
+    })
+    tips.mats.box:SetPoint("TOPLEFT", half + 8, -146); tips.mats.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    local legend = Text(p, "GameFontDisableSmall"); legend:SetPoint("BOTTOMRIGHT", 0, 4)
+    legend:SetText(Tr["|cff4ce666verde|r: puedes ya  ·  |cffffd100amarillo|r: te falta  ·  gris: otra profesión"])
+end
+
+function UI:RefreshTips()
+    local A = T.Advice
+    local lines = {}
+    for _, t in ipairs(A:Tips()) do
+        lines[#lines + 1] = (TIP_COLORS[t[1]] or "") .. "• " .. t[2] .. "|r"
+    end
+    tips.text:SetText(table.concat(lines, "\n"))
+
+    local zones = A:Zones()
+    tips.zonesEmpty:SetShown(#zones == 0)
+    tips.zones:SetData(zones, function(row, z)
+        local c = z.reliable and "|cffffffff" or "|cff888888"
+        row.cells[1]:SetText(c .. z.name .. "|r")
+        row.cells[2]:SetText(c .. Duration(z.secs) .. "|r")
+        row.cells[3]:SetText(z.perHour and (z.reliable and "|cff4ce666" or "|cff888888") .. T.Money(z.perHour) .. "|r" or "|cff888888-|r")
+        row.cells[4]:SetText(T.Money(z.total))
+    end)
+
+    tips.mats:SetData(A:Materials(), function(row, m)
+        local _, _, _, icon = T.ItemInfo(m.itemID)
+        row.itemID = m.itemID
+        row.icon:SetTexture(icon or 134400)
+        row.icon:SetDesaturated(m.status == "noprof" or m.status == "old")
+        local c = (m.status == "now" and "|cff4ce666") or (m.status == "next" and "|cffffd100") or "|cff888888"
+        row.cells[1]:SetText(c .. T.ItemName(m.itemID) .. "|r")
+        local src = m.source
+        if m.status == "next" and m.skill then src = src .. (" |cff888888(%d)|r"):format(m.skill) end
+        row.cells[2]:SetText(src)
+        local price = m.value and T.Money(m.value) or "|cff888888" .. Tr["sin datos"] .. "|r"
+        if m.value and (m.qty or 0) < 20 then price = "|cff888888~|r" .. price end
+        row.cells[3]:SetText(price)
+    end)
+end
+
+----------------------------------------------------------------------
+-- Navegación y refresco
+----------------------------------------------------------------------
+function UI:ShowPage(key)
+    if not frame then CreateMain() end
+    self.page = key
+    tabs:Select(key)
+    for k, p in pairs(pages) do p:SetShown(k == key) end
+    self:Refresh()
+end
+
+function UI:Show(page, sub)
+    if not frame then CreateMain() end
+    frame:Show()
+    if page == "loot" and sub then loot.source:Select(sub) end
+    self:ShowPage(page or self.page or "balance")
+    UpdateScanBars()
+end
+
+function UI:Toggle()
+    if frame and frame:IsShown() then frame:Hide() else self:Show() end
+end
+
+function UI:Refresh()
+    if not frame or not frame:IsShown() then return end
+    self:UpdateStatus()
+    if self.page == "balance" then self:RefreshBalance()
+    elseif self.page == "loot" then self:RefreshLoot()
+    elseif self.page == "craft" then self:RefreshCraft()
+    elseif self.page == "ah" then self:RefreshAH()
+    elseif self.page == "tips" then self:RefreshTips()
+    elseif self.page == "farm" then self:RefreshFarm()
+    elseif self.page == "chars" then self:RefreshChars() end
+end
+
+local pending = false
+local function QueueRefresh()
+    if pending then return end
+    pending = true
+    C_Timer.After(0.5, function() pending = false; UI:Refresh() end)
+end
+
+T:Listen("LEDGER_UPDATED", QueueRefresh)
+T:Listen("PRICES_UPDATED", QueueRefresh)
+T:Listen("RECIPES_UPDATED", QueueRefresh)
+T:Listen("AH_SHOW", QueueRefresh)
+T:Listen("AH_CLOSED", QueueRefresh)
+T:On("GET_ITEM_INFO_RECEIVED", function() if frame and frame:IsShown() then QueueRefresh() end end)
+T:On("BAG_UPDATE_DELAYED", function() if loot.source and loot.source.selected == "bags" then QueueRefresh() end end)
+
+----------------------------------------------------------------------
+-- Botón en la casa de subastas
+----------------------------------------------------------------------
+local ahButton
+
+local function UpdateAHButton()
+    if not ahButton then return end
+    if T.Prices.scanning then
+        ahButton:SetText(UI.ScanText())
+        ahButton:Disable()
+    else
+        local ok, wait = T.Prices:CanFullScan()
+        ahButton:SetText(ok and Tr["Stonks Forever: Escanear"] or (Tr["Escanear (%d min)"]):format(math.ceil(wait / 60)))
+        ahButton:SetEnabled(ok)
+    end
+end
+
+T:Listen("AH_SHOW", function()
+    local parent = AuctionHouseFrame or AuctionFrame
+    if not parent then return end
+    if not ahButton then
+        ahButton = Button(parent, Tr["Stonks Forever: Escanear"], 190, function() T.Prices:StartScan() end)
+        ahButton:SetPoint("TOPRIGHT", parent, "BOTTOMRIGHT", 0, -2)
+        local open = Button(parent, Tr["Panel"], 70, function() UI:Toggle() end)
+        open:SetPoint("RIGHT", ahButton, "LEFT", -4, 0)
+        local auto = AutoCheck(parent)
+        auto:SetPoint("RIGHT", open, "LEFT", -44, 0)
+        local ahBar = ProgressBar(parent, 420, 16)
+        ahBar:SetPoint("TOPRIGHT", ahButton, "BOTTOMRIGHT", 0, -3)
+        ahButton:SetScript("OnUpdate", function(self, elapsed)
+            self.t = (self.t or 0) + elapsed
+            if self.t > 1 then self.t = 0; UpdateAHButton() end
+        end)
+    end
+    UpdateAHButton()
+    UpdateScanBars()
+end)
+T:Listen("SCAN_PROGRESS", function() UpdateAHButton(); UI:UpdateStatus(); UpdateScanBars() end)
+T:Listen("PRICES_UPDATED", UpdateAHButton)
+
+----------------------------------------------------------------------
+-- Botón del minimapa
+----------------------------------------------------------------------
+local mini
+
+function UI:UpdateMinimap()
+    if not mini then return end
+    local angle = math.rad(T.settings.minimap.angle or 215)
+    local r = (Minimap:GetWidth() / 2) + 6
+    mini:ClearAllPoints()
+    mini:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * r, math.sin(angle) * r)
+    mini:SetShown(not T.settings.minimap.hide)
+end
+
+T:OnInit(function()
+    mini = CreateFrame("Button", "StonksForeverMinimapButton", Minimap)
+    mini:SetSize(31, 31)
+    mini:SetFrameStrata("MEDIUM"); mini:SetFrameLevel(8)
+    local bg = mini:CreateTexture(nil, "BACKGROUND")
+    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    bg:SetSize(24, 24); bg:SetPoint("CENTER")
+    local icon = mini:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(UI.ICON)
+    icon:SetSize(21, 21); icon:SetPoint("CENTER")
+    -- recorte redondo para que encaje en el marco del minimapa
+    local mask = mini:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(icon)
+    icon:AddMaskTexture(mask)
+    local border = mini:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    border:SetSize(50, 50); border:SetPoint("TOPLEFT")
+    -- efecto de pulsado
+    mini:SetScript("OnMouseDown", function() icon:SetSize(18, 18) end)
+    mini:SetScript("OnMouseUp", function() icon:SetSize(21, 21) end)
+    mini:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    mini:RegisterForClicks("AnyUp")
+    mini:RegisterForDrag("LeftButton")
+    mini:SetScript("OnClick", function(_, btn) UI:OnLauncherClick(btn) end)
+    mini:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local cx, cy = GetCursorPosition()
+            local s = Minimap:GetEffectiveScale()
+            T.settings.minimap.angle = math.deg(math.atan2(cy / s - my, cx / s - mx))
+            UI:UpdateMinimap()
+        end)
+    end)
+    mini:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    mini:SetScript("OnEnter", function(self) UI:ShowLauncherTooltip(self, "ANCHOR_LEFT") end)
+    mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    UI:UpdateMinimap()
+end)
+
+----------------------------------------------------------------------
+-- Lanzador compartido (botón del minimapa y cajón de addons del minimapa)
+----------------------------------------------------------------------
+function UI:OnLauncherClick(btn)
+    if btn == "RightButton" then self:Show("loot", "bags") else self:Toggle() end
+end
+
+function UI:ShowLauncherTooltip(owner, anchor)
+    GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
+    GameTooltip:AddLine(Tr["|T"] .. UI.ICON .. Tr[":16|t |cffffd100Stonks|r |cff40c0ffForever|r"])
+    if T.Ledger and T.Ledger.session then
+        GameTooltip:AddDoubleLine(Tr["Sesión (neto)"], T.Money(T.Ledger:Totals("session").net, true), 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr["Hoy (neto)"], T.Money(T.Ledger:Totals("today").net, true), 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine(Tr["Precios"], T.Prices:Count() .. Tr[" objetos · "] .. T.Ago(T.realmDB.lastFullScan), 1, 1, 1, 0.8, 0.8, 0.8)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(Tr["Clic: abrir panel  ·  Clic derecho: analizar bolsas"], 0.7, 0.7, 0.7)
+    if owner == mini then GameTooltip:AddLine(Tr["Arrastra para moverlo  ·  /sf minimapa para ocultarlo"], 0.5, 0.5, 0.5) end
+    GameTooltip:Show()
+end
+
+-- Funciones globales que usa el .toc (## AddonCompartmentFunc ...)
+function StonksForever_OnCompartmentClick(_, btn)
+    UI:OnLauncherClick(btn)
+end
+function StonksForever_OnCompartmentEnter(_, frame)
+    UI:ShowLauncherTooltip(frame, "ANCHOR_LEFT")
+end
+function StonksForever_OnCompartmentLeave()
+    GameTooltip:Hide()
+end

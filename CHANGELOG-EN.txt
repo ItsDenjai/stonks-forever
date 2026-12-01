@@ -1,0 +1,130 @@
+==============================================================
+  Stonks Forever - Changelog
+==============================================================
+
+--------------------------------------------------------------
+ v0.2.7
+--------------------------------------------------------------
+New:
+  * New "Farming" section (/sf farm): farming sessions that you start
+    and finish yourself, with pause.
+    - Counts looted gold, loot, gathered items and expenses (repairs,
+      vendor purchases), and gives you the total and gold per hour.
+    - While you farm, a small movable counter shows on screen with
+      pause and end buttons.
+    - Keeps your last 50 sessions: click one to see what you got.
+    - Keeps running after a /reload.
+  * New "Characters" section: all your characters with level, gold,
+    net today and over 7 days and when you last played each one.
+    Click one to see their balance.
+Changes:
+  * The character button is centered at the top.
+  * When you log in with another character, the selector switches
+    to it by itself (if you had "All your characters" picked, it
+    stays that way).
+
+--------------------------------------------------------------
+ v0.2.6
+--------------------------------------------------------------
+New:
+  * Redesigned panel: the top tabs become a sidebar menu on the
+    left, with an icon for each section. The character selector
+    moves to the top right.
+  * New "Tips" section (/sf tips): what pays off to farm.
+    - Measures the gold per hour of each zone you play in (looted
+      gold + value of loot and gathered items). Time in cities, AFK,
+      dead or flying doesn't count. Reliable after 15 minutes in the
+      zone.
+    - List of materials (ores, herbs, leather and cloth) with their
+      price: green for what you can gather now, yellow for what
+      you'll unlock as your profession or level goes up.
+    - Written tips: your best zone, the most valuable material for
+      your professions and the next one worth unlocking.
+
+--------------------------------------------------------------
+ v0.2.5
+--------------------------------------------------------------
+New:
+  * On the Balance tab, top right, you can see when the last auction
+    house scan was: green if under 1 hour ago, yellow if under 6
+    hours and red if older. Hover it to see the exact date, how many
+    items have a price and when you can scan again.
+
+--------------------------------------------------------------
+ v0.2.4
+--------------------------------------------------------------
+New:
+  * Progress bar while scanning the auction house: under the scan
+    button at the auction house and at the bottom of the panel. If
+    it can't tell yet how much is left (waiting for the server), the
+    bar pulses.
+
+--------------------------------------------------------------
+ v0.2.3
+--------------------------------------------------------------
+Improvements:
+  * Tooltips update right away when new auction prices arrive,
+    without moving the mouse.
+  * During the page-by-page scan, prices are saved as they arrive,
+    not only at the end.
+  * Faster tooltips while browsing the auction house.
+
+--------------------------------------------------------------
+ v0.2.2
+--------------------------------------------------------------
+Fixes:
+  * "Mob loot" no longer counts items you already sold (what you
+    sold already counts as Income). Before, they were counted twice
+    and "Net + loot" came out inflated.
+  * The market price can no longer drop below the cheapest listing
+    when there's plenty for sale.
+  * Less money in "Other income": gold from loot (with auto loot)
+    and from quests is recognized better.
+
+--------------------------------------------------------------
+ v0.2.1
+--------------------------------------------------------------
+New:
+  * Spanish or English: ES / EN button at the bottom of the panel
+    and the command  /sf lang es|en|auto.  English instructions in
+    README-EN.txt.
+  * Mob loot is kept apart from what you gather (mining, herbs,
+    skinning, fishing).
+  * New Balance boxes: "Materials" (gathered materials you sold)
+    and "AH sales".
+Fixes:
+  * Prices inflated by a few very expensive listings (e.g. 4 Iron
+    at 11 gold) are filtered out when few units are for sale.
+  * Searching an item at the auction house now overrides the
+    history (an item that recommended the vendor while the auction
+    house paid much more).
+
+--------------------------------------------------------------
+ v0.2.0
+--------------------------------------------------------------
+New:
+  * "AH Sales" tab: log of your auction house operations (posts,
+    sales, purchases, cancellations and expirations).
+  * Green/red line chart of income and expenses per day.
+  * "Total gold" chart per day.
+  * Written analysis box of how it went (green good, red bad) and
+    green/red borders on the box that did best or worst.
+  * Recommendations say "sell it to a vendor" when the auction
+    house doesn't pay off.
+
+--------------------------------------------------------------
+ v0.1.5
+--------------------------------------------------------------
+New:
+  * New name: Stonks Forever, with an orc version of the meme as
+    the icon.
+  * Character selector: see one character or all of them.
+  * In tooltips, "Recommendation:" in yellow before the advice.
+
+--------------------------------------------------------------
+ Earlier versions
+--------------------------------------------------------------
+  * Auction prices in tooltips and auto scan.
+  * Crafting: whether crafting pays off (ore -> bar...).
+  * Gold balance: income, expenses and loot.
+  * Stonks Desktop program to see everything on your PC.

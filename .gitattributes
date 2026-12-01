@@ -1,0 +1,9 @@
+* text=auto
+*.lua eol=lf
+*.toc eol=lf
+*.md eol=lf
+*.py eol=lf
+*.html eol=lf
+*.txt eol=crlf
+*.bat eol=crlf
+*.tga binary

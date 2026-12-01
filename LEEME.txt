@@ -1,0 +1,143 @@
+==============================================================
+  Stonks Forever v0.2.7  -  Subasta y oro para WoW Forever
+==============================================================
+
+Addon al estilo de TSM:
+
+  * Te dice cuánto vale cada objeto que recoges (precio de subasta,
+    precio mínimo y precio de vendedor).
+  * Te dice si te sale más a cuenta venderlo tal cual o craftearlo.
+    Ejemplo: mena de cobre -> barra de cobre -> barra de bronce.
+  * Lleva un balance de tu oro: lo que ganas por botín, ventas al
+    vendedor, ventas en subasta y misiones, y lo que gastas en
+    reparaciones, subasta, entrenamiento, vuelos...
+  * Registra tus operaciones en la subasta (publicadas, ventas,
+    compras, cancelaciones y caducadas).
+  * Incluye Stonks Desktop, un programa para ver todo esto en el PC
+    sin abrir el juego.
+
+Es una versión de prueba (0.2.7): si sale algún error de Lua,
+pásale una captura a quien te dio el addon.
+
+Idioma: español o inglés. Sale en inglés si tu juego no está en
+español. Para cambiarlo pulsa el botón "ES" / "EN" abajo en el panel
+o escribe  /sf idioma es  (o  en,  auto). La interfaz se recarga.
+(For English instructions read README-EN.txt.)
+
+Novedades de cada versión: CAMBIOS.txt
+
+
+--------------------------------------------------------------
+ 1. INSTALAR EL ADDON
+--------------------------------------------------------------
+
+1. Cierra el juego.
+2. Copia la carpeta  StonksForever  dentro de:
+
+     World of Warcraft\<carpeta de WoW Forever>\Interface\AddOns\
+
+   Debe quedar así:
+     ...\Interface\AddOns\StonksForever\StonksForever.toc
+
+   (No metas la carpeta dentro de otra carpeta con el mismo nombre.)
+3. Abre el juego. En la lista de personajes pulsa "AddOns" y
+   comprueba que Stonks Forever está activado.
+
+Si sale como "desactualizado":
+  - En el juego escribe en el chat:  /dump select(4, GetBuildInfo())
+  - Abre  StonksForever\StonksForever.toc  con el Bloc de notas y
+    pon ese número en la primera línea:  ## Interface: <número>
+
+
+--------------------------------------------------------------
+ 2. USAR EL ADDON
+--------------------------------------------------------------
+
+1. Ve a la casa de subastas. Con la casilla "Auto" marcada (viene
+   activada) escanea sola al abrirla y repite cada 15 minutos
+   mientras la tengas abierta. Es el máximo que permite el servidor.
+   También puedes escanear con el botón "Stonks Forever: Escanear".
+2. Abre tus profesiones una vez para que el addon aprenda tus recetas.
+3. Pasa el ratón por cualquier objeto: verás su valor y si conviene
+   craftearlo.
+4. Escribe  /sf  para abrir el panel. En el menú de la izquierda
+   tienes 7 secciones:
+     - Balance: ingresos, gastos, balance neto, oro por hora, un
+       análisis en texto y gráficas de los últimos 14 días.
+     - Botín: lo que has saqueado o lo que llevas en las bolsas, con
+       su valor y qué hacer con cada objeto.
+     - Farmeo: pulsa "Empezar a farmear" al salir y "Terminar sesión"
+       al acabar. Te dice cuánto has sacado y a cuánto por hora, con
+       un pequeño contador en pantalla mientras farmeas.
+     - Conversiones: qué crafteos dan beneficio.
+     - Ventas AH: registro de tus operaciones en la subasta.
+     - Consejos: qué te renta farmear. Mide el oro por hora que te da
+       cada zona y te dice qué material vale más recoger con tus
+       profesiones y tu nivel.
+     - Personajes: todos tus personajes con su nivel, su oro y lo que
+       han ganado hoy y en 7 días.
+   Con el selector de personaje de arriba ves uno o todos juntos.
+   Al entrar con otro personaje, el selector cambia solo a ese.
+
+   También tienes un botón con una moneda junto al minimapa:
+     clic izquierdo = abrir el panel
+     clic derecho   = analizar tus bolsas
+
+Comandos:
+  /sf                  abrir o cerrar el panel
+  /sf scan             escanear la subasta
+  /sf auto             activar o desactivar el escaneo automático
+  /sf bolsas           analizar tus bolsas
+  /sf conversiones     ver qué crafteos dan beneficio
+  /sf consejos         ver qué te renta farmear
+  /sf farmeo           empezar o terminar una sesión de farmeo
+  /sf farmeo pausa     pausar o seguir la sesión de farmeo
+  /sf <enlace>         informe de un objeto (mayúsculas + clic en el objeto)
+  /sf minimapa         mostrar u ocultar el botón del minimapa
+  /sf tooltip          mostrar u ocultar la información en los tooltips
+  /sf reset sesion     poner a cero el contador de la sesión
+  /sf idioma es|en|auto  cambiar el idioma
+
+
+--------------------------------------------------------------
+ 3. STONKSDESKTOP (ver tu economía sin abrir el juego)
+--------------------------------------------------------------
+
+Necesitas Python 3 (gratis):  https://www.python.org/downloads/
+Al instalarlo, marca la casilla "Add Python to PATH".
+
+1. Juega al menos una vez con el addon y sal del juego (o escribe
+   /reload). Así el juego guarda los datos.
+2. Abre la carpeta  StonksDesktop  y haz doble clic en:
+     Abrir StonksDesktop.bat
+3. Se abre una página en tu navegador con tu economía: oro de todos
+   tus personajes, ingresos y gastos, balance diario, objetos,
+   conversiones y un buscador de precios.
+
+Notas:
+  - El programa busca solo tus datos. Si no los encuentra, pega en
+    la página la ruta de tu carpeta de World of Warcraft.
+  - Los datos se actualizan cuando el juego guarda: al cerrar sesión
+    o al hacer /reload. La página se refresca sola.
+  - Todo funciona en tu PC: no se envía nada a internet.
+  - Para cerrarlo, cierra la ventana negra del programa.
+
+
+--------------------------------------------------------------
+ PREGUNTAS FRECUENTES
+--------------------------------------------------------------
+
+¿Por qué pone "Sin datos: escanea la subasta"?
+  Aún no hay precio para ese objeto. Abre la subasta y espera al
+  escaneo, o busca ese objeto en la subasta.
+
+¿Por qué el escaneo no empieza al abrir la subasta?
+  El servidor solo permite un escaneo completo cada 15 minutos. El
+  botón te dice cuánto falta.
+
+¿Por qué no se cuenta algún gasto o ingreso en su categoría?
+  El addon adivina la categoría según la ventana que tengas abierta
+  (vendedor, correo, subasta...). Lo que no encaja va a "Otros".
+
+¿Mis datos se comparten con alguien?
+  No. Todo se guarda en tu carpeta WTF y solo lo lees tú.

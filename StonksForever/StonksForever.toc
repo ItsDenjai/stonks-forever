@@ -1,0 +1,26 @@
+## Interface: 16001, 120105
+## Title: |cffffd100Stonks|r |cff40c0ffForever|r - Auction & Gold
+## Title-esES: |cffffd100Stonks|r |cff40c0ffForever|r - Subasta y Oro
+## Title-esMX: |cffffd100Stonks|r |cff40c0ffForever|r - Subasta y Oro
+## Notes: Values your loot with auction prices, tells you if crafting pays off (ore vs bar) and tracks your gold balance.
+## Notes-esES: Tasa tu botín con precios de subasta, te dice si compensa craftearlo (mena vs barra) y lleva el balance de tu oro.
+## Notes-esMX: Tasa tu botín con precios de subasta, te dice si compensa craftearlo (mena vs barra) y lleva el balance de tu oro.
+## Author: Den
+## Version: 0.2.7
+## SavedVariables: StonksForeverDB
+## IconTexture: Interface\AddOns\StonksForever\Media\icon
+## AddonCompartmentFunc: StonksForever_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: StonksForever_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: StonksForever_OnCompartmentLeave
+
+Locale.lua
+Core.lua
+Recipes.lua
+Prices.lua
+Analysis.lua
+Advice.lua
+Ledger.lua
+Farm.lua
+Tooltip.lua
+UI.lua
+Export.lua

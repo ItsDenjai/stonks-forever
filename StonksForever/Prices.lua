@@ -1,0 +1,478 @@
+-- StonksForever: escaneo de la casa de subastas y base de datos de precios
+local _, T = ...
+local Tr = T.Tr
+
+local P = {}
+T.Prices = P
+P.version = 0          -- sube cada vez que cambian los precios (invalida cachés)
+P.scanning = false
+
+local FULL_SCAN_COOLDOWN = 15 * 60
+local CHUNK = 2500
+
+local function DB() return T.realmDB.prices end
+
+----------------------------------------------------------------------
+-- Cálculo del valor de mercado de un lote de subastas
+-- list = { {precioUnidad, cantidad}, ... }
+-- Toma el ~15 % más barato del volumen, descartando saltos de precio
+-- (subastas trampa), y hace una media ponderada.
+----------------------------------------------------------------------
+local function ComputeMarket(list)
+    if #list == 0 then return nil end
+    table.sort(list, function(a, b) return a[1] < b[1] end)
+    local total = 0
+    for i = 1, #list do total = total + list[i][2] end
+    local target = math.max(1, total * T.settings.marketPct)
+
+    local sum, qty, prev = 0, 0, nil
+    for i = 1, #list do
+        local price, count = list[i][1], list[i][2]
+        if prev and qty >= target then break end
+        if prev and price > prev * 1.3 and qty > 0 then break end
+        sum = sum + price * count
+        qty = qty + count
+        prev = price
+    end
+    return math.floor(sum / qty + 0.5), list[1][1], total
+end
+
+local function Median(t)
+    if #t == 0 then return nil end
+    table.sort(t)
+    local m = math.floor((#t + 1) / 2)
+    if #t % 2 == 1 then return t[m] end
+    return (t[m] + t[m + 1]) / 2
+end
+
+-- direct = true cuando viene de buscar el objeto en la subasta (lista completa y al momento):
+-- es el dato más fiable, así que manda sobre el historial.
+local THIN_MARKET = 20 -- con menos unidades a la venta, un precio disparado se considera sospechoso
+
+function P:Record(itemID, market, minPrice, qty, direct)
+    local db = DB()
+    local p = db[itemID]
+    if not p then p = { hist = {} }; db[itemID] = p end
+    local today = T.DayNumber()
+    p.min = minPrice
+    p.qty = qty
+    p.last = time()
+
+    if direct then
+        -- Búsqueda directa: el precio actual es el bueno
+        p.hist[today] = market
+        p.market = market
+        return
+    end
+
+    -- Filtro de precios absurdos solo en mercados con pocas unidades
+    -- (p. ej. quedan 4 Hierros a 11 oro cuando valen 10 platas)
+    if (qty or 0) < THIN_MARKET then
+        local prev = p.hist[today]
+        if prev and prev > 0 and (market > prev * 3 or market < prev / 3) then
+            market = math.min(market, prev)
+        end
+        local older = {}
+        for day, v in pairs(p.hist) do
+            if day ~= today and today - day < T.settings.histDays then older[#older + 1] = v end
+        end
+        local olderMed = Median(older)
+        if olderMed and market > olderMed * 3 then market = olderMed end
+    end
+    p.hist[today] = market
+
+    local vals = {}
+    for day, v in pairs(p.hist) do
+        if today - day >= T.settings.histDays then
+            p.hist[day] = nil
+        else
+            vals[#vals + 1] = v
+        end
+    end
+    -- Valor de mercado = mediana del historial, pero pesando también el precio de hoy
+    local med = Median(vals) or market
+    p.market = math.floor((med + market) / 2 + 0.5)
+end
+
+-- market, min, lastSeen, qty  (en cobre por unidad)
+function P:Get(itemID)
+    local p = itemID and DB()[itemID]
+    if not p then return nil end
+    local market = p.market
+    -- Con mucho volumen, nadie vende por debajo del mínimo actual: el mercado no puede ser menor
+    if market and p.min and (p.qty or 0) >= THIN_MARKET and p.min > market then market = p.min end
+    return market, p.min, p.last, p.qty
+end
+
+function P:Count()
+    local n = 0
+    for _ in pairs(DB()) do n = n + 1 end
+    return n
+end
+
+local function Changed()
+    P.version = P.version + 1
+    T:Fire("PRICES_UPDATED")
+end
+
+
+----------------------------------------------------------------------
+-- Estado del escaneo
+-- Modo 1 "replicate": escaneo completo del servidor (ReplicateItems).
+-- Modo 2 "browse": si el servidor no lo manda, recorremos la subasta
+--   página a página con búsquedas normales (precio mínimo por objeto).
+----------------------------------------------------------------------
+local REPLICATE_WAIT = 20      -- segundos esperando el escaneo completo
+local BROWSE_IDLE = 30         -- segundos sin respuesta en modo páginas
+local token = 0                -- invalida temporizadores de escaneos anteriores
+
+local function SetStatus(text)
+    P.progressText = text
+    T:Fire("SCAN_PROGRESS", P.progress)
+end
+
+local function EndScan()
+    P.scanning = false
+    P.mode = nil
+    P.progress = nil
+    P.progressText = nil
+    P.browseFrac = nil
+    token = token + 1
+    T:Fire("SCAN_PROGRESS", nil)
+end
+
+local function Abort(msg)
+    EndScan()
+    -- Evita reintentos automáticos en bucle: esperamos al siguiente ciclo de 15 min
+    T.realmDB.lastAttempt = time()
+    if msg then T:Print(msg) end
+end
+
+local function Finish(acc, n, label)
+    local items = 0
+    for itemID, list in pairs(acc) do
+        local market, minPrice, qty = ComputeMarket(list)
+        if market then
+            P:Record(itemID, market, minPrice, qty)
+            items = items + 1
+        end
+    end
+    T.realmDB.lastFullScan = time()
+    T.realmDB.lastAttempt = time()
+    T.realmDB.scanCount = (T.realmDB.scanCount or 0) + 1
+    EndScan()
+    Changed()
+    T:Print((Tr["%s: %d subastas, %d objetos con precio."]):format(label or Tr["escaneo completo"], n, items))
+end
+
+----------------------------------------------------------------------
+-- Modo 1: escaneo completo del servidor
+----------------------------------------------------------------------
+local function ProcessReplicate()
+    if P.mode ~= "replicate" or P.progress then return end
+    local n = C_AuctionHouse.GetNumReplicateItems() or 0
+    if n == 0 then return end
+    P.progress = 0
+    local acc, i, myToken = {}, 0, token
+    local function step()
+        if myToken ~= token then return end
+        local stop = math.min(i + CHUNK, n)
+        for idx = i, stop - 1 do
+            local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(idx)
+            if itemID and buyout and buyout > 0 and count and count > 0 then
+                local a = acc[itemID]
+                if not a then a = {}; acc[itemID] = a end
+                a[#a + 1] = { buyout / count, count }
+            end
+        end
+        i = stop
+        P.progress = i / n
+        T:Fire("SCAN_PROGRESS", P.progress)
+        if i >= n then Finish(acc, n, Tr["escaneo completo"]) else C_Timer.After(0, step) end
+    end
+    step()
+end
+
+----------------------------------------------------------------------
+-- Modo 2: recorrer la subasta por páginas
+----------------------------------------------------------------------
+-- Guarda los precios de las páginas que van llegando (tooltips al día durante el escaneo)
+local function RecordBrowsePartial()
+    local results = C_AuctionHouse.GetBrowseResults() or {}
+    local from = (P.browseDone or 0) + 1
+    if from > #results then return end
+    local acc = {}
+    for i = from, #results do
+        local r = results[i]
+        local id = r.itemKey and r.itemKey.itemID
+        if id and r.minPrice and r.minPrice > 0 then
+            acc[id] = acc[id] or {}
+            table.insert(acc[id], { r.minPrice, math.max(1, r.totalQuantity or 1) })
+        end
+    end
+    P.browseDone = #results
+    for itemID, list in pairs(acc) do
+        local market, minPrice, qty = ComputeMarket(list)
+        if market then P:Record(itemID, market, minPrice, qty) end
+    end
+    Changed()
+end
+
+local function FinishBrowse()
+    local results = C_AuctionHouse.GetBrowseResults() or {}
+    local acc = {}
+    for _, r in ipairs(results) do
+        local id = r.itemKey and r.itemKey.itemID
+        if id and r.minPrice and r.minPrice > 0 then
+            acc[id] = acc[id] or {}
+            table.insert(acc[id], { r.minPrice, math.max(1, r.totalQuantity or 1) })
+        end
+    end
+    T.realmDB.lastBrowseCount = #results   -- referencia para el % del próximo escaneo
+    Finish(acc, #results, Tr["escaneo por páginas completo (precio mínimo)"])
+end
+
+local function RequestMoreBrowse()
+    if C_AuctionHouse.IsThrottledMessageSystemReady and not C_AuctionHouse.IsThrottledMessageSystemReady() then
+        P.waitThrottle = true      -- seguimos cuando el servidor nos deje (AUCTION_HOUSE_THROTTLED_SYSTEM_READY)
+        return
+    end
+    P.waitThrottle = false
+    C_AuctionHouse.RequestMoreBrowseResults()
+end
+
+local function OnBrowseResults()
+    if not P.scanning or P.mode ~= "browse" then return end
+    P.lastBrowseEvent = GetTime()
+    local n = #(C_AuctionHouse.GetBrowseResults() or {})
+    -- El servidor no dice cuántos objetos hay en total: usamos el total del último escaneo
+    local total = T.realmDB.lastBrowseCount
+    P.browseFrac = (total and total > 0) and math.min(0.99, n / total) or nil
+    if total and total > 0 then
+        SetStatus((Tr["Escaneando %d%%"]):format(math.floor(math.min(0.99, n / total) * 100)))
+    else
+        SetStatus((Tr["Escaneando: %d objetos"]):format(n))
+    end
+    if C_AuctionHouse.HasFullBrowseResults() then
+        FinishBrowse()
+    else
+        RecordBrowsePartial()
+        RequestMoreBrowse()
+    end
+end
+
+function P:StartBrowseScan()
+    if not (C_AuctionHouse and C_AuctionHouse.SendBrowseQuery) then
+        return Abort(Tr["no se pudo escanear: el cliente no permite búsquedas de subasta desde addons."])
+    end
+    self.mode = "browse"
+    self.progress = nil
+    self.browseDone = 0
+    self.browseFrac = nil
+    self.lastBrowseEvent = GetTime()
+    SetStatus(T.realmDB.lastBrowseCount and Tr["Escaneando 0%"] or Tr["Escaneando por páginas..."])
+    if not T.realmDB.lastBrowseCount then
+        T:Print(Tr["primer escaneo por páginas: el porcentaje aparecerá a partir del siguiente, cuando sepa cuántos objetos tiene la subasta."])
+    end
+    local sortOrder = Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0
+    local query = {
+        searchString = "",
+        sorts = { { sortOrder = sortOrder, reverseSort = false } },
+        filters = {},
+        itemClassFilters = {},
+    }
+    local ok, err = pcall(C_AuctionHouse.SendBrowseQuery, query)
+    if not ok then return Abort(Tr["no se pudo iniciar la búsqueda: "] .. tostring(err)) end
+
+    -- Vigilante: si el servidor deja de contestar, guardamos lo que haya
+    local myToken = token
+    local function watch()
+        if myToken ~= token or not P.scanning then return end
+        if not P.ahOpen then return Abort(Tr["escaneo cancelado: cerraste la subasta."]) end
+        if GetTime() - (P.lastBrowseEvent or 0) > BROWSE_IDLE then
+            if #(C_AuctionHouse.GetBrowseResults() or {}) > 0 then return FinishBrowse() end
+            return Abort(Tr["la subasta no respondió a la búsqueda; se reintentará en 15 min."])
+        end
+        C_Timer.After(2, watch)
+    end
+    C_Timer.After(2, watch)
+end
+
+----------------------------------------------------------------------
+-- Modo clásico (QueryAuctionItems getAll), por si acaso
+----------------------------------------------------------------------
+local function ProcessClassic()
+    if P.mode ~= "classic" then return end
+    local n = GetNumAuctionItems("list") or 0
+    local acc = {}
+    for i = 1, n do
+        local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = GetAuctionItemInfo("list", i)
+        if itemID and buyout and buyout > 0 and count and count > 0 then
+            acc[itemID] = acc[itemID] or {}
+            table.insert(acc[itemID], { buyout / count, count })
+        end
+    end
+    Finish(acc, n, Tr["escaneo completo"])
+end
+
+----------------------------------------------------------------------
+-- API pública
+----------------------------------------------------------------------
+-- Avance del escaneo: 0..1, o nil si aún no se sabe (esperando al servidor)
+function P:Fraction()
+    if not self.scanning then return nil end
+    if self.progress then return self.progress end
+    if self.mode == "browse" then return self.browseFrac end
+    return nil
+end
+
+function P:IsAHOpen()
+    return self.ahOpen == true
+end
+
+-- auto = true usa también el último intento fallido para no insistir
+function P:CanFullScan(auto)
+    local last = T.realmDB.lastFullScan or 0
+    if auto then last = math.max(last, T.realmDB.lastAttempt or 0) end
+    local wait = FULL_SCAN_COOLDOWN - (time() - last)
+    return wait <= 0, math.max(0, wait)
+end
+
+function P:SupportsAutoScan()
+    return C_AuctionHouse ~= nil and (C_AuctionHouse.ReplicateItems ~= nil or C_AuctionHouse.SendBrowseQuery ~= nil)
+end
+
+function P:SetAutoScan(on)
+    T.settings.autoScan = on and true or false
+    T:Print(Tr["escaneo automático "] .. (on and ("|cff40ff40" .. Tr["activado"] .. "|r") or ("|cffff4040" .. Tr["desactivado"] .. "|r")))
+    if on and not self:SupportsAutoScan() then
+        T:Print(Tr["aviso: este cliente no permite escanear sin pulsar el botón."])
+    end
+    T:Fire("AUTOSCAN_CHANGED", T.settings.autoScan)
+    if on then self:TryAutoScan() end
+end
+
+function P:TryAutoScan()
+    if not T.settings.autoScan or not self.ahOpen or self.scanning then return end
+    if not self:SupportsAutoScan() then return end
+    if not self:CanFullScan(true) then return end
+    self:StartScan(true)
+end
+
+function P:StartScan(auto)
+    if self.scanning then if not auto then T:Print(Tr["ya hay un escaneo en curso."]) end; return end
+    if not self.ahOpen then T:Print(Tr["abre la casa de subastas para escanear."]); return end
+    local ok, wait = self:CanFullScan(auto)
+    if not ok then
+        if not auto then
+            T:Print((Tr["sólo se permite un escaneo completo cada 15 min. Espera %d min."]):format(math.ceil(wait / 60)))
+        end
+        return
+    end
+
+    self.scanning = true
+    token = token + 1
+    local myToken = token
+
+    -- Si en esta sesión el escaneo completo ya falló, vamos directos al modo por páginas
+    if C_AuctionHouse and C_AuctionHouse.ReplicateItems and not self.replicateBroken then
+        self.mode = "replicate"
+        SetStatus(Tr["Escaneando..."])
+        T:Print(auto and Tr["escaneo automático de la subasta en curso..."] or Tr["escaneando la subasta..."])
+        C_AuctionHouse.ReplicateItems()
+        -- No dependemos sólo del evento: comprobamos cada segundo si han llegado datos
+        local waited, lastN = 0, -1
+        local function poll()
+            if myToken ~= token or self.mode ~= "replicate" or self.progress then return end
+            if not self.ahOpen then return Abort(Tr["escaneo cancelado: cerraste la subasta."]) end
+            local n = C_AuctionHouse.GetNumReplicateItems() or 0
+            if n > 0 and n == lastN then return ProcessReplicate() end
+            lastN = n
+            waited = waited + 1
+            if waited >= REPLICATE_WAIT then
+                if n > 0 then return ProcessReplicate() end
+                self.replicateBroken = true
+                T:Print(Tr["el servidor no envió el escaneo completo; recorro la subasta por páginas."])
+                return self:StartBrowseScan()
+            end
+            C_Timer.After(1, poll)
+        end
+        C_Timer.After(1, poll)
+    elseif C_AuctionHouse and C_AuctionHouse.SendBrowseQuery then
+        T:Print(auto and Tr["escaneo automático de la subasta (por páginas)..."] or Tr["escaneando la subasta por páginas..."])
+        self:StartBrowseScan()
+    elseif QueryAuctionItems then
+        local _, canAll = CanSendAuctionQuery()
+        if not canAll then self.scanning = false; T:Print(Tr["todavía no puedes hacer un escaneo completo."]); return end
+        self.mode = "classic"
+        T:Print(Tr["escaneando la subasta (modo clásico)..."])
+        QueryAuctionItems("", nil, nil, 0, false, nil, true)
+        C_Timer.After(90, function()
+            if myToken == token and self.mode == "classic" then Abort(Tr["el escaneo no recibió respuesta del servidor."]) end
+        end)
+    else
+        self.scanning = false
+        T:Print(Tr["esta versión del cliente no expone una API de subasta compatible."])
+    end
+end
+
+----------------------------------------------------------------------
+-- Actualizaciones sueltas mientras navegas por la subasta
+----------------------------------------------------------------------
+local function OnCommodityResults(itemID)
+    if not itemID or not C_AuctionHouse.GetNumCommoditySearchResults then return end
+    local n = C_AuctionHouse.GetNumCommoditySearchResults(itemID) or 0
+    if n == 0 then return end
+    local list = {}
+    for i = 1, math.min(n, 100) do
+        local r = C_AuctionHouse.GetCommoditySearchResultInfo(itemID, i)
+        if r and r.unitPrice and r.quantity then list[#list + 1] = { r.unitPrice, r.quantity } end
+    end
+    local market, minPrice, qty = ComputeMarket(list)
+    if market then P:Record(itemID, market, minPrice, qty, true); Changed() end
+end
+
+local function OnItemResults(itemKey)
+    if type(itemKey) ~= "table" or not itemKey.itemID or not C_AuctionHouse.GetNumItemSearchResults then return end
+    local n = C_AuctionHouse.GetNumItemSearchResults(itemKey) or 0
+    if n == 0 then return end
+    local list = {}
+    for i = 1, math.min(n, 100) do
+        local r = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
+        if r and r.buyoutAmount and r.buyoutAmount > 0 then
+            local q = math.max(1, r.quantity or 1)
+            list[#list + 1] = { r.buyoutAmount / q, q }
+        end
+    end
+    local market, minPrice, qty = ComputeMarket(list)
+    if market then P:Record(itemKey.itemID, market, minPrice, qty, true); Changed() end
+end
+
+T:OnInit(function()
+    T:On("AUCTION_HOUSE_SHOW", function()
+        P.ahOpen = true
+        T:Fire("AH_SHOW")
+        C_Timer.After(2, function() P:TryAutoScan() end)
+        if P.autoTicker then P.autoTicker:Cancel() end
+        P.autoTicker = C_Timer.NewTicker(30, function() P:TryAutoScan() end)
+    end)
+    T:On("AUCTION_HOUSE_CLOSED", function()
+        P.ahOpen = false
+        if P.autoTicker then P.autoTicker:Cancel(); P.autoTicker = nil end
+        if P.scanning and not P.progress then Abort() end
+        T:Fire("AH_CLOSED")
+    end)
+    T:On("REPLICATE_ITEM_LIST_UPDATE", function()
+        if P.scanning then C_Timer.After(0.5, ProcessReplicate) end
+    end)
+    T:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", OnBrowseResults)
+    T:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", OnBrowseResults)
+    T:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", function()
+        if P.scanning and P.mode == "browse" and P.waitThrottle then RequestMoreBrowse() end
+    end)
+    T:On("AUCTION_ITEM_LIST_UPDATE", function()
+        if P.scanning and P.mode == "classic" then C_Timer.After(0.5, ProcessClassic) end
+    end)
+    T:On("COMMODITY_SEARCH_RESULTS_UPDATED", OnCommodityResults)
+    T:On("ITEM_SEARCH_RESULTS_UPDATED", OnItemResults)
+end)

@@ -1,0 +1,128 @@
+==============================================================
+  Stonks Forever - Historial de cambios
+==============================================================
+
+--------------------------------------------------------------
+ v0.2.7
+--------------------------------------------------------------
+Novedades:
+  * Nueva sección "Farmeo" (/sf farmeo): sesiones de farmeo que
+    empiezas y terminas tú, con pausa.
+    - Cuenta el oro despojado, el botín, lo recolectado y los gastos
+      (reparaciones, compras al vendedor), y te da el total y el oro
+      por hora.
+    - Mientras farmeas sale un pequeño contador en pantalla que
+      puedes mover, con botones de pausa y fin.
+    - Guarda tus últimas 50 sesiones: haz clic en una para ver lo que
+      sacaste en ella.
+    - Sigue en marcha tras un /reload.
+  * Nueva sección "Personajes": todos tus personajes con nivel, oro,
+    neto de hoy y de 7 días y cuándo jugaste con cada uno. Clic en
+    uno para ver su balance.
+Cambios:
+  * El botón de personaje va centrado arriba.
+  * Al entrar con otro personaje, el selector cambia solo a ese
+    (si tenías elegido "Todos tus personajes", se queda así).
+
+--------------------------------------------------------------
+ v0.2.6
+--------------------------------------------------------------
+Novedades:
+  * Panel rediseñado: las pestañas de arriba pasan a un menú lateral
+    a la izquierda, con icono para cada sección. El selector de
+    personaje queda arriba a la derecha.
+  * Nueva sección "Consejos" (/sf consejos): qué te renta farmear.
+    - Mide el oro por hora de cada zona en la que juegas (oro
+      despojado + valor del botín y lo recolectado). No cuenta el
+      tiempo en ciudades, ausente, muerto ni volando. Es fiable a
+      partir de 15 minutos en la zona.
+    - Lista de materiales (menas, hierbas, cueros y telas) con su
+      precio: en verde lo que puedes recoger ya, en amarillo lo que
+      desbloquearás al subir tu profesión o tu nivel.
+    - Consejos en texto: tu mejor zona, el material que más vale con
+      tus profesiones y el siguiente que merece la pena desbloquear.
+
+--------------------------------------------------------------
+ v0.2.5
+--------------------------------------------------------------
+Novedades:
+  * En la pestaña Balance, arriba a la derecha, se ve cuándo fue el
+    último escaneo de la subasta: verde si hace menos de 1 hora,
+    amarillo si menos de 6 horas y rojo si es más viejo. Al pasar el
+    ratón muestra la fecha exacta, cuántos objetos tienen precio y
+    cuándo puedes volver a escanear.
+
+--------------------------------------------------------------
+ v0.2.4
+--------------------------------------------------------------
+Novedades:
+  * Barra de progreso al escanear la subasta: debajo del botón de
+    escanear en la casa de subastas y abajo en el panel. Si aún no
+    se sabe cuánto falta (esperando al servidor), la barra parpadea.
+
+--------------------------------------------------------------
+ v0.2.3
+--------------------------------------------------------------
+Mejoras:
+  * Los tooltips se actualizan al momento cuando llegan precios
+    nuevos de la subasta, sin tener que mover el ratón.
+  * En el escaneo por páginas los precios se guardan según llegan,
+    no solo al terminar.
+  * Tooltips más rápidos mientras navegas por la subasta.
+
+--------------------------------------------------------------
+ v0.2.2
+--------------------------------------------------------------
+Arreglos:
+  * "Botín enemigos" ya no cuenta los objetos que ya has vendido
+    (lo vendido ya entra en Ingresos). Antes se contaban dos veces
+    y "Neto + botín" salía inflado.
+  * El precio de mercado ya no puede quedar por debajo del más
+    barato publicado cuando hay mucha cantidad en venta.
+  * Menos dinero en "Otros ingresos": se reconoce mejor el oro del
+    botín (con despojo automático) y el de las misiones.
+
+--------------------------------------------------------------
+ v0.2.1
+--------------------------------------------------------------
+Novedades:
+  * Idioma español o inglés: botón ES / EN abajo en el panel y
+    comando  /sf idioma es|en|auto.  Instrucciones en README-EN.txt.
+  * El botín de enemigos va separado de lo que recolectas
+    (minería, hierbas, desuello, pesca).
+  * Nuevas casillas en Balance: "Materiales" (materiales recolectados
+    que has vendido) y "Ventas subasta".
+Arreglos:
+  * Precios inflados por subastas sueltas muy caras (p. ej. 4 Hierros
+    a 11 oro): se filtran cuando hay pocas unidades en venta.
+  * Si buscas un objeto en la subasta, ese precio manda sobre el
+    historial (caso de la perla que recomendaba el vendedor).
+
+--------------------------------------------------------------
+ v0.2.0
+--------------------------------------------------------------
+Novedades:
+  * Pestaña "Ventas AH": registro de tus operaciones en la subasta
+    (publicadas, ventas, compras, cancelaciones y caducadas).
+  * Gráfica de líneas verde/roja de ingresos y gastos por día.
+  * Gráfica de "Oro total" por día.
+  * Cuadro de análisis en texto de cómo ha ido (verde bien, rojo mal)
+    y bordes verde/rojo en el cuadro que mejor o peor ha ido.
+  * Las recomendaciones dicen "véndelo al vendedor" cuando la
+    subasta no compensa.
+
+--------------------------------------------------------------
+ v0.1.5
+--------------------------------------------------------------
+Novedades:
+  * Nuevo nombre: Stonks Forever, con icono del meme en versión orco.
+  * Selector de personaje: ver uno o todos juntos.
+  * En los tooltips, "Recomendación:" en amarillo antes del consejo.
+
+--------------------------------------------------------------
+ Versiones anteriores
+--------------------------------------------------------------
+  * Precios de subasta en los tooltips y escaneo automático.
+  * Conversiones: si compensa craftear (mena -> barra...).
+  * Balance de oro: ingresos, gastos y botín.
+  * Programa Stonks Desktop para verlo todo en el PC.

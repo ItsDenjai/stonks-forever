@@ -1,0 +1,2 @@
+# StonksDesktop no necesita librerías externas: solo Python 3.8 o superior.
+# (Este archivo existe para que quede claro; "pip install -r requirements.txt" no instala nada.)

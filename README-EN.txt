@@ -1,0 +1,150 @@
+==============================================================
+  Stonks Forever v0.2.7  -  Auction & gold for WoW Forever
+==============================================================
+
+A TSM-style addon:
+
+  * Shows what every item you pick up is worth (auction market
+    price, minimum price and vendor price).
+  * Tells you whether it pays more to sell it as is or to craft it.
+    Example: copper ore -> copper bar -> bronze bar.
+  * Keeps a balance of your gold: what you earn from loot, vendor
+    sales, auction sales and quests, and what you spend on repairs,
+    the auction house, training, flights...
+  * Logs your auction house operations (posts, sales, purchases,
+    cancellations, expirations).
+  * Includes Stonks Desktop, a small program to see all of this on
+    your PC without opening the game (its page is in Spanish).
+
+This is a test version (0.2.7): if you get a Lua error, send a
+screenshot to whoever gave you the addon.
+
+
+--------------------------------------------------------------
+ LANGUAGE
+--------------------------------------------------------------
+
+The addon picks English automatically unless your game is in
+Spanish. To switch by hand:
+  - Click the "ES" / "EN" button at the bottom of the panel, or
+  - Type  /sf lang en   (or  /sf lang es,  /sf lang auto)
+The interface reloads to apply the change.
+
+What's new in each version: CHANGELOG-EN.txt
+
+
+--------------------------------------------------------------
+ 1. INSTALL THE ADDON
+--------------------------------------------------------------
+
+1. Close the game.
+2. Copy the  StonksForever  folder into:
+
+     World of Warcraft\<WoW Forever folder>\Interface\AddOns\
+
+   It must end up like this:
+     ...\Interface\AddOns\StonksForever\StonksForever.toc
+
+   (Don't put the folder inside another folder with the same name.)
+3. Start the game. On the character list click "AddOns" and make
+   sure Stonks Forever is enabled.
+
+If it shows as "out of date":
+  - In game, type in chat:  /dump select(4, GetBuildInfo())
+  - Open  StonksForever\StonksForever.toc  with Notepad and put
+    that number on the first line:  ## Interface: <number>
+
+
+--------------------------------------------------------------
+ 2. USING THE ADDON
+--------------------------------------------------------------
+
+1. Go to the auction house. With the "Auto" box ticked (on by
+   default) it scans by itself when you open it and repeats every
+   15 minutes while it stays open. That's the server's limit.
+   You can also scan with the "Stonks Forever: Scan" button.
+2. Open your professions once so the addon learns your recipes.
+3. Hover over any item: you'll see its value and whether crafting
+   it pays off.
+4. Type  /sf  to open the panel. The menu on the left has 5
+   sections (7):
+     - Balance: income, expenses, net balance, gold per hour,
+       a written analysis and charts of the last 14 days.
+     - Loot: what you looted or what's in your bags, with its value
+       and what to do with each item.
+     - Farming: press "Start farming" when you head out and "Finish
+       session" when you're done. It tells you how much you made and
+       per hour, with a small on-screen counter while you farm.
+     - Crafting: which crafts are profitable.
+     - AH Sales: log of your auction house operations.
+     - Tips: what pays off to farm. It measures the gold per hour
+       each zone gives you and tells you which material is worth
+       most to gather with your professions and level.
+     - Characters: all your characters with their level, gold and
+       what they made today and over 7 days.
+   The character selector at the top lets you see one character
+   or all of them together. When you log in with another
+   character, it switches to that one by itself.
+
+   There is also a button next to the minimap:
+     left click  = open the panel
+     right click = value your bags
+
+Commands:
+  /sf                  open or close the panel
+  /sf scan             scan the auction house
+  /sf auto             turn auto-scan on or off
+  /sf bags             value your bags
+  /sf craft            see which crafts are profitable
+  /sf tips             see what pays off to farm
+  /sf farm             start or finish a farming session
+  /sf farm pause       pause or resume the farming session
+  /sf <link>           report for an item (shift + click the item)
+  /sf minimap          show or hide the minimap button
+  /sf tooltip          show or hide the info in tooltips
+  /sf reset session    reset the session counter
+  /sf lang en|es|auto  change the language
+
+
+--------------------------------------------------------------
+ 3. STONKS DESKTOP (your economy without opening the game)
+--------------------------------------------------------------
+
+You need Python 3 (free):  https://www.python.org/downloads/
+When installing it, tick "Add Python to PATH".
+
+1. Play at least once with the addon and log out (or type
+   /reload). That's when the game saves the data.
+2. Open the  StonksDesktop  folder and double-click:
+     Abrir StonksDesktop.bat
+3. A page opens in your browser with your economy: gold of all
+   your characters, income and expenses, daily balance, items,
+   crafting and a price search.
+
+Notes:
+  - The program finds your data by itself. If it can't, paste the
+    path of your World of Warcraft folder into the page.
+  - Data updates when the game saves: on logout or /reload. The
+    page refreshes by itself.
+  - Everything runs on your PC: nothing is sent to the internet.
+  - To close it, close the program's black window.
+
+
+--------------------------------------------------------------
+ FAQ
+--------------------------------------------------------------
+
+Why does it say "No data: scan the auction house"?
+  There's no price for that item yet. Open the auction house and
+  wait for the scan, or search for that item there.
+
+Why doesn't the scan start when I open the auction house?
+  The server only allows one full scan every 15 minutes. The
+  button tells you how long is left.
+
+Why is some income or expense not in the right category?
+  The addon guesses the category from the window you have open
+  (vendor, mail, auction house...). Anything else goes to "Other".
+
+Is my data shared with anyone?
+  No. Everything is saved in your WTF folder and only you read it.
