@@ -3,6 +3,30 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.29
+--------------------------------------------------------------
+Changes:
+  * Tips > Your zones:
+    - Capitals no longer count (Stormwind, Orgrimmar, Ironforge,
+      Darnassus, Thunder Bluff, Undercity): that's where the auction
+      house is, nobody farms there.
+    - Dungeons show in purple and there's an All / Zones / Dungeons
+      filter. They're recognized when you enter (the game says so)
+      and by a list of WoW Forever dungeons, including the 9 new ones
+      (Ruins of Lordaeron, Hall of Thanes, City of Dalaran...).
+    - The written tips mark it when your best zone is a dungeon.
+    - The new dungeons have their level in Materials.
+  * Sessions:
+    - Sort the history by Recent, Most gold or Gold/hour.
+    - Delete a single session: click it and press "Delete selected".
+      "Delete all" is still there.
+    - The history shows what each session cashed and its gold per
+      hour; the time shows on hover.
+  * The character selector moves to the Account section. The top of
+    the panel shows which character you're viewing; clicking there
+    takes you to Account to change it.
+
+--------------------------------------------------------------
  v0.2.28
 --------------------------------------------------------------
 Changes:

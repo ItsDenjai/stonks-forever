@@ -138,14 +138,26 @@ local function CurrentZone()
     return z
 end
 
+-- Capitales: ahí no se farmea (está la subasta, el banco...), así que no se miden
+L.CAPITALS = {
+    ["Ciudad de Ventormenta"] = true, ["Ventormenta"] = true, ["Orgrimmar"] = true, ["Forjaz"] = true,
+    ["Darnassus"] = true, ["Cima del Trueno"] = true, ["Entrañas"] = true,
+    ["Stormwind City"] = true, ["Stormwind"] = true, ["Ironforge"] = true, ["Thunder Bluff"] = true, ["Undercity"] = true,
+}
+
 local function ZoneEntry()
     local name = CurrentZone()
-    if not name then return nil end
+    if not name or L.CAPITALS[name] then return nil end
     T.charDB.zones = T.charDB.zones or {}
     local z = T.charDB.zones[name]
     if not z then
         z = { secs = 0, gold = 0, items = {} }
         T.charDB.zones[name] = z
+    end
+    -- ¿Mazmorra o banda? (lo dice el juego, sirva el nombre que sirva)
+    if IsInInstance then
+        local inside, kind = IsInInstance()
+        if inside and (kind == "party" or kind == "raid") then z.kind = kind == "raid" and "raid" or "dungeon" end
     end
     z.last = time()
     return z
@@ -172,12 +184,15 @@ function L:ZoneStats()
     local out = {}
     for _, c in pairs(self:SelectedChars()) do
         for name, z in pairs(c.zones or {}) do
+            if not L.CAPITALS[name] then
             local o = out[name]
             if not o then o = { secs = 0, gold = 0, items = {}, last = 0 }; out[name] = o end
+            o.kind = o.kind or z.kind
             o.secs = o.secs + (z.secs or 0)
             o.gold = o.gold + (z.gold or 0)
             o.last = math.max(o.last, z.last or 0)
             for id, n in pairs(z.items or {}) do o.items[id] = (o.items[id] or 0) + n end
+            end
         end
     end
     return out

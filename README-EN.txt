@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.28  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.29  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.28): if you get a Lua error, send a
+This is a test version (0.2.29): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -97,9 +97,10 @@ If it shows as "out of date":
        streaks of days in profit...
      - Account (at the bottom of the menu): all your characters with
        their level, gold and what they made today and over 7 days.
-   The character selector at the top lets you see one character
-   or all of them together. When you log in with another
-   character, it switches to that one by itself.
+   The character you see (one or all of them together) is picked
+   in Account; the top of the panel shows which one you're viewing.
+   When you log in with another character, it switches to that one
+   by itself.
 
    There is also a button next to the minimap:
      left click  = open the panel

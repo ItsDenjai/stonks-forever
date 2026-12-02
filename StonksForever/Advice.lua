@@ -260,6 +260,87 @@ local ZONE_BY_NAME = {
     ["Sunken Temple"] = { 50, 60 },
 }
 
+-- Mazmorras de WoW Forever (wowhead.com/forever/guide/dungeons-overview-locations-details),
+-- incluidas las 9 nuevas. Las que no estén aquí se reconocen igual al entrar (IsInInstance).
+local DUNGEON_NAMES = {
+    ["Monasterio Escarlata"] = true,
+    ["Castillo de Colmillo Oscuro"] = true,
+    ["Las Minas de la Muerte"] = true,
+    ["Cumbre de Roca Negra"] = true,
+    ["Horado Rajacieno"] = true,
+    ["Cavernas de Brazanegra"] = true,
+    ["Zul'Farrak"] = true,
+    ["Uldaman"] = true,
+    ["El Templo de Atal'Hakkar"] = true,
+    ["Cuevas de los Lamentos"] = true,
+    ["Maraudon"] = true,
+    ["La Masacre"] = true,
+    ["Profundidades de Roca Negra"] = true,
+    ["Zahúrda Rajacieno"] = true,
+    ["Las Mazmorras"] = true,
+    ["Gnomeregan"] = true,
+    ["Stratholme"] = true,
+    ["Scholomance"] = true,
+    ["Sima Ígnea"] = true,
+    ["Templo Sumergido"] = true,
+    ["Núcleo de Magma"] = true,
+    ["Zul'Gurub"] = true,
+    ["Ahn'Qiraj"] = true,
+    ["Naxxramas"] = true,
+    ["Guarida de Alanegra"] = true,
+    ["Ruinas de Ahn'Qiraj"] = true,
+    ["Ruinas de Lordaeron"] = true,
+    ["Scarlet Monastery"] = true,
+    ["Shadowfang Keep"] = true,
+    ["The Deadmines"] = true,
+    ["Blackrock Spire"] = true,
+    ["Lower Blackrock Spire"] = true,
+    ["Upper Blackrock Spire"] = true,
+    ["Razorfen Kraul"] = true,
+    ["Blackfathom Deeps"] = true,
+    ["The Temple of Atal'Hakkar"] = true,
+    ["Sunken Temple"] = true,
+    ["Wailing Caverns"] = true,
+    ["Dire Maul"] = true,
+    ["Blackrock Depths"] = true,
+    ["Razorfen Downs"] = true,
+    ["The Stockade"] = true,
+    ["Ragefire Chasm"] = true,
+    ["Molten Core"] = true,
+    ["Blackwing Lair"] = true,
+    ["Ruins of Ahn'Qiraj"] = true,
+    ["The Hall of Thanes"] = true,
+    ["Hall of Thanes"] = true,
+    ["Ruins of Lordaeron"] = true,
+    ["Excavation Site"] = true,
+    ["City of Dalaran"] = true,
+    ["The Drowned City"] = true,
+    ["Krol'dok Stronghold"] = true,
+    ["Alcaz Prison"] = true,
+    ["Blackmaw Hold"] = true,
+    ["Shaper's Terrace"] = true,
+}
+-- Niveles de las mazmorras nuevas (la lista de zonas de Wowhead no las trae)
+for name, r in pairs({
+    ["Ruinas de Lordaeron"] = { 15, 20 },
+    ["Ruins of Lordaeron"] = { 15, 20 },
+    ["The Hall of Thanes"] = { 13, 18 },
+    ["Hall of Thanes"] = { 13, 18 },
+    ["Excavation Site"] = { 24, 29 },
+    ["City of Dalaran"] = { 28, 33 },
+    ["The Drowned City"] = { 35, 40 },
+    ["Krol'dok Stronghold"] = { 40, 45 },
+    ["Alcaz Prison"] = { 48, 53 },
+    ["Blackmaw Hold"] = { 55, 60 },
+    ["Shaper's Terrace"] = { 58, 60 },
+    ["Lower Blackrock Spire"] = { 55, 60 },
+    ["Upper Blackrock Spire"] = { 58, 60 },
+}) do ZONE_BY_NAME[name] = ZONE_BY_NAME[name] or r end
+
+function Adv:IsDungeon(name, kind)
+    return kind == "dungeon" or kind == "raid" or DUNGEON_NAMES[name] or false
+end
+
 -- Sube por el mapa hasta llegar a la zona (no la subzona ni el continente)
 local function ZoneMapID()
     if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
@@ -371,7 +452,8 @@ function Adv:Zones()
             local total, items = self:ZoneValue(z)
             local perHour = z.secs >= 60 and total / (z.secs / 3600) or nil
             list[#list + 1] = { name = name, secs = z.secs, gold = z.gold, items = items, total = total,
-                perHour = perHour, reliable = z.secs >= self.MIN_ZONE_SECS, last = z.last }
+                perHour = perHour, reliable = z.secs >= self.MIN_ZONE_SECS, last = z.last,
+                dungeon = self:IsDungeon(name, z.kind) }
         end
     end
     table.sort(list, function(a, b)
@@ -502,10 +584,12 @@ function Adv:Tips()
     local zones = self:Zones()
     local best = zones[1]
     if best and best.reliable and best.perHour then
-        add("good", (Tr["Tu mejor zona: %s, con %s por hora (oro y botín)."]):format(best.name, T.Money(best.perHour)))
+        add("good", (Tr["Tu mejor zona: %s, con %s por hora (oro y botín)."]):format(
+            best.name .. (best.dungeon and Tr[" (mazmorra)"] or ""), T.Money(best.perHour)))
         local second = zones[2]
         if second and second.reliable and second.perHour and second.perHour > 0 then
-            add("muted", (Tr["Le sigue %s con %s por hora."]):format(second.name, T.Money(second.perHour)))
+            add("muted", (Tr["Le sigue %s con %s por hora."]):format(
+                second.name .. (second.dungeon and Tr[" (mazmorra)"] or ""), T.Money(second.perHour)))
         end
     else
         add("muted", Tr["Juega un rato: mientras farmeas se mide cuánto oro por hora te da cada zona (mínimo 15 min por zona)."])

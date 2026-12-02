@@ -3,6 +3,30 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.29
+--------------------------------------------------------------
+Cambios:
+  * Consejos > Tus zonas:
+    - Las capitales ya no cuentan (Ventormenta, Orgrimmar, Forjaz,
+      Darnassus, Cima del Trueno, Entrañas): ahí está la subasta y no
+      se farmea.
+    - Las mazmorras salen en morado y hay un filtro Todo / Zonas /
+      Mazmorras. Se reconocen al entrar (lo dice el juego) y por una
+      lista con las mazmorras de WoW Forever, incluidas las 9 nuevas
+      (Ruinas de Lordaeron, Hall of Thanes, City of Dalaran...).
+    - Los consejos en texto marcan si tu mejor zona es una mazmorra.
+    - Las mazmorras nuevas tienen su nivel en Materiales.
+  * Sesiones:
+    - Ordenar el historial por Recientes, Más oro o Oro/hora.
+    - Borrar una sesión concreta: haz clic en ella y pulsa "Borrar la
+      elegida". "Borrar todas" sigue disponible.
+    - El historial muestra lo cobrado y el oro por hora de cada
+      sesión; el tiempo sale al pasar el ratón.
+  * El selector de personaje pasa a la sección Cuenta. Arriba del
+    panel se indica qué personaje estás viendo; al hacer clic ahí vas
+    a Cuenta para cambiarlo.
+
+--------------------------------------------------------------
  v0.2.28
 --------------------------------------------------------------
 Cambios:

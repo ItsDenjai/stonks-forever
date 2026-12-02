@@ -225,7 +225,9 @@ function UI:UpdateCharPicker()
     if not picker then return end
     local f = T.Ledger:GetFilter()
     local c = f and T.db.chars[f]
-    picker.btn:SetText((f and ClassName(f, c and c.class) or Tr["Todos los personajes"]))
+    local label = f and ClassName(f, c and c.class) or Tr["Todos los personajes"]
+    picker.btn:SetText(label)
+    if picker.header then picker.header.text:SetText(Tr["|cffaaaaaaViendo:|r "] .. label) end
 end
 
 function UI:BuildCharPicker(parent, anchor)
@@ -404,9 +406,20 @@ local function CreateMain()
 
     tabs = Sidebar(frame, function(key) UI:ShowPage(key) end)
     UI:BuildCharPicker(frame, close)
-    picker.btn:ClearAllPoints()
-    picker.btn:SetPoint("TOP", frame, "TOP", 0, -10)
     picker.btn:SetWidth(200)
+    -- Arriba solo se indica qué personaje estás viendo; se cambia en Cuenta
+    local hdr = CreateFrame("Button", nil, frame)
+    hdr:SetSize(260, 20); hdr:SetPoint("TOP", frame, "TOP", 0, -12)
+    hdr.text = Text(hdr, FONT, "CENTER"); hdr.text:SetAllPoints()
+    hdr:SetScript("OnClick", function() UI:ShowPage("chars") end)
+    hdr:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Personaje"])
+        GameTooltip:AddLine(Tr["Clic para cambiarlo en Cuenta."], 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    hdr:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    picker.header = hdr
 
     statusText = Text(frame, FONT)
     statusText:SetPoint("BOTTOMLEFT", 14, 12)
@@ -1260,8 +1273,36 @@ function UI:BuildFarm(p)
     farm.itemsEmpty:SetPoint("CENTER"); farm.itemsEmpty:SetWidth(half - 30); farm.itemsEmpty:SetWordWrap(true)
 
     local ht = Text(p, "GameFontNormal"); ht:SetPoint("TOPLEFT", half + 8, -92); ht:SetText(Tr["Sesiones anteriores"])
-    local del = Button(p, Tr["Borrar"], 70, function() StaticPopup_Show("STONKS_DELETE_FARMS") end)
-    del:SetPoint("TOPRIGHT", 0, -88); del:SetHeight(20)
+    -- Orden del historial
+    farm.sort = ButtonGroup(p, { { "recent", Tr["Recientes"] }, { "gold", Tr["Más oro"] }, { "rate", Tr["Oro/hora"] } }, 70, function(key)
+        T.settings.farmSort = key
+        UI:RefreshFarm()
+    end)
+    for _, b in ipairs(farm.sort.buttons) do b:SetHeight(18) end
+    local lastSB = farm.sort.buttons[#farm.sort.buttons]
+    lastSB:ClearAllPoints(); lastSB:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -88)
+    for i = #farm.sort.buttons - 1, 1, -1 do
+        local b = farm.sort.buttons[i]
+        b:ClearAllPoints(); b:SetPoint("RIGHT", farm.sort.buttons[i + 1], "LEFT", -3, 0)
+    end
+    farm.sort:Select(T.settings.farmSort or "recent")
+
+    -- Borrar: la sesión elegida o todas
+    local del = Button(p, Tr["Borrar todas"], 100, function() StaticPopup_Show("STONKS_DELETE_FARMS") end)
+    del:SetPoint("BOTTOMRIGHT", 0, 0); del:SetHeight(20)
+    farm.delOne = Button(p, Tr["Borrar la elegida"], 130, function()
+        if farm.selected then StaticPopup_Show("STONKS_DELETE_FARM") end
+    end)
+    farm.delOne:SetPoint("RIGHT", del, "LEFT", -6, 0); farm.delOne:SetHeight(20)
+    StaticPopupDialogs["STONKS_DELETE_FARM"] = {
+        text = Tr["¿Borrar la sesión de farmeo elegida?"],
+        button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+        OnAccept = function()
+            if farm.selected then T.Farm:DeleteSession(farm.selected); farm.selected = nil; UI:RefreshFarm() end
+        end,
+    }
+    farm.delHint = Text(p, "GameFontDisableSmall"); farm.delHint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", half + 8, 5)
+    farm.delHint:SetText(Tr["Clic en una sesión para elegirla."])
     StaticPopupDialogs["STONKS_DELETE_FARMS"] = {
         text = Tr["¿Borrar el historial de sesiones de farmeo de los personajes seleccionados?"],
         button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
@@ -1269,11 +1310,11 @@ function UI:BuildFarm(p)
     }
     farm.hist = List(p, {
         { title = Tr["Fecha"], x = 4, w = 70 },
-        { title = Tr["Zona"], x = 76, w = 106 },
-        { title = Tr["Tiempo"], x = 184, w = 66, justify = "RIGHT" },
-        { title = Tr["Por hora"], x = 254, w = 92, justify = "RIGHT" },
+        { title = Tr["Zona"], x = 76, w = 100 },
+        { title = Tr["Cobrado"], x = 178, w = 82, justify = "RIGHT" },
+        { title = Tr["Por hora"], x = 262, w = 84, justify = "RIGHT" },
     })
-    farm.hist.box:SetPoint("TOPLEFT", half + 8, -110); farm.hist.box:SetPoint("BOTTOMRIGHT", 0, 0)
+    farm.hist.box:SetPoint("TOPLEFT", half + 8, -110); farm.hist.box:SetPoint("BOTTOMRIGHT", 0, 26)
     farm.histEmpty = Text(farm.hist.box, "GameFontDisable", "CENTER")
     farm.histEmpty:SetPoint("CENTER"); farm.histEmpty:SetWidth(half - 30); farm.histEmpty:SetWordWrap(true)
     farm.histEmpty:SetText(Tr["Aquí aparecerán tus sesiones al terminarlas."])
@@ -1357,6 +1398,16 @@ function UI:RefreshFarm()
 
     -- Historial
     local hist = T.Farm:History()
+    local order = farm.sort.selected or "recent"
+    if order ~= "recent" then
+        local key = {}
+        for _, h in ipairs(hist) do
+            local v = T.Farm:Value(h.farm)
+            key[h] = order == "gold" and v.cash or (v.cashPerHour or -math.huge)
+        end
+        table.sort(hist, function(a, b) return key[a] > key[b] end)
+    end
+    farm.delOne:SetEnabled(farm.selected ~= nil)
     farm.histEmpty:SetShown(#hist == 0)
     farm.hist:SetData(hist, function(row, h)
         local hf = h.farm
@@ -1365,8 +1416,8 @@ function UI:RefreshFarm()
         local c = sel and "|cff40c0ff" or ""
         row.cells[1]:SetText(c .. date("%d/%m %H:%M", hf.start) .. (sel and "|r" or ""))
         row.cells[2]:SetText(c .. (hf.zone or "?") .. (sel and "|r" or ""))
-        row.cells[3]:SetText(T.Duration(v.secs))
-        row.cells[4]:SetText(v.perHour and T.Money(v.perHour, true) or "—")
+        row.cells[3]:SetText(T.Money(v.cash, true))
+        row.cells[4]:SetText(v.cashPerHour and T.Money(v.cashPerHour, true) or "—")
         row:SetScript("OnClick", function()
             farm.selected = (farm.selected ~= hf) and hf or nil
             UI:RefreshFarm()
@@ -1374,6 +1425,7 @@ function UI:RefreshFarm()
         row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine((Tr["Sesión del %s"]):format(date("%d/%m %H:%M", hf.start)))
+            GameTooltip:AddDoubleLine(Tr["Tiempo"], T.Duration(v.secs), 1, 1, 1, 1, 1, 1)
             if not T.Ledger:GetFilter() then GameTooltip:AddLine(T.Ledger:CharLabel(h.char), 0.7, 0.7, 0.7) end
             GameTooltip:AddDoubleLine(Tr["Oro despojado"], T.Money(v.gold), 1, 1, 1, 1, 1, 1)
             GameTooltip:AddDoubleLine(Tr["Vendido"], T.Money(v.sold), 1, 1, 1, 1, 1, 1)
@@ -1462,6 +1514,14 @@ local chars = {}
 function UI:BuildChars(p)
     local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 0, -4)
     t:SetText(Tr["Cuenta: todos tus personajes"])
+    -- El selector de personaje vive aquí
+    if picker and picker.btn then
+        picker.btn:SetParent(p)
+        picker.btn:ClearAllPoints()
+        picker.btn:SetPoint("LEFT", t, "RIGHT", 14, 0)
+        local pl = Text(p, "GameFontDisableSmall"); pl:SetPoint("LEFT", picker.btn, "RIGHT", 8, 0)
+        pl:SetText(Tr["← elige qué personaje ves en todo el addon"])
+    end
     local hint = Text(p, "GameFontDisableSmall", "RIGHT"); hint:SetPoint("TOPRIGHT", 0, -6)
     hint:SetText(Tr["Clic en un personaje para ver su balance."])
 
@@ -1660,6 +1720,19 @@ function UI:BuildTips(p)
         { title = Tr["Total"], x = 272, w = 66, justify = "RIGHT" },
     })
     tips.zones.box:SetPoint("TOPLEFT", 0, -188); tips.zones.box:SetPoint("BOTTOMLEFT", 0, 22); tips.zones.box:SetWidth(half)
+    -- Filtro: todo, solo zonas abiertas o solo mazmorras
+    tips.zoneFilter = ButtonGroup(p, { { "all", Tr["Todo"] }, { "zones", Tr["Zonas"] }, { "dungeons", Tr["Mazmorras"] } }, 72, function(key)
+        T.settings.zoneFilter = key
+        UI:Refresh()
+    end)
+    for _, b in ipairs(tips.zoneFilter.buttons) do b:SetHeight(18) end
+    local lastZB = tips.zoneFilter.buttons[#tips.zoneFilter.buttons]
+    lastZB:ClearAllPoints(); lastZB:SetPoint("TOPRIGHT", p, "TOPLEFT", half, -166)
+    for i = #tips.zoneFilter.buttons - 1, 1, -1 do
+        local b = tips.zoneFilter.buttons[i]
+        b:ClearAllPoints(); b:SetPoint("RIGHT", tips.zoneFilter.buttons[i + 1], "LEFT", -3, 0)
+    end
+    tips.zoneFilter:Select(T.settings.zoneFilter or "all")
     tips.zonesEmpty = Text(tips.zones.box, "GameFontDisable", "CENTER")
     tips.zonesEmpty:SetPoint("CENTER"); tips.zonesEmpty:SetWidth(half - 30); tips.zonesEmpty:SetWordWrap(true)
     tips.zonesEmpty:SetText(Tr["Aún no hay datos. Se mide el tiempo que pasas en cada zona (fuera de ciudades y sin estar ausente) y lo que sacas en ella."])
@@ -1674,7 +1747,7 @@ function UI:BuildTips(p)
         OnAccept = function() T.Ledger:ResetZones() end,
     }
     local note = Text(p, "GameFontDisableSmall"); note:SetPoint("LEFT", reset, "RIGHT", 8, 0)
-    note:SetText(Tr["Fiable a partir de 15 min en la zona."])
+    note:SetText(Tr["Fiable a partir de 15 min en la zona.  |cffc69cffMorado|r: mazmorra.  Sin capitales."])
 
     -- Derecha: Materiales o Reventa de vendedor
     tips.right = ButtonGroup(p, { { "mats", Tr["Materiales"] }, { "flips", Tr["Reventa"] }, { "top", Tr["Top del escaneo"] } }, 120,
@@ -1745,8 +1818,17 @@ function UI:RefreshTips()
 
     local zones = A:Zones()
     tips.zonesEmpty:SetShown(#zones == 0)
+    local zf = tips.zoneFilter.selected or "all"
+    if zf ~= "all" then
+        local only = {}
+        for _, z in ipairs(zones) do
+            if (zf == "dungeons") == (z.dungeon and true or false) then only[#only + 1] = z end
+        end
+        zones = only
+    end
+    tips.zonesEmpty:SetShown(#zones == 0)
     tips.zones:SetData(zones, function(row, z)
-        local c = z.reliable and "|cffffffff" or "|cff888888"
+        local c = (not z.reliable and "|cff888888") or (z.dungeon and "|cffc69cff") or "|cffffffff"
         row.cells[1]:SetText(c .. z.name .. "|r")
         row.cells[2]:SetText(c .. Duration(z.secs) .. "|r")
         row.cells[3]:SetText(z.perHour and (z.reliable and "|cff4ce666" or "|cff888888") .. T.Money(z.perHour) .. "|r" or "|cff888888-|r")

@@ -486,6 +486,20 @@ local EN = {
     ["total estimado "] = "estimated total ",
     ["(%d vendidos)"] = "(%d sold)",
     ["Cobrado: "] = "Cashed: ",
+    [" (mazmorra)"] = " (dungeon)",
+    ["Zonas"] = "Zones",
+    ["Mazmorras"] = "Dungeons",
+    ["Fiable a partir de 15 min en la zona.  |cffc69cffMorado|r: mazmorra.  Sin capitales."] = "Reliable after 15 min in the zone.  |cffc69cffPurple|r: dungeon.  No capitals.",
+    ["Recientes"] = "Recent",
+    ["Más oro"] = "Most gold",
+    ["Oro/hora"] = "Gold/hour",
+    ["Borrar todas"] = "Delete all",
+    ["Borrar la elegida"] = "Delete selected",
+    ["¿Borrar la sesión de farmeo elegida?"] = "Delete the selected farming session?",
+    ["Clic en una sesión para elegirla."] = "Click a session to select it.",
+    ["|cffaaaaaaViendo:|r "] = "|cffaaaaaaViewing:|r ",
+    ["Clic para cambiarlo en Cuenta."] = "Click to change it in Account.",
+    ["← elige qué personaje ves en todo el addon"] = "← pick which character you see across the addon",
 }
 
 local LANGS = { es = true, en = true }

@@ -138,6 +138,16 @@ function F:History()
     return list
 end
 
+-- Borra una sesión concreta del historial
+function F:DeleteSession(f)
+    for _, c in pairs(T.db.chars) do
+        for i, s in ipairs(c.farms or {}) do
+            if s == f then table.remove(c.farms, i); Fire(); return true end
+        end
+    end
+    return false
+end
+
 function F:DeleteHistory()
     for _, c in pairs(T.Ledger:SelectedChars()) do c.farms = {} end
     Fire()
