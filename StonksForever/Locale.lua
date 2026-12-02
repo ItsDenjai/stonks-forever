@@ -582,6 +582,18 @@ local EN = {
     ["Has ganado %s %s."] = "You earned %s %s.",
     ["Has perdido %s %s."] = "You lost %s %s.",
     ["Con el botín que llevas (%s), %s habrías hecho %s."] = "With the loot you carry (%s), %s you'd have made %s.",
+    ["Haciéndote rico..."] = "Making you rich...",
+    ["Espiando a los goblins para saber qué se vende..."] = "Spying on the goblins to see what sells...",
+    ["STONKS"] = "STONKS",
+    ["Contando monedas ajenas..."] = "Counting other people's coins...",
+    ["Buscando gangas..."] = "Hunting for bargains...",
+    ["Sobornando al subastador..."] = "Bribing the auctioneer...",
+    ["Calculando tu jubilación..."] = "Planning your retirement...",
+    ["Olfateando el mercado..."] = "Sniffing the market...",
+    ["Leyendo la letra pequeña..."] = "Reading the fine print...",
+    ["Comprando barato, vendiendo caro..."] = "Buy low, sell high...",
+    ["Preguntando precios a los goblins..."] = "Asking the goblins for prices...",
+    ["Invirtiendo en cobre..."] = "Investing in copper...",
 }
 
 local LANGS = { es = true, en = true }

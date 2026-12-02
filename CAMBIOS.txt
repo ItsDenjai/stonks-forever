@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.39
+--------------------------------------------------------------
+Cambios:
+  * Mientras escanea la subasta, en vez de "Escaneando..." salen
+    frases que van cambiando cada pocos segundos: "Haciéndote
+    rico...", "Espiando a los goblins para saber qué se vende...",
+    "STONKS"... con el porcentaje al lado. El botón de la subasta pone
+    "STONKS 42%".
+
+--------------------------------------------------------------
  v0.2.38
 --------------------------------------------------------------
 Arreglos:

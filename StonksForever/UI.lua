@@ -458,10 +458,33 @@ local function CreateMain()
 end
 
 -- Texto del progreso del escaneo (porcentaje o lo que diga el modo por páginas)
-function UI.ScanText()
+-- Frases que van rotando mientras escanea (cambian cada pocos segundos)
+local SCAN_PHRASES = {
+    "Haciéndote rico...",
+    "Espiando a los goblins para saber qué se vende...",
+    "STONKS",
+    "Contando monedas ajenas...",
+    "Buscando gangas...",
+    "Sobornando al subastador...",
+    "Calculando tu jubilación...",
+    "Olfateando el mercado...",
+    "Leyendo la letra pequeña...",
+    "Comprando barato, vendiendo caro...",
+    "Preguntando precios a los goblins...",
+    "Invirtiendo en cobre...",
+}
+local SCAN_ROTATE = 3
+
+-- short = true: versión corta para el botón de la subasta
+function UI.ScanText(short)
     local P = T.Prices
-    if P.progress then return (Tr["Escaneando %d%%"]):format(math.floor(P.progress * 100)) end
-    return P.progressText or Tr["Escaneando..."]
+    local frac = P:Fraction()
+    local tail = ""
+    if frac then tail = (" %d%%"):format(math.floor(frac * 100))
+    elseif P.mode == "browse" and (P.browseDone or 0) > 0 then tail = (" (%d)"):format(P.browseDone) end
+    if short then return "STONKS" .. tail end
+    local i = math.floor(GetTime() / SCAN_ROTATE) % #SCAN_PHRASES + 1
+    return Tr[SCAN_PHRASES[i]] .. tail
 end
 
 function UI:UpdateStatus()
@@ -2088,7 +2111,7 @@ local ahButton
 local function UpdateAHButton()
     if not ahButton then return end
     if T.Prices.scanning then
-        ahButton:SetText(UI.ScanText())
+        ahButton:SetText(UI.ScanText(true))
         ahButton:Disable()
     else
         local ok, wait = T.Prices:CanFullScan()

@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.39
+--------------------------------------------------------------
+Changes:
+  * While scanning the auction house, instead of "Scanning..." you
+    get rotating phrases every few seconds: "Making you rich...",
+    "Spying on the goblins to see what sells...", "STONKS"... with
+    the percentage next to them. The auction house button shows
+    "STONKS 42%".
+
+--------------------------------------------------------------
  v0.2.38
 --------------------------------------------------------------
 Fixes:
