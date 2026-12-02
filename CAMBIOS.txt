@@ -3,6 +3,24 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.33
+--------------------------------------------------------------
+Novedades:
+  * Nueva sección "Calidad de vida" en el menú (o /sf qol). Al abrir
+    un vendedor puede hacer esto por ti, y viene todo apagado:
+    - Vender la basura (objetos grises).
+    - Vender los verdes: armas y armaduras de calidad poco común.
+      * Por defecto, solo los que valen más en el vendedor. Los verdes
+        sin ligar que rinden más en la subasta se quedan en las bolsas.
+      * Nunca vende lo que esté en un conjunto de equipo.
+    - Reparar automáticamente, con el oro de la hermandad si te deja.
+    - Lista de lo que se vendería ahora con su valor, y un botón
+      "Vender ahora" con el vendedor abierto.
+    - Si algo se vende por error, está en Recomprar del vendedor.
+  * Ahí también se encienden o apagan el resaltado de las bolsas y la
+    información de los tooltips.
+
+--------------------------------------------------------------
  v0.2.32
 --------------------------------------------------------------
 Novedades:

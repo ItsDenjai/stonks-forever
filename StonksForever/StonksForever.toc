@@ -6,7 +6,7 @@
 ## Notes-esES: Tasa tu botín con precios de subasta, te dice si compensa craftearlo (mena vs barra) y lleva el balance de tu oro.
 ## Notes-esMX: Tasa tu botín con precios de subasta, te dice si compensa craftearlo (mena vs barra) y lleva el balance de tu oro.
 ## Author: Den
-## Version: 0.2.32
+## Version: 0.2.33
 ## SavedVariables: StonksForeverDB
 ## IconTexture: Interface\AddOns\StonksForever\Media\icon
 ## AddonCompartmentFunc: StonksForever_OnCompartmentClick
@@ -23,5 +23,6 @@ Ledger.lua
 Farm.lua
 Tooltip.lua
 BagHighlight.lua
+QoL.lua
 UI.lua
 Export.lua

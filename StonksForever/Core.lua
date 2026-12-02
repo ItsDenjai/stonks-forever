@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.32"
+T.version = "0.2.33"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -252,6 +252,8 @@ SlashCmdList.STONKS = function(msg)
         end
     elseif msg == "ayuda" or msg == "help" or msg == "guia" or msg == "guide" then
         if T.UI then T.UI:ShowGuide() end
+    elseif msg == "vida" or msg == "qol" or msg == "calidad" then
+        T.UI:Show("qol")
     elseif msg == "resaltar" or msg == "highlight" then
         T.BagHighlight:Toggle()
     elseif msg == "tooltip" then
@@ -268,6 +270,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf scan  - escanear la subasta (con la casa de subastas abierta)"])
             print(Tr["  /sf bolsas  - analizar lo que llevas en las bolsas"])
             print(Tr["  /sf resaltar  - colorear los objetos de las bolsas según la recomendación"])
+            print(Tr["  /sf qol  - calidad de vida: vender basura y verdes, reparar"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
             print(Tr["  /sf consejos  - qué te renta farmear"])
             print(Tr["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"])

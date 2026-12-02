@@ -313,6 +313,7 @@ local SECTIONS = {
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
     { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
     { "stats",   "Estadísticas", "Interface\\Icons\\INV_Misc_Spyglass_03" },
+    { "qol",     "Calidad de vida", "Interface\\Icons\\Trade_Engineering" },
     -- bottom = abajo del todo, separado del resto por una línea
     { "chars",   "Cuenta",       "Interface\\Icons\\INV_Misc_GroupNeedMore", bottom = true },
 }
@@ -439,7 +440,7 @@ local function CreateMain()
     panelBar.onShow = function(scanning) statusText:SetShown(not scanning) end
 
     pages = {}
-    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "stats", "chars" }) do
+    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "stats", "qol", "chars" }) do
         local p = CreateFrame("Frame", nil, frame)
         p:SetPoint("TOPLEFT", SB + 4, -42); p:SetPoint("BOTTOMRIGHT", -12, 36)
         p:Hide()
@@ -453,6 +454,7 @@ local function CreateMain()
     UI:BuildFarm(pages.farm)
     UI:BuildChars(pages.chars)
     UI:BuildStats(pages.stats)
+    UI:BuildQoL(pages.qol)
 end
 
 -- Texto del progreso del escaneo (porcentaje o lo que diga el modo por páginas)
@@ -1903,6 +1905,112 @@ function UI:RefreshTips()
 end
 
 ----------------------------------------------------------------------
+-- Página: Calidad de vida
+----------------------------------------------------------------------
+local qol = {}
+
+-- Casilla ligada a un ajuste; indent = sub-opción
+local function OptCheck(p, x, y, key, label, tip, onChange)
+    local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
+    cb:SetSize(24, 24); cb:SetPoint("TOPLEFT", x, y)
+    local fs = Text(cb, "GameFontHighlight"); fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+    fs:SetText(label)
+    cb.label = fs
+    cb:SetScript("OnClick", function(self)
+        T.settings[key] = self:GetChecked() and true or false
+        if onChange then onChange(T.settings[key]) end
+        UI:RefreshQoL()
+    end)
+    if tip then
+        cb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(label)
+            GameTooltip:AddLine(tip, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    cb.key = key
+    qol.checks[#qol.checks + 1] = cb
+    return cb
+end
+
+function UI:BuildQoL(p)
+    qol.checks = {}
+    local half = 300
+    local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 4, -4)
+    t:SetText(Tr["Al abrir un vendedor"])
+    OptCheck(p, 4, -24, "sellJunk", Tr["Vender la basura (objetos grises)"],
+        Tr["Vende solo todos los objetos grises al hablar con un vendedor. Si te equivocas, puedes recomprarlos en la pestaña Recomprar del vendedor."])
+    OptCheck(p, 4, -50, "sellGreens", Tr["Vender los verdes (armas y armaduras)"],
+        Tr["Vende las armas y armaduras de calidad poco común (verdes). Nunca toca lo que tengas en un conjunto de equipo."])
+    qol.onlyVendor = OptCheck(p, 28, -74, "greensOnlyVendor", Tr["Solo los que valen más en el vendedor"],
+        Tr["Los verdes sin ligar que valen más en la subasta se quedan en las bolsas (los que el addon marca en azul). Los ligados solo se pueden vender al vendedor, así que se venden siempre."])
+    OptCheck(p, 4, -102, "autoRepair", Tr["Reparar automáticamente"],
+        Tr["Repara todo el equipo al abrir un vendedor que repare, después de vender."])
+    qol.guild = OptCheck(p, 28, -126, "repairGuild", Tr["Usar el banco de la hermandad si se puede"],
+        Tr["Si tu hermandad te deja reparar con su oro y le llega, lo usa. Si no, pagas tú."])
+
+    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -162)
+    t2:SetText(Tr["Bolsas y tooltips"])
+    OptCheck(p, 4, -182, "bagHighlight", Tr["Resaltar los objetos de las bolsas"],
+        Tr["Marco de color en cada objeto según la recomendación: verde craftear, azul subasta, amarillo vendedor."],
+        function() if T.BagHighlight then T.BagHighlight:Refresh() end end)
+    OptCheck(p, 4, -208, "tooltip", Tr["Información de Stonks en los tooltips"],
+        Tr["Precio de subasta, vendedor, crafteos y recomendación al pasar el ratón por un objeto."])
+
+    -- Vista previa: lo que se vendería ahora
+    local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", half + 20, -4)
+    t3:SetText(Tr["Se vendería ahora"])
+    qol.list = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 300, icon = true },
+        { title = Tr["Valor"], x = 320, w = 90, justify = "RIGHT" },
+    })
+    qol.list.box:SetPoint("TOPLEFT", half + 16, -22); qol.list.box:SetPoint("BOTTOMRIGHT", 0, 64)
+    qol.empty = Text(qol.list.box, "GameFontDisable", "CENTER")
+    qol.empty:SetPoint("CENTER"); qol.empty:SetWidth(260); qol.empty:SetWordWrap(true)
+    qol.summary = Text(p, FONT); qol.summary:SetPoint("BOTTOMLEFT", half + 20, 42)
+    qol.sell = Button(p, Tr["Vender ahora"], 140, function() T.QoL:SellNow() end)
+    qol.sell:SetPoint("BOTTOMRIGHT", 0, 10)
+    qol.hint = Text(p, "GameFontDisableSmall"); qol.hint:SetPoint("RIGHT", qol.sell, "LEFT", -8, 0)
+end
+
+function UI:RefreshQoL()
+    if not qol.checks then return end
+    local s = T.settings
+    for _, cb in ipairs(qol.checks) do cb:SetChecked(s[cb.key] and true or false) end
+    qol.onlyVendor:SetEnabled(s.sellGreens and true or false)
+    qol.onlyVendor.label:SetTextColor(s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5)
+    qol.guild:SetEnabled(s.autoRepair and true or false)
+    qol.guild.label:SetTextColor(s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5)
+
+    local list = T.QoL:Candidates()
+    local total = 0
+    for _, e in ipairs(list) do total = total + e.value end
+    qol.empty:SetShown(#list == 0)
+    if not s.sellJunk and not s.sellGreens then
+        qol.empty:SetText(Tr["Activa vender la basura o los verdes para ver aquí lo que se vendería."])
+    else
+        qol.empty:SetText(Tr["Nada que vender en tus bolsas."])
+    end
+    qol.summary:SetText((Tr["%d objetos  ·  %s"]):format(#list, T.Money(total)))
+    qol.list:SetData(list, function(row, e)
+        local _, _, _, icon = T.ItemInfo(e.itemID)
+        row.itemID = e.itemID
+        row.icon:SetTexture(icon or 134400)
+        local name = T.ItemName(e.itemID) .. (e.count > 1 and (" x" .. e.count) or "")
+        if e.reason == "junk" then name = "|cff9d9d9d" .. name .. "|r" else name = "|cff1eff00" .. name .. "|r" end
+        row.cells[1]:SetText(name)
+        row.cells[2]:SetText(T.Money(e.value))
+    end)
+    local at = T.QoL.atMerchant
+    qol.sell:SetEnabled(at and #list > 0)
+    qol.hint:SetText(at and "" or Tr["abre un vendedor"])
+end
+
+T:Listen("QOL_UPDATED", function() if UI.page == "qol" then UI:RefreshQoL() end end)
+
+----------------------------------------------------------------------
 -- Navegación y refresco
 ----------------------------------------------------------------------
 function UI:ShowPage(key)
@@ -1939,7 +2047,8 @@ function UI:Refresh()
     elseif self.page == "tips" then self:RefreshTips()
     elseif self.page == "farm" then self:RefreshFarm()
     elseif self.page == "chars" then self:RefreshChars()
-    elseif self.page == "stats" then self:RefreshStats() end
+    elseif self.page == "stats" then self:RefreshStats()
+    elseif self.page == "qol" then self:RefreshQoL() end
 end
 
 local pending = false

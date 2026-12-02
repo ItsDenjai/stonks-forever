@@ -3,6 +3,25 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.33
+--------------------------------------------------------------
+New:
+  * New "Quality of life" section in the menu (or /sf qol). When you
+    open a vendor it can do this for you; everything starts off:
+    - Sell junk (gray items).
+    - Sell greens: uncommon weapons and armor.
+      * By default, only those worth more at the vendor. Unbound
+        greens that pay more on the auction house stay in your bags.
+      * It never sells anything in an equipment set.
+    - Repair automatically, with guild gold if your guild allows it.
+    - A list of what would be sold right now with its value, and a
+      "Sell now" button while a vendor is open.
+    - If something gets sold by mistake, it's in the vendor's
+      Buyback tab.
+  * The bag highlight and the tooltip info can also be turned on or
+    off there.
+
+--------------------------------------------------------------
  v0.2.32
 --------------------------------------------------------------
 New:
