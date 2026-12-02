@@ -3,6 +3,28 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.31
+--------------------------------------------------------------
+New:
+  * "Auction house scan" panel to the right of the auction house:
+    - Progress bar and status (idle / scanning).
+    - Last scan, when the next one is possible and how many prices
+      are saved.
+    - Log of what it's doing: "Asking the server for the whole
+      auction house...", "Received N auctions...", "Scan ready...".
+    - Close it with the X; it comes back next time you open the
+      auction house.
+    - The bar under the buttons moves to this panel, and Quick sell
+      opens right below it.
+    - Fewer chat messages: the scan steps go to the panel.
+Changes:
+  * Tooltip:
+    - The auction price is always the current minimum.
+    - New "Highest (last hour)" line: the highest the minimum has
+      been in the last hour.
+    - Below that, when the item was scanned.
+
+--------------------------------------------------------------
  v0.2.30
 --------------------------------------------------------------
 Changes:

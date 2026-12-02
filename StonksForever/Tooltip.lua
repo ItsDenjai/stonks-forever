@@ -18,9 +18,13 @@ local function AddLines(tt, itemID)
 
     tt:AddLine(" ")
     tt:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r")
-    if e.market then
-        tt:AddDoubleLine(Tr["Subasta (mercado)"], T.Money(e.market), 1, 1, 1, 1, 1, 1)
-        tt:AddDoubleLine(Tr["  Mínimo  ·  "] .. T.Ago(e.last), T.Money(e.min), 0.7, 0.7, 0.7, 1, 1, 1)
+    if e.market or e.min then
+        tt:AddDoubleLine(Tr["Subasta (mínimo)"], T.Money(e.min or e.market), 1, 1, 1, 1, 1, 1)
+        local hi = T.Prices:RecentMax(itemID)
+        if hi then
+            tt:AddDoubleLine(Tr["  Máximo (última hora)"], T.Money(hi), 0.7, 0.7, 0.7, 1, 1, 1)
+        end
+        tt:AddLine(Tr["  Escaneo: "] .. T.Ago(e.last), 0.53, 0.53, 0.53)
     else
         tt:AddDoubleLine(Tr["Subasta"], Tr["sin datos"], 1, 1, 1, 0.5, 0.5, 0.5)
     end

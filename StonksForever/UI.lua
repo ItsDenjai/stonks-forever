@@ -1993,18 +1993,91 @@ T:Listen("AH_SHOW", function()
             GameTooltip:Show()
         end)
         quick:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        local ahBar = ProgressBar(parent, 420, 16)
-        ahBar:SetPoint("TOPRIGHT", ahButton, "BOTTOMRIGHT", 0, -3)
+        UI:BuildScanPanel(parent)
         ahButton:SetScript("OnUpdate", function(self, elapsed)
             self.t = (self.t or 0) + elapsed
             if self.t > 1 then self.t = 0; UpdateAHButton() end
         end)
     end
+    if UI.scanPanel then UI.scanPanel:Show(); UI:RefreshScanPanel() end
     UpdateAHButton()
     UpdateScanBars()
 end)
 T:Listen("SCAN_PROGRESS", function() UpdateAHButton(); UI:UpdateStatus(); UpdateScanBars() end)
 T:Listen("PRICES_UPDATED", UpdateAHButton)
+
+----------------------------------------------------------------------
+-- Panel de escaneo, a la derecha de la subasta: barra, estado y registro
+----------------------------------------------------------------------
+local LOG_COLORS = { good = "|cff40ff40", bad = "|cffff5050", warn = "|cffffd100" }
+
+function UI:BuildScanPanel(parent)
+    local f = Panel(parent, 0.05, 0.05, 0.07, 0.95)
+    f:SetSize(300, 230)
+    f:SetPoint("TOPLEFT", parent, "TOPRIGHT", 6, 0)
+    f:EnableMouse(true)
+    self.scanPanel = f
+
+    local title = Text(f, "GameFontNormal"); title:SetPoint("TOPLEFT", 12, -10)
+    title:SetText(Tr["Escaneo de la subasta"])
+    -- Cerrar lo oculta hasta la próxima vez que abras la subasta
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
+
+    f.state = Text(f, FONT); f.state:SetPoint("TOPLEFT", 12, -34); f.state:SetPoint("RIGHT", -12, 0)
+    f.next = Text(f, FONT); f.next:SetPoint("TOPLEFT", 12, -50); f.next:SetPoint("RIGHT", -12, 0)
+    f.count = Text(f, FONT); f.count:SetPoint("TOPLEFT", 12, -66); f.count:SetPoint("RIGHT", -12, 0)
+
+    local bar = ProgressBar(f, 276, 16)
+    bar:SetPoint("TOPLEFT", 12, -88)
+    f.idle = Text(f, "GameFontDisableSmall", "CENTER"); f.idle:SetPoint("CENTER", bar, "CENTER")
+    bar.onShow = function(shown) f.idle:SetShown(not shown) end
+
+    local sep = f:CreateTexture(nil, "ARTWORK")
+    sep:SetColorTexture(0.4, 0.35, 0.1, 0.6); sep:SetHeight(1)
+    sep:SetPoint("TOPLEFT", 12, -114); sep:SetPoint("TOPRIGHT", -12, -114)
+    local lt = Text(f, "GameFontDisableSmall"); lt:SetPoint("TOPLEFT", 12, -120)
+    lt:SetText(Tr["Registro"])
+
+    f.log = Text(f, FONT)
+    f.log:SetPoint("TOPLEFT", 12, -136); f.log:SetPoint("BOTTOMRIGHT", -12, 10)
+    f.log:SetJustifyV("TOP"); f.log:SetWordWrap(true)
+
+    f:SetScript("OnUpdate", function(self, elapsed)
+        self.t = (self.t or 0) + elapsed
+        if self.t > 1 then self.t = 0; UI:RefreshScanPanel() end
+    end)
+    UpdateScanBars()
+end
+
+function UI:RefreshScanPanel()
+    local f = self.scanPanel
+    if not f or not f:IsShown() then return end
+    local P = T.Prices
+    if P.scanning then
+        f.state:SetText(Tr["|cffaaaaaaEstado:|r "] .. "|cff40ff40" .. UI.ScanText() .. "|r")
+    else
+        f.state:SetText(Tr["|cffaaaaaaEstado:|r "] .. Tr["en espera"])
+    end
+    local ok, wait = P:CanFullScan()
+    local nxt
+    if P.scanning then nxt = Tr["en curso"]
+    elseif ok then nxt = "|cff40ff40" .. Tr["disponible ya"] .. "|r"
+    else nxt = (Tr["en %s"]):format(T.Duration(wait)) end
+    if T.settings.autoScan then nxt = nxt .. Tr["  |cff888888(automático)|r"] end
+    f.next:SetText(Tr["|cffaaaaaaÚltimo:|r "] .. T.Ago(T.realmDB.lastFullScan) .. Tr["   |cffaaaaaaPróximo:|r "] .. nxt)
+    f.count:SetText((Tr["|cffaaaaaaPrecios guardados:|r %d objetos"]):format(P:Count()))
+    f.idle:SetText(ok and Tr["Listo para escanear"] or Tr["Escaneo hecho"])
+
+    local lines = {}
+    for _, e in ipairs(P.log) do
+        lines[#lines + 1] = "|cff888888" .. date("%H:%M", e.t) .. "|r  " .. (LOG_COLORS[e.kind] or "") .. e.text .. (e.kind and "|r" or "")
+    end
+    if #lines == 0 then lines[1] = "|cff888888" .. Tr["Aún no hay nada en esta sesión."] .. "|r" end
+    f.log:SetText(table.concat(lines, "\n"))
+end
+
+T:Listen("SCAN_LOG", function() UI:RefreshScanPanel() end)
+T:Listen("SCAN_PROGRESS", function() UI:RefreshScanPanel() end)
 
 ----------------------------------------------------------------------
 -- Venta rápida: publica en la subasta lo que el addon recomienda subastar,
@@ -2090,7 +2163,8 @@ local function BuildQSFrame()
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
     local parent = AuctionHouseFrame or AuctionFrame
-    if parent then f:SetPoint("TOPLEFT", parent, "TOPRIGHT", 6, 0) else f:SetPoint("CENTER") end
+    if UI.scanPanel then f:SetPoint("TOPLEFT", UI.scanPanel, "BOTTOMLEFT", 0, -6)
+    elseif parent then f:SetPoint("TOPLEFT", parent, "TOPRIGHT", 6, 0) else f:SetPoint("CENTER") end
 
     local title = Text(f, "GameFontNormal"); title:SetPoint("TOPLEFT", 12, -10)
     title:SetText(Tr["Venta rápida"])

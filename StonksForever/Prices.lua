@@ -48,6 +48,7 @@ end
 -- direct = true cuando viene de buscar el objeto en la subasta (lista completa y al momento):
 -- es el dato más fiable, así que manda sobre el historial.
 local THIN_MARKET = 20 -- con menos unidades a la venta, un precio disparado se considera sospechoso
+local RECENT_WINDOW = 3600
 
 function P:Record(itemID, market, minPrice, qty, direct)
     local db = DB()
@@ -57,6 +58,15 @@ function P:Record(itemID, market, minPrice, qty, direct)
     p.min = minPrice
     p.qty = qty
     p.last = time()
+    -- Precios mínimos vistos en la última hora (para el máximo reciente del tooltip)
+    if minPrice and minPrice > 0 then
+        local now, obs = time(), {}
+        for _, o in ipairs(p.obs or {}) do
+            if now - o[1] < RECENT_WINDOW then obs[#obs + 1] = o end
+        end
+        obs[#obs + 1] = { now, minPrice }
+        p.obs = obs
+    end
 
     if direct then
         -- Búsqueda directa: el precio actual es el bueno
@@ -104,6 +114,17 @@ function P:Get(itemID)
     return market, p.min, p.last, p.qty
 end
 
+-- Precio más alto al que ha estado el mínimo de la subasta en la última hora
+function P:RecentMax(itemID)
+    local p = itemID and DB()[itemID]
+    if not p or not p.obs then return nil end
+    local now, best = time(), nil
+    for _, o in ipairs(p.obs) do
+        if now - o[1] < RECENT_WINDOW and (not best or o[2] > best) then best = o[2] end
+    end
+    return best
+end
+
 function P:Count()
     local n = 0
     for _ in pairs(DB()) do n = n + 1 end
@@ -126,6 +147,15 @@ local REPLICATE_WAIT = 20      -- segundos esperando el escaneo completo
 local BROWSE_IDLE = 30         -- segundos sin respuesta en modo páginas
 local token = 0                -- invalida temporizadores de escaneos anteriores
 
+-- Registro de lo que va haciendo el escaneo (se ve en el panel junto a la subasta)
+P.log = {}
+local MAX_LOG = 8
+function P:Log(text, kind)
+    table.insert(self.log, 1, { t = time(), text = text, kind = kind })
+    while #self.log > MAX_LOG do table.remove(self.log) end
+    T:Fire("SCAN_LOG")
+end
+
 local function SetStatus(text)
     P.progressText = text
     T:Fire("SCAN_PROGRESS", P.progress)
@@ -145,7 +175,7 @@ local function Abort(msg)
     EndScan()
     -- Evita reintentos automáticos en bucle: esperamos al siguiente ciclo de 15 min
     T.realmDB.lastAttempt = time()
-    if msg then T:Print(msg) end
+    if msg then T:Print(msg); P:Log(msg, "bad") end
 end
 
 local function Finish(acc, n, label)
@@ -163,6 +193,7 @@ local function Finish(acc, n, label)
     EndScan()
     Changed()
     T:Print((Tr["%s: %d subastas, %d objetos con precio."]):format(label or Tr["escaneo completo"], n, items))
+    P:Log((Tr["Escaneo listo: %d subastas, %d objetos con precio."]):format(n, items), "good")
 end
 
 ----------------------------------------------------------------------
@@ -173,6 +204,7 @@ local function ProcessReplicate()
     local n = C_AuctionHouse.GetNumReplicateItems() or 0
     if n == 0 then return end
     P.progress = 0
+    P:Log((Tr["Recibidas %d subastas, calculando precios..."]):format(n))
     local acc, i, myToken = {}, 0, token
     local function step()
         if myToken ~= token then return end
@@ -271,8 +303,10 @@ function P:StartBrowseScan()
     self.browseFrac = nil
     self.lastBrowseEvent = GetTime()
     SetStatus(T.realmDB.lastBrowseCount and Tr["Escaneando 0%"] or Tr["Escaneando por páginas..."])
-    if not T.realmDB.lastBrowseCount then
-        T:Print(Tr["primer escaneo por páginas: el porcentaje aparecerá a partir del siguiente, cuando sepa cuántos objetos tiene la subasta."])
+    if T.realmDB.lastBrowseCount then
+        P:Log((Tr["Recorriendo la subasta por páginas (~%d objetos)..."]):format(T.realmDB.lastBrowseCount))
+    else
+        P:Log(Tr["Recorriendo la subasta por páginas. El porcentaje saldrá a partir del siguiente escaneo."])
     end
     local sortOrder = Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0
     local query = {
@@ -378,7 +412,7 @@ function P:StartScan(auto)
     if C_AuctionHouse and C_AuctionHouse.ReplicateItems and not self.replicateBroken then
         self.mode = "replicate"
         SetStatus(Tr["Escaneando..."])
-        T:Print(auto and Tr["escaneo automático de la subasta en curso..."] or Tr["escaneando la subasta..."])
+        P:Log(auto and Tr["Escaneo automático: pidiendo la subasta completa al servidor..."] or Tr["Pidiendo la subasta completa al servidor..."])
         C_AuctionHouse.ReplicateItems()
         -- No dependemos sólo del evento: comprobamos cada segundo si han llegado datos
         local waited, lastN = 0, -1
@@ -392,20 +426,20 @@ function P:StartScan(auto)
             if waited >= REPLICATE_WAIT then
                 if n > 0 then return ProcessReplicate() end
                 self.replicateBroken = true
-                T:Print(Tr["el servidor no envió el escaneo completo; recorro la subasta por páginas."])
+                P:Log(Tr["El servidor no envió el escaneo completo; paso a recorrer la subasta por páginas."], "warn")
                 return self:StartBrowseScan()
             end
             C_Timer.After(1, poll)
         end
         C_Timer.After(1, poll)
     elseif C_AuctionHouse and C_AuctionHouse.SendBrowseQuery then
-        T:Print(auto and Tr["escaneo automático de la subasta (por páginas)..."] or Tr["escaneando la subasta por páginas..."])
+        if auto then P:Log(Tr["Escaneo automático."]) end
         self:StartBrowseScan()
     elseif QueryAuctionItems then
         local _, canAll = CanSendAuctionQuery()
         if not canAll then self.scanning = false; T:Print(Tr["todavía no puedes hacer un escaneo completo."]); return end
         self.mode = "classic"
-        T:Print(Tr["escaneando la subasta (modo clásico)..."])
+        P:Log(Tr["Escaneando la subasta (modo clásico)..."])
         QueryAuctionItems("", nil, nil, 0, false, nil, true)
         C_Timer.After(90, function()
             if myToken == token and self.mode == "classic" then Abort(Tr["el escaneo no recibió respuesta del servidor."]) end

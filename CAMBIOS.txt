@@ -3,6 +3,27 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.31
+--------------------------------------------------------------
+Novedades:
+  * Panel "Escaneo de la subasta" a la derecha de la casa de subastas:
+    - Barra de progreso y estado (en espera / escaneando).
+    - Último escaneo, cuándo se puede hacer el próximo y cuántos
+      precios hay guardados.
+    - Registro de lo que va haciendo: "Pidiendo la subasta completa
+      al servidor...", "Recibidas N subastas...", "Escaneo listo...".
+    - Se cierra con la X y vuelve al abrir otra vez la subasta.
+    - La barra que había debajo de los botones pasa a este panel, y
+      Venta rápida se abre justo debajo.
+    - Menos mensajes en el chat: los pasos del escaneo van al panel.
+Cambios:
+  * Tooltip:
+    - El precio de subasta es siempre el mínimo actual.
+    - Nueva línea "Máximo (última hora)": el precio más alto al que ha
+      estado el mínimo en la última hora.
+    - Debajo, cuándo se escaneó ese objeto.
+
+--------------------------------------------------------------
  v0.2.30
 --------------------------------------------------------------
 Cambios:
