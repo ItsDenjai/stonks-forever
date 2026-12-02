@@ -227,7 +227,6 @@ function UI:UpdateCharPicker()
     local c = f and T.db.chars[f]
     local label = f and ClassName(f, c and c.class) or Tr["Todos los personajes"]
     picker.btn:SetText(label)
-    if picker.header then picker.header.text:SetText(Tr["|cffaaaaaaViendo:|r "] .. label) end
 end
 
 function UI:BuildCharPicker(parent, anchor)
@@ -406,20 +405,10 @@ local function CreateMain()
 
     tabs = Sidebar(frame, function(key) UI:ShowPage(key) end)
     UI:BuildCharPicker(frame, close)
+    -- Arriba, centrado, en todas las secciones menos Cuenta (que es general)
+    picker.btn:ClearAllPoints()
+    picker.btn:SetPoint("TOP", frame, "TOP", 0, -10)
     picker.btn:SetWidth(200)
-    -- Arriba solo se indica qué personaje estás viendo; se cambia en Cuenta
-    local hdr = CreateFrame("Button", nil, frame)
-    hdr:SetSize(260, 20); hdr:SetPoint("TOP", frame, "TOP", 0, -12)
-    hdr.text = Text(hdr, FONT, "CENTER"); hdr.text:SetAllPoints()
-    hdr:SetScript("OnClick", function() UI:ShowPage("chars") end)
-    hdr:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(Tr["Personaje"])
-        GameTooltip:AddLine(Tr["Clic para cambiarlo en Cuenta."], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    hdr:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    picker.header = hdr
 
     statusText = Text(frame, FONT)
     statusText:SetPoint("BOTTOMLEFT", 14, 12)
@@ -1514,14 +1503,6 @@ local chars = {}
 function UI:BuildChars(p)
     local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 0, -4)
     t:SetText(Tr["Cuenta: todos tus personajes"])
-    -- El selector de personaje vive aquí
-    if picker and picker.btn then
-        picker.btn:SetParent(p)
-        picker.btn:ClearAllPoints()
-        picker.btn:SetPoint("LEFT", t, "RIGHT", 14, 0)
-        local pl = Text(p, "GameFontDisableSmall"); pl:SetPoint("LEFT", picker.btn, "RIGHT", 8, 0)
-        pl:SetText(Tr["← elige qué personaje ves en todo el addon"])
-    end
     local hint = Text(p, "GameFontDisableSmall", "RIGHT"); hint:SetPoint("TOPRIGHT", 0, -6)
     hint:SetText(Tr["Clic en un personaje para ver su balance."])
 
@@ -1929,6 +1910,11 @@ function UI:ShowPage(key)
     self.page = key
     tabs:Select(key)
     for k, p in pairs(pages) do p:SetShown(k == key) end
+    -- Cuenta muestra siempre todos los personajes: ahí no hay selector
+    if picker and picker.btn then
+        picker.btn:SetShown(key ~= "chars")
+        if key == "chars" and picker.menu then picker.menu:Hide() end
+    end
     self:Refresh()
 end
 

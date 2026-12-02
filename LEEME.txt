@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.29  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.30  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.29): si sale algún error de Lua,
+Es una versión de prueba (0.2.30): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -90,9 +90,9 @@ Si sale como "desactualizado":
        de farmeo, rachas de días en positivo...
      - Cuenta (abajo del todo del menú): todos tus personajes con su
        nivel, su oro y lo que han ganado hoy y en 7 días.
-   El personaje que ves (uno o todos juntos) se elige en Cuenta; arriba
-   del panel pone cuál estás viendo. Al entrar con otro personaje,
-   cambia solo a ese.
+   Con el selector de personaje de arriba ves uno o todos juntos (en
+   Cuenta no sale: ahí siempre ves toda la cuenta). Al entrar con otro
+   personaje, cambia solo a ese.
 
    También tienes un botón con una moneda junto al minimapa:
      clic izquierdo = abrir el panel
