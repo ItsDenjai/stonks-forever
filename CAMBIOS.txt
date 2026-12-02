@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.38
+--------------------------------------------------------------
+Arreglos:
+  * Cuenta: los personajes que no estaban conectados salían con 0 de
+    oro. Al cerrar sesión el juego dice que tienes 0 y el addon lo
+    guardaba. Ya no se guarda ahí, y el oro de los personajes
+    afectados se recupera solo de su último registro diario.
+
+--------------------------------------------------------------
  v0.2.37
 --------------------------------------------------------------
 Cambios:

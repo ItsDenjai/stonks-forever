@@ -70,7 +70,7 @@ local function Snapshot()
 
     T.charDB.realmKey = T.RealmKey()
     T.charDB.lastSave = time()
-    T.charDB.money = GetMoney()
+    -- (el oro no: al cerrar sesión GetMoney() devuelve 0)
     T.db.exportVersion = 1
     T.db.settingsCopy = { ahCut = T.settings.ahCut }
 end

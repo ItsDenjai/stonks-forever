@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.38
+--------------------------------------------------------------
+Fixes:
+  * Account: characters that weren't logged in showed 0 gold. On
+    logout the game reports 0 gold and the addon saved it. It no
+    longer does, and affected characters get their gold back from
+    their last daily record automatically.
+
+--------------------------------------------------------------
  v0.2.37
 --------------------------------------------------------------
 Changes:

@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.37"
+T.version = "0.2.38"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -117,7 +117,8 @@ local function InitDB()
 end
 
 T:On("PLAYER_LEVEL_UP", function(level) if T.charDB then T.charDB.level = level end end)
-T:On("PLAYER_LOGOUT", function() if T.charDB then T.charDB.lastSeen = time(); T.charDB.money = GetMoney() end end)
+-- El oro NO se guarda aquí: al cerrar sesión GetMoney() devuelve 0. Ya se guarda en cada cambio (Ledger).
+T:On("PLAYER_LOGOUT", function() if T.charDB then T.charDB.lastSeen = time() end end)
 
 T:On("PLAYER_LOGIN", function()
     InitDB()

@@ -951,6 +951,16 @@ T:OnInit(function()
     end
     BuildLootPatterns()
 
+    -- Personajes guardados con 0 de oro por el fallo del cierre de sesión:
+    -- su última foto diaria del oro es el dato bueno
+    for _, c in pairs(T.db.chars) do
+        local lastDay, val
+        for day, v in pairs(c.gold or {}) do
+            if not lastDay or day > lastDay then lastDay, val = day, v end
+        end
+        if val and val > 0 and (c.money or 0) == 0 then c.money = val end
+    end
+
     T:On("PLAYER_ENTERING_WORLD", function()
         lastMoney = GetMoney()
         T.charDB.money = lastMoney
