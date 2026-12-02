@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.33  -  Auction & gold for WoW Forever
+  Stonks Forever v0.2.34  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.2.33): if you get a Lua error, send a
+This is a test version (0.2.34): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 

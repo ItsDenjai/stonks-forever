@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.34
+--------------------------------------------------------------
+Changes:
+  * Tooltip: "If you refine it" only shows recipes the character
+    you're playing knows.
+  * The craft or refine recommendation (tooltip, bag colors and
+    Quick sell) only counts those recipes. Recipes are learned when
+    you open each profession window.
+
+--------------------------------------------------------------
  v0.2.33
 --------------------------------------------------------------
 New:

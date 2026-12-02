@@ -12,7 +12,11 @@ local function AddLines(tt, itemID)
     local A = T.Analysis
     local e = A:Evaluate(itemID)
     if not e then return end
-    local convs = A:Conversions(itemID)
+    -- Solo las recetas que conoce este personaje
+    local convs = {}
+    for _, c in ipairs(A:Conversions(itemID)) do
+        if c.known then convs[#convs + 1] = c end
+    end
     local craftCost, craftRecipe = A:CraftCost(itemID)
     if not e.market and not e.vendor and #convs == 0 and not craftCost then return end
 
@@ -50,7 +54,6 @@ local function AddLines(tt, itemID)
             local c = convs[i]
             local name = c.recipe.name and Tr[c.recipe.name] or T.ItemName(c.output)
             if c.recipe.yield ~= 1 then name = name .. (" x%g"):format(c.recipe.yield) end
-            if not c.known then name = name .. Gray(Tr[" (no la sabes)"]) end
             local right
             if c.perUnit then
                 right = T.Money(c.perUnit) .. Tr["/u"]

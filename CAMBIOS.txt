@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.34
+--------------------------------------------------------------
+Cambios:
+  * Tooltip: "Si lo refinas" solo muestra las recetas que conoce el
+    personaje con el que juegas.
+  * La recomendación de craftear o refinar (tooltip, colores de las
+    bolsas y Venta rápida) solo cuenta esas recetas. Las recetas se
+    aprenden al abrir la ventana de cada profesión.
+
+--------------------------------------------------------------
  v0.2.33
 --------------------------------------------------------------
 Novedades:

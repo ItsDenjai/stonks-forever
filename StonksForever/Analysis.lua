@@ -61,7 +61,8 @@ local function Best(itemID, depth, visited)
 
     visited[itemID] = true
     for _, r in ipairs(T.Recipes.byReagent[itemID] or {}) do
-        if not visited[r.output] then
+        -- Solo recomendamos refinar con recetas que conoce este personaje
+        if not visited[r.output] and T.Recipes:IsKnown(r) then
             local outV, outPath = Best(r.output, depth - 1, visited)
             if outV and outV > 0 then
                 local other, ok = 0, true
