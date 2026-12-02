@@ -574,6 +574,14 @@ local EN = {
     ["la basura"] = "junk",
     ["la reparación"] = "repairs",
     ["|cff0cd29fEllesmereUI|r ya se encarga de %s: no lo hacemos dos veces."] = "|cff0cd29fEllesmereUI|r already handles %s, so we don't do it twice.",
+    ["en la sesión"] = "this session",
+    ["en los últimos 7 días"] = "in the last 7 days",
+    ["en los últimos 30 días"] = "in the last 30 days",
+    ["en todo el historial"] = "in all your history",
+    ["Sin movimientos %s."] = "No activity %s.",
+    ["Has ganado %s %s."] = "You earned %s %s.",
+    ["Has perdido %s %s."] = "You lost %s %s.",
+    ["Con el botín que llevas (%s), %s habrías hecho %s."] = "With the loot you carry (%s), %s you'd have made %s.",
 }
 
 local LANGS = { es = true, en = true }

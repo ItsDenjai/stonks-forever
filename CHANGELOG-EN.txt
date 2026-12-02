@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.37
+--------------------------------------------------------------
+Changes:
+  * Balance analysis, clearer wording:
+    - "With the loot you carry (X), today you'd have made Y" (or
+      "this session", "in the last 7 days"... depending on the period).
+    - "You earned X today" instead of "You earned X in today".
+
+--------------------------------------------------------------
  v0.2.36
 --------------------------------------------------------------
 Changes (EllesmereUI compatibility):

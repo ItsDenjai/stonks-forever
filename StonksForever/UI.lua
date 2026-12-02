@@ -823,6 +823,8 @@ end
 ----------------------------------------------------------------------
 local GOOD, BAD, NOTE, MUTED = "|cff4ce666", "|cfff25959", "|cffffd100", "|cff999999"
 local PERIOD_NAMES = { session = "la sesión", today = "hoy", ["7"] = "los últimos 7 días", ["30"] = "los últimos 30 días", all = "todo el historial" }
+-- Para frases: "Has ganado X hoy", "... en la sesión"
+local PERIOD_WHEN = { session = "en la sesión", today = "hoy", ["7"] = "en los últimos 7 días", ["30"] = "en los últimos 30 días", all = "en todo el historial" }
 
 local function AnalysisLines(period, t, lootValue)
     local L, lines = T.Ledger, {}
@@ -831,16 +833,17 @@ local function AnalysisLines(period, t, lootValue)
     local inc, exp = t.incTotal, t.expTotal
 
     if inc == 0 and exp == 0 and lootValue == 0 then
-        add(MUTED, (Tr["Sin movimientos en %s."]):format(Tr[PERIOD_NAMES[period]]))
+        add(MUTED, (Tr["Sin movimientos %s."]):format(Tr[PERIOD_WHEN[period]]))
         return lines
     end
 
     -- Resultado neto, con y sin el botín por vender
-    if t.net >= 0 then add(GOOD, (Tr["Has ganado %s en %s."]):format(T.Money(t.net), Tr[PERIOD_NAMES[period]]))
-    else add(BAD, (Tr["Has perdido %s en %s."]):format(T.Money(-t.net), Tr[PERIOD_NAMES[period]])) end
+    if t.net >= 0 then add(GOOD, (Tr["Has ganado %s %s."]):format(T.Money(t.net), Tr[PERIOD_WHEN[period]]))
+    else add(BAD, (Tr["Has perdido %s %s."]):format(T.Money(-t.net), Tr[PERIOD_WHEN[period]])) end
     if lootValue > 0 then
         local total = t.net + lootValue
-        add(total >= 0 and GOOD or BAD, (Tr["Con el botín que llevas (%s) quedarías en %s."]):format(T.Money(lootValue), (total < 0 and "-" or "+") .. T.Money(math.abs(total))))
+        add(total >= 0 and GOOD or BAD, (Tr["Con el botín que llevas (%s), %s habrías hecho %s."]):format(
+            T.Money(lootValue), Tr[PERIOD_WHEN[period]], (total < 0 and "-" or "+") .. T.Money(math.abs(total))))
     end
 
     -- Ritmo por hora en la sesión

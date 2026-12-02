@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.37
+--------------------------------------------------------------
+Cambios:
+  * Análisis del Balance, frases más claras:
+    - "Con el botín que llevas (X), hoy habrías hecho Y" (o "en la
+      sesión", "en los últimos 7 días"... según el periodo).
+    - "Has ganado X hoy" en vez de "Has ganado X en hoy".
+
+--------------------------------------------------------------
  v0.2.36
 --------------------------------------------------------------
 Cambios (compatibilidad con EllesmereUI):
