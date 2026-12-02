@@ -526,6 +526,8 @@ local EN = {
     ["Subasta (mínimo)"] = "Auction house (minimum)",
     ["  Máximo (última hora)"] = "  Highest (last hour)",
     ["  Escaneo: "] = "  Scanned: ",
+    ["resaltar objetos en las bolsas: "] = "highlight items in bags: ",
+    ["  /sf resaltar  - colorear los objetos de las bolsas según la recomendación"] = "  /sf highlight  - color bag items by their recommendation",
 }
 
 local LANGS = { es = true, en = true }

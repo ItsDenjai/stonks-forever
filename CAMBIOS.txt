@@ -3,6 +3,21 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.32
+--------------------------------------------------------------
+Novedades:
+  * Los objetos de las bolsas se marcan con el color de la
+    recomendación del tooltip:
+    - Verde: craftear o refinar.
+    - Azul: vender en subasta tal cual.
+    - Amarillo: vender al vendedor (también lo ligado que tiene precio
+      de venta).
+    - Sin marco: no hay datos o no vale nada.
+    - Se actualiza al cambiar las bolsas y con cada escaneo.
+    - /sf resaltar lo enciende o lo apaga. Funciona con las bolsas del
+      juego, no con addons de bolsas.
+
+--------------------------------------------------------------
  v0.2.31
 --------------------------------------------------------------
 Novedades:

@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.32
+--------------------------------------------------------------
+New:
+  * Bag items get the color of the tooltip's recommendation:
+    - Green: craft or refine.
+    - Blue: sell on the auction house as is.
+    - Yellow: sell to a vendor (also bound items with a sell price).
+    - No frame: no data or worthless.
+    - It updates when your bags change and with every scan.
+    - /sf highlight turns it on or off. It works with the game's
+      bags, not with bag addons.
+
+--------------------------------------------------------------
  v0.2.31
 --------------------------------------------------------------
 New:
