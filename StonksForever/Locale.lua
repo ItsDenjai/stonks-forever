@@ -558,6 +558,18 @@ local EN = {
     ["reparado todo por %s."] = "repaired everything for %s.",
     ["no tienes oro para reparar (%s)."] = "not enough gold to repair (%s).",
     ["  /sf qol  - calidad de vida: vender basura y verdes, reparar"] = "  /sf qol  - quality of life: sell junk and greens, repair",
+    ["|cffa335eeDesencantar|r → %s: ~%s"] = "|cffa335eeDisenchant|r → %s: ~%s",
+    ["|cffa335eeDesencantar|r"] = "|cffa335eeDisenchant|r",
+    ["Desencantar"] = "Disenchant",
+    [" (requiere %d)"] = " (requires %d)",
+    ["faltan precios"] = "missing prices",
+    ["sin precio"] = "no price",
+    ["  Frente a venderlo"] = "  Compared to selling it",
+    ["  Te falta habilidad: tienes %d."] = "  Not enough skill: you have %d.",
+    ["Desencantado rentaría"] = "Disenchanting would give",
+    ["  ·  pídeselo a un encantador"] = "  ·  ask an enchanter",
+    ["Tienes %d objetos que rinden más desencantados (+%s en total). Van marcados en morado en las bolsas."] = "You have %d items worth more disenchanted (+%s in total). They're marked in purple in your bags.",
+    ["%d objetos de tus bolsas valen más desencantados (+%s). Un encantador te los puede desencantar."] = "%d items in your bags are worth more disenchanted (+%s). An enchanter can disenchant them for you.",
 }
 
 local LANGS = { es = true, en = true }

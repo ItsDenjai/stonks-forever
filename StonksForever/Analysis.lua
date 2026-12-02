@@ -11,6 +11,7 @@ local function CheckCache()
     if v ~= cacheVersion then wipe(cache); cacheVersion = v end
 end
 T:Listen("RECIPES_UPDATED", function() cacheVersion = -1 end)
+function A:Invalidate() cacheVersion = -1 end
 -- Cuando el cliente carga datos de un objeto (precio de vendedor) solo invalidamos ese objeto.
 -- (En la subasta llegan cientos de estos eventos; tirar toda la caché hacía lentos los tooltips.)
 T:On("GET_ITEM_INFO_RECEIVED", function(itemID)
@@ -115,6 +116,22 @@ function A:Evaluate(itemID)
     else
         e.best = raw
     end
+    -- Desencantar: ¿dan más los materiales que el objeto tal cual?
+    local D = T.Disenchant
+    if D and not e.path then
+        local dv, detail, skill, incomplete = D:Value(itemID)
+        if dv then
+            e.de = { value = dv, detail = detail, skill = skill, incomplete = incomplete }
+            local base = raw or 0
+            e.deWorth = not incomplete and dv > 0 and dv > base * (1 + T.settings.minGain)
+            -- Solo se recomienda si este personaje puede desencantarlo
+            local my = D:Skill()
+            if e.deWorth and my and my >= (skill or 0) then
+                e.deRec = true
+                e.best = dv
+            end
+        end
+    end
     cache[itemID] = e
     return e
 end
@@ -146,6 +163,9 @@ function A:Recommendation(itemID)
     if e.path then
         local pct = e.raw and e.raw > 0 and (" (+%d%%)"):format(math.floor(e.gain / e.raw * 100 + 0.5)) or ""
         return (Tr["|cff40ff40Craftear|r → %s: +%s/u%s"]):format(T.ItemName(self:PathFinal(e.path)), T.Money(e.gain), pct)
+    end
+    if e.deRec then
+        return (Tr["|cffa335eeDesencantar|r → %s: ~%s"]):format(T.ItemName(T.Disenchant:MainMat(e.de.detail)), T.Money(e.de.value))
     end
     if not e.raw then return Tr["|cff888888Sin datos: escanea la subasta|r"] end
     if e.rawSrc == "vendedor" then

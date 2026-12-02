@@ -3,6 +3,30 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.35
+--------------------------------------------------------------
+New:
+  * Disenchanting. The addon knows WoW Forever's enchanting materials
+    and what disenchanting each green, blue or purple weapon or armor
+    piece gives by item level (table calibrated with Wowhead data).
+    It works out the expected value of the materials at auction
+    prices and compares it with selling the item.
+  * If your character is an enchanter:
+    - Tooltip: which materials it gives, with chance, amount and
+      price; the expected value; how much you gain over selling it;
+      and the skill it needs (in red if you're short).
+    - If disenchanting pays more, the recommendation becomes
+      "Disenchant" and the item shows in purple in your bags.
+    - Loot and bags shows "Disenchant" under What to do.
+    - Quick sell doesn't post it, and Quality of life doesn't sell it
+      to the vendor.
+  * If you're not an enchanter, the tooltip only tells you when
+    disenchanting pays more, and with which materials, in case you
+    ask someone.
+  * Tips: how many items in your bags are worth more disenchanted and
+    how much you'd gain.
+
+--------------------------------------------------------------
  v0.2.34
 --------------------------------------------------------------
 Changes:

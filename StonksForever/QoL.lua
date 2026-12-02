@@ -42,6 +42,9 @@ local function Reason(info, keep)
     local q = info.quality
     if q == 0 and S().sellJunk then return "junk" end
     if q == 2 and S().sellGreens and IsGear(info.itemID) then
+        -- Si eres encantador y renta más desencantarlo, no se vende
+        local ev = T.Analysis:Evaluate(info.itemID)
+        if ev and ev.deRec then return nil end
         -- Lo que no está ligado puede valer más en la subasta: lo respetamos
         if S().greensOnlyVendor and not info.isBound then
             local kind = T.Analysis.RecKind and T.Analysis:RecKind(info.itemID)

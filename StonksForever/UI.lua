@@ -977,6 +977,7 @@ local function ShortAction(itemID)
         return Tr["|cff666666Sin datos|r"]
     end
     if e.path then return Tr["|cff40ff40Craftear|r"] end
+    if e.deRec then return Tr["|cffa335eeDesencantar|r"] end
     if e.rawSrc == "vendedor" then return Tr["|cffffd100Vendedor|r"] end
     return Tr["|cff40c0ffSubasta|r"]
 end
@@ -2225,7 +2226,7 @@ function UI:BuildQuickSell()
                 local vendor = A:Vendor(id) or 0
                 -- Criterios: el addon recomienda subastarlo tal cual (no craftear ni vendedor)
                 -- y al precio mínimo sigue compensando frente al vendedor
-                if e and e.rawSrc == "subasta" and not e.path and unit and unit > 0
+                if e and e.rawSrc == "subasta" and not e.path and not e.deRec and unit and unit > 0
                     and unit * (1 - cut) >= vendor * (1 + margin) then
                     local loc = ItemLocation and ItemLocation:CreateFromBagAndSlot(bag, slot)
                     local commodity = loc and IsCommodity(loc)

@@ -3,6 +3,29 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.35
+--------------------------------------------------------------
+Novedades:
+  * Desencantar. El addon conoce los materiales de encantamiento de
+    WoW Forever y qué da desencantar cada arma o armadura verde, azul
+    o morada según su nivel (tabla calibrada con los datos de
+    Wowhead). Calcula el valor esperado de los materiales a precio de
+    subasta y lo compara con vender el objeto.
+  * Si tu personaje es encantador:
+    - Tooltip: qué materiales da, con su probabilidad, cantidad y
+      precio; el valor esperado; cuánto ganas frente a venderlo; y la
+      habilidad que pide (en rojo si te falta).
+    - Si renta más desencantarlo, la recomendación pasa a
+      "Desencantar" y el objeto sale en morado en las bolsas.
+    - Botín y bolsas muestra "Desencantar" en Qué hacer.
+    - Venta rápida no lo pone en la subasta, y Calidad de vida no lo
+      vende al vendedor.
+  * Si no eres encantador, el tooltip solo avisa cuando desencantarlo
+    renta más, y con qué materiales, por si se lo pides a alguien.
+  * Consejos: cuántos objetos de tus bolsas valen más desencantados y
+    cuánto ganarías.
+
+--------------------------------------------------------------
  v0.2.34
 --------------------------------------------------------------
 Cambios:

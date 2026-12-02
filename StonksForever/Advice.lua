@@ -653,7 +653,28 @@ function Adv:Tips()
         add("muted", Tr["Abre la ventana de los vendedores que visites: el addon apunta lo que venden y te avisa si se puede revender en la subasta."])
     end
 
-    -- 6) Para soñar: lo más caro de la subasta
+    -- 6) Objetos de las bolsas que valen más desencantados
+    local deN, deGain = 0, 0
+    local numBags = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+    for bag = 0, numBags do
+        for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+            local id = C_Container.GetContainerItemID(bag, slot)
+            local e = id and T.Analysis:Evaluate(id)
+            if e and e.deWorth then
+                deN = deN + 1
+                deGain = deGain + e.de.value - (e.raw or 0)
+            end
+        end
+    end
+    if deN > 0 then
+        if T.Disenchant:IsEnchanter() then
+            add("good", (Tr["Tienes %d objetos que rinden más desencantados (+%s en total). Van marcados en morado en las bolsas."]):format(deN, T.Money(deGain)))
+        else
+            add("info", (Tr["%d objetos de tus bolsas valen más desencantados (+%s). Un encantador te los puede desencantar."]):format(deN, T.Money(deGain)))
+        end
+    end
+
+    -- 7) Para soñar: lo más caro de la subasta
     local top = self:TopItems(1)[1]
     if top then
         add("muted", (Tr["Lo más caro de la subasta ahora: %s, a %s. ¡Ojalá te caiga!"]):format(Fmt(top.itemID), T.Money(top.price)))

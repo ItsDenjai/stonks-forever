@@ -47,6 +47,33 @@ local function AddLines(tt, itemID)
         end
     end
 
+    -- Desencantar: encantadores ven todo; el resto, solo si renta
+    local D = T.Disenchant
+    if e.de and D then
+        local de = e.de
+        if D:IsEnchanter() then
+            local my, req = D:Skill() or 0, de.skill or 1
+            local can = my >= req
+            local head = Tr["Desencantar"] .. Gray((Tr[" (requiere %d)"]):format(req))
+            local right = de.incomplete and Gray(Tr["faltan precios"]) or ("~" .. T.Money(de.value))
+            if can then tt:AddDoubleLine(head, right, 0.64, 0.21, 0.93, 1, 1, 1)
+            else tt:AddDoubleLine(head, right, 1, 0.35, 0.35, 1, 1, 1) end
+            for _, d in ipairs(de.detail) do
+                local qty = d.min == d.max and ("x%d"):format(d.min) or ("x%d-%d"):format(d.min, d.max)
+                local pct = d.prob >= 0.995 and "" or Gray((" %g%%"):format(d.prob * 100))
+                tt:AddDoubleLine("  " .. T.ItemName(d.itemID) .. " " .. qty .. pct,
+                    d.price and (T.Money(d.price) .. Tr["/u"]) or Gray(Tr["sin precio"]), 0.8, 0.8, 0.8, 1, 1, 1)
+            end
+            if not de.incomplete and e.raw then
+                tt:AddDoubleLine(Tr["  Frente a venderlo"], T.Money(de.value - e.raw, true), 0.7, 0.7, 0.7, 1, 1, 1)
+            end
+            if not can then tt:AddLine((Tr["  Te falta habilidad: tienes %d."]):format(my), 1, 0.35, 0.35) end
+        elseif e.deWorth then
+            tt:AddDoubleLine(Tr["Desencantado rentaría"], "~" .. T.Money(de.value), 0.64, 0.21, 0.93, 1, 1, 1)
+            tt:AddLine("  " .. D:MatNames(de.detail) .. Gray(Tr["  ·  pídeselo a un encantador"]), 0.8, 0.8, 0.8)
+        end
+    end
+
     -- Refinar / convertir este material: valor por unidad comparado con venderlo tal cual
     if #convs > 0 then
         tt:AddLine(Tr["Si lo refinas (valor por unidad):"], 1, 0.82, 0)

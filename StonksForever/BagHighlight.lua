@@ -2,6 +2,7 @@
 --   verde    = craftear / refinar
 --   azul     = vender en subasta tal cual
 --   amarillo = vender al vendedor
+--   morado   = desencantar (solo si eres encantador)
 -- Funciona con las bolsas del juego (no con addons de bolsas como Bagnon).
 local _, T = ...
 local Tr = T.Tr
@@ -13,6 +14,7 @@ local COLORS = {
     craft  = { 0.25, 1, 0.25 },
     ah     = { 0.25, 0.75, 1 },
     vendor = { 1, 0.82, 0 },
+    de     = { 0.64, 0.21, 0.93 },
 }
 
 -- Tipo de recomendación de un objeto: "craft", "ah", "vendor" o nil
@@ -20,6 +22,7 @@ function T.Analysis:RecKind(itemID)
     local e = self:Evaluate(itemID)
     if not e then return nil end
     if e.path then return "craft" end
+    if e.deRec then return "de" end
     if not e.raw or e.raw <= 0 then return nil end
     if e.rawSrc == "vendedor" then return "vendor" end
     return "ah"
@@ -46,8 +49,11 @@ local function Paint(btn, bag, slot)
             local info = C_Container.GetContainerItemInfo(bag, slot)
             -- Las cosas ligadas solo se pueden vender al vendedor: eso es lo que se marca
             if info and info.isBound then
+                -- Ligado: o se desencanta o se vende al vendedor
+                local e = T.Analysis:Evaluate(id)
                 local v = T.Analysis:Vendor(id)
-                kind = v and v > 0 and "vendor" or nil
+                if e and e.deRec then kind = "de"
+                else kind = v and v > 0 and "vendor" or nil end
             else
                 kind = T.Analysis:RecKind(id)
             end
