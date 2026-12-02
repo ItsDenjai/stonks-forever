@@ -1,5 +1,5 @@
 import os, re, sys
-root = r"C:\Users\rauld\Addon Subasta Wow forever"
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ver = sys.argv[1]
 SEP = "-" * 62
 
