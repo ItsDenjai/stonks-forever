@@ -3,7 +3,7 @@
 --   azul     = vender en subasta tal cual
 --   amarillo = vender al vendedor
 --   morado   = desencantar (solo si eres encantador)
--- Funciona con las bolsas del juego (no con addons de bolsas como Bagnon).
+-- Funciona con las bolsas del juego y con las de EllesmereUI (no con Bagnon y similares).
 local _, T = ...
 local Tr = T.Tr
 
@@ -98,8 +98,39 @@ local function Frames()
     return list
 end
 
+-- Bolsas de EllesmereUI: sus botones son ItemButton con la ranura en GetID()
+-- y la bolsa en el GetID() del marco padre, como los del juego
+local function IsItemButton(f)
+    return (f.IsObjectType and f:IsObjectType("ItemButton")) or f.SetItemButtonTexture ~= nil
+end
+
+local function WalkItemButtons(root, depth)
+    if depth > 3 then return end
+    for _, child in ipairs({ root:GetChildren() }) do
+        if child:IsShown() then
+            if IsItemButton(child) then
+                local p = child:GetParent()
+                local bag, slot = p and p:GetID(), child:GetID()
+                if bag and slot and slot > 0 then Paint(child, bag, slot) end
+            else
+                WalkItemButtons(child, depth + 1)
+            end
+        end
+    end
+end
+
+local function EUIFrames()
+    local list = {}
+    if _G.EUI_Bags then list[#list + 1] = _G.EUI_Bags end
+    if _G.EUI_BagsReagent then list[#list + 1] = _G.EUI_BagsReagent end
+    return list
+end
+
 function BH:Refresh()
     for _, f in ipairs(Frames()) do PaintFrame(f) end
+    for _, f in ipairs(EUIFrames()) do
+        if f:IsShown() then WalkItemButtons(f, 0) end
+    end
 end
 
 local queued = false
@@ -122,6 +153,11 @@ T:OnInit(function()
         if f.UpdateItems then hooksecurefunc(f, "UpdateItems", Queue) end
     end
     if ContainerFrame_Update then hooksecurefunc("ContainerFrame_Update", Queue) end
+    -- EllesmereUI Bags: repintar cada vez que redibuja sus bolsas
+    for _, f in ipairs(EUIFrames()) do
+        f:HookScript("OnShow", Queue)
+        if type(f.RefreshInventory) == "function" then hooksecurefunc(f, "RefreshInventory", Queue) end
+    end
     T:On("BAG_UPDATE_DELAYED", Queue)
     T:On("GET_ITEM_INFO_RECEIVED", Queue)
     T:Listen("PRICES_UPDATED", Queue)

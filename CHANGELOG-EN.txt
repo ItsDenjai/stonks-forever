@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.36
+--------------------------------------------------------------
+Changes (EllesmereUI compatibility):
+  * Recommendation colors now also show in EllesmereUI's bags.
+  * If EllesmereUI's QoL module already sells junk or repairs (it does
+    by default), Stonks doesn't do it again. Quality of life says so.
+    Selling greens is still done by Stonks.
+  * If EllesmereUI gathers the minimap button into its button drawer,
+    Stonks no longer pulls it back out when moving it.
+
+--------------------------------------------------------------
  v0.2.35
 --------------------------------------------------------------
 New:

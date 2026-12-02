@@ -570,6 +570,10 @@ local EN = {
     ["  ·  pídeselo a un encantador"] = "  ·  ask an enchanter",
     ["Tienes %d objetos que rinden más desencantados (+%s en total). Van marcados en morado en las bolsas."] = "You have %d items worth more disenchanted (+%s in total). They're marked in purple in your bags.",
     ["%d objetos de tus bolsas valen más desencantados (+%s). Un encantador te los puede desencantar."] = "%d items in your bags are worth more disenchanted (+%s). An enchanter can disenchant them for you.",
+    ["la basura y la reparación"] = "junk and repairs",
+    ["la basura"] = "junk",
+    ["la reparación"] = "repairs",
+    ["|cff0cd29fEllesmereUI|r ya se encarga de %s: no lo hacemos dos veces."] = "|cff0cd29fEllesmereUI|r already handles %s, so we don't do it twice.",
 }
 
 local LANGS = { es = true, en = true }

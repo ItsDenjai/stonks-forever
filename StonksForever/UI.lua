@@ -1952,12 +1952,14 @@ function UI:BuildQoL(p)
     qol.guild = OptCheck(p, 28, -126, "repairGuild", Tr["Usar el banco de la hermandad si se puede"],
         Tr["Si tu hermandad te deja reparar con su oro y le llega, lo usa. Si no, pagas tú."])
 
-    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -162)
+    qol.euiNote = Text(p, "GameFontDisableSmall"); qol.euiNote:SetPoint("TOPLEFT", 8, -150); qol.euiNote:SetWidth(290)
+
+    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -166)
     t2:SetText(Tr["Bolsas y tooltips"])
-    OptCheck(p, 4, -182, "bagHighlight", Tr["Resaltar los objetos de las bolsas"],
+    OptCheck(p, 4, -186, "bagHighlight", Tr["Resaltar los objetos de las bolsas"],
         Tr["Marco de color en cada objeto según la recomendación: verde craftear, azul subasta, amarillo vendedor."],
         function() if T.BagHighlight then T.BagHighlight:Refresh() end end)
-    OptCheck(p, 4, -208, "tooltip", Tr["Información de Stonks en los tooltips"],
+    OptCheck(p, 4, -212, "tooltip", Tr["Información de Stonks en los tooltips"],
         Tr["Precio de subasta, vendedor, crafteos y recomendación al pasar el ratón por un objeto."])
 
     -- Vista previa: lo que se vendería ahora
@@ -1984,6 +1986,14 @@ function UI:RefreshQoL()
     qol.onlyVendor.label:SetTextColor(s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5)
     qol.guild:SetEnabled(s.autoRepair and true or false)
     qol.guild.label:SetTextColor(s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5)
+
+    local euiJ, euiR = T.QoL:EUIHandlesJunk(), T.QoL:EUIHandlesRepair()
+    if euiJ or euiR then
+        local what = euiJ and euiR and Tr["la basura y la reparación"] or euiJ and Tr["la basura"] or Tr["la reparación"]
+        qol.euiNote:SetText((Tr["|cff0cd29fEllesmereUI|r ya se encarga de %s: no lo hacemos dos veces."]):format(what))
+    else
+        qol.euiNote:SetText("")
+    end
 
     local list = T.QoL:Candidates()
     local total = 0
@@ -2402,6 +2412,8 @@ local mini
 
 function UI:UpdateMinimap()
     if not mini then return end
+    -- EllesmereUI y otros recogen los botones en un cajón propio: ahí manda él
+    if mini:GetParent() ~= Minimap then return end
     local angle = math.rad(T.settings.minimap.angle or 215)
     local r = (Minimap:GetWidth() / 2) + 6
     mini:ClearAllPoints()
@@ -2435,6 +2447,7 @@ T:OnInit(function()
     mini:RegisterForDrag("LeftButton")
     mini:SetScript("OnClick", function(self, btn) GameTooltip:Hide(); UI:OnLauncherClick(btn, self) end)
     mini:SetScript("OnDragStart", function(self)
+        if self:GetParent() ~= Minimap then return end
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
             local cx, cy = GetCursorPosition()

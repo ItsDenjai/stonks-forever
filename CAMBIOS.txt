@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.36
+--------------------------------------------------------------
+Cambios (compatibilidad con EllesmereUI):
+  * Los colores de las recomendaciones también salen en las bolsas de
+    EllesmereUI.
+  * Si el módulo QoL de EllesmereUI ya vende la basura o repara (lo
+    hace por defecto), Stonks no lo repite. Calidad de vida lo avisa.
+    Vender los verdes sigue siendo cosa de Stonks.
+  * Si EllesmereUI recoge el botón del minimapa en su cajón de
+    botones, Stonks ya no lo saca de ahí al moverlo.
+
+--------------------------------------------------------------
  v0.2.35
 --------------------------------------------------------------
 Novedades:

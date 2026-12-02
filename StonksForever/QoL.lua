@@ -14,6 +14,19 @@ Q.atMerchant = false
 
 local function S() return T.settings end
 
+-- EllesmereUI (módulo QoL) trae su propia venta de basura y reparación, encendidas
+-- por defecto. Si están activas, las dejamos a él para no hacerlo dos veces.
+local function AddonLoaded(name)
+    if C_AddOns and C_AddOns.IsAddOnLoaded then return C_AddOns.IsAddOnLoaded(name) end
+    return IsAddOnLoaded and IsAddOnLoaded(name)
+end
+function Q:EUIHandlesJunk()
+    return AddonLoaded("EllesmereUIQoL") and type(EllesmereUIDB) == "table" and EllesmereUIDB.autoSellJunk ~= false
+end
+function Q:EUIHandlesRepair()
+    return AddonLoaded("EllesmereUIQoL") and type(EllesmereUIDB) == "table" and EllesmereUIDB.autoRepair ~= false
+end
+
 -- Objetos de los conjuntos de equipo: nunca se venden
 local function EquipSetItems()
     local set = {}
@@ -40,7 +53,7 @@ local function Reason(info, keep)
     if not sellPrice or sellPrice <= 0 then return nil end
     if keep[info.itemID] then return nil end
     local q = info.quality
-    if q == 0 and S().sellJunk then return "junk" end
+    if q == 0 and S().sellJunk and not Q:EUIHandlesJunk() then return "junk" end
     if q == 2 and S().sellGreens and IsGear(info.itemID) then
         -- Si eres encantador y renta más desencantarlo, no se vende
         local ev = T.Analysis:Evaluate(info.itemID)
@@ -115,7 +128,7 @@ function Q:SellNow(silent)
 end
 
 function Q:Repair()
-    if not S().autoRepair or not self.atMerchant then return end
+    if not S().autoRepair or not self.atMerchant or self:EUIHandlesRepair() then return end
     if not (CanMerchantRepair and CanMerchantRepair()) then return end
     local cost, can = GetRepairAllCost()
     if not cost or cost <= 0 or can == false then return end
