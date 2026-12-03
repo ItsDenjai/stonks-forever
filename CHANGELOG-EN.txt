@@ -3,6 +3,24 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.40
+--------------------------------------------------------------
+New:
+  * Neutral auction house and the other faction's:
+    - The goblin auction house (Booty Bay, Gadgetzan, Everlook) has
+      its own prices, separate from your faction's. It's recognized
+      automatically when you open it.
+    - While it's open, everything uses its prices and its cut (15%):
+      tooltips, recommendations, Quick sell and bag colors. When you
+      close it, it goes back to your faction's.
+    - Scanning it doesn't use up your faction's 15-minute wait, nor
+      the other way round.
+    - Alliance characters have their own prices.
+    - The tooltip also shows the minimum at the other auction houses
+      (Alliance, Horde, Neutral) and when it was seen, to compare.
+    - The scan panel says which auction house you're at.
+
+--------------------------------------------------------------
  v0.2.39
 --------------------------------------------------------------
 Changes:

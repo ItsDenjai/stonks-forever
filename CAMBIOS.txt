@@ -3,6 +3,24 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.40
+--------------------------------------------------------------
+Novedades:
+  * Subasta neutral y la de la otra facción:
+    - La subasta de los goblins (Bahía del Botín, Gadgetzan, Vista
+      Eterna) tiene sus propios precios, separados de los de tu
+      facción. Se reconoce sola al abrirla.
+    - Mientras la tienes abierta, todo usa sus precios y su comisión
+      (15 %): tooltips, recomendaciones, Venta rápida y los colores
+      de las bolsas. Al cerrarla vuelve a la de tu facción.
+    - Escanearla no gasta la espera de 15 min de la de tu facción, ni
+      al revés.
+    - Los personajes de la Alianza tienen sus propios precios.
+    - El tooltip enseña también el mínimo de las otras subastas
+      (Alianza, Horda, Neutral) y cuándo se vio, para comparar.
+    - El panel de escaneo dice en qué subasta estás.
+
+--------------------------------------------------------------
  v0.2.39
 --------------------------------------------------------------
 Cambios:

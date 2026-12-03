@@ -535,7 +535,7 @@ end
 -- Objetos que da beneficio comprar al NPC y poner en la subasta
 function Adv:Flips()
     local list = {}
-    local cut = T.settings.ahCut or 0.05
+    local cut = T.Prices:Cut()
     for id, v in pairs(T.realmDB and T.realmDB.vendor or {}) do
         local market, _, _, qty = T.Prices:Get(id)
         if market and not IsGear(id) then
@@ -565,7 +565,7 @@ function Adv:TopItems(n)
     n = n or 50
     local list = {}
     local now = time()
-    for id, p in pairs(T.realmDB and T.realmDB.prices or {}) do
+    for id, p in pairs(T.Prices:Book().prices) do
         if p.market and p.market > 0 and p.last and now - p.last <= TOP_MAX_AGE and not self:VendorSource(id) then
             list[#list + 1] = { itemID = id, price = p.market, qty = p.qty or 0, last = p.last }
         end
@@ -680,7 +680,7 @@ function Adv:Tips()
         add("muted", (Tr["Lo más caro de la subasta ahora: %s, a %s. ¡Ojalá te caiga!"]):format(Fmt(top.itemID), T.Money(top.price)))
     end
 
-    if not T.realmDB.lastFullScan then
+    if (T.Prices:Book().lastFullScan or 0) == 0 then
         add("bad", Tr["Aún no hay precios: escanea la subasta para que los consejos tengan sentido."])
     end
     return tips

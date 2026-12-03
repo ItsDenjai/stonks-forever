@@ -594,6 +594,10 @@ local EN = {
     ["Comprando barato, vendiendo caro..."] = "Buy low, sell high...",
     ["Preguntando precios a los goblins..."] = "Asking the goblins for prices...",
     ["Invirtiendo en cobre..."] = "Investing in copper...",
+    ["Neutral"] = "Neutral",
+    ["Tu facción"] = "Your faction",
+    ["Subasta neutral (mínimo)"] = "Neutral auction (minimum)",
+    ["Subasta neutral: precios y comisión (%d%%) aparte."] = "Neutral auction house: separate prices and cut (%d%%).",
 }
 
 local LANGS = { es = true, en = true }

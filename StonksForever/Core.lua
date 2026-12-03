@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.39"
+T.version = "0.2.40"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -57,6 +57,7 @@ function T:OnInit(fn) table.insert(self.initQueue, fn) end
 local defaults = {
     settings = {
         ahCut = 0.05,        -- comisión de la casa de subastas
+        neutralCut = 0.15,   -- comisión de la subasta neutral (goblins)
         marketPct = 0.15,    -- % más barato del volumen usado para el valor de mercado
         histDays = 14,       -- días de historial de precios
         depth = 2,           -- profundidad de cadenas de crafteo (mena -> barra -> aleación)

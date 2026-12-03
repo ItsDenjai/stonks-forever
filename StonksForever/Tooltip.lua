@@ -23,7 +23,8 @@ local function AddLines(tt, itemID)
     tt:AddLine(" ")
     tt:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r")
     if e.market or e.min then
-        tt:AddDoubleLine(Tr["Subasta (mínimo)"], T.Money(e.min or e.market), 1, 1, 1, 1, 1, 1)
+        tt:AddDoubleLine(T.Prices.active == "neutral" and Tr["Subasta neutral (mínimo)"] or Tr["Subasta (mínimo)"],
+            T.Money(e.min or e.market), 1, 1, 1, 1, 1, 1)
         local hi = T.Prices:RecentMax(itemID)
         if hi then
             tt:AddDoubleLine(Tr["  Máximo (última hora)"], T.Money(hi), 0.7, 0.7, 0.7, 1, 1, 1)
@@ -31,6 +32,13 @@ local function AddLines(tt, itemID)
         tt:AddLine(Tr["  Escaneo: "] .. T.Ago(e.last), 0.53, 0.53, 0.53)
     else
         tt:AddDoubleLine(Tr["Subasta"], Tr["sin datos"], 1, 1, 1, 0.5, 0.5, 0.5)
+    end
+    -- Las otras subastas (la otra facción, la neutral) para comparar
+    for _, o in ipairs(T.Prices:OtherBooks()) do
+        local mn, last = T.Prices:GetFrom(o.book, itemID)
+        if mn then
+            tt:AddDoubleLine("  " .. o.label .. Gray("  ·  " .. T.Ago(last)), T.Money(mn), 0.7, 0.7, 0.7, 1, 1, 1)
+        end
     end
     if e.vendor and e.vendor > 0 then
         tt:AddDoubleLine(Tr["Vendedor"], T.Money(e.vendor), 1, 1, 1, 1, 1, 1)
@@ -40,7 +48,7 @@ local function AddLines(tt, itemID)
     if vs then
         tt:AddDoubleLine((Tr["Lo vende %s (%s)"]):format(vs.npc, vs.zone), T.Money(vs.price), 0.7, 0.7, 0.7, 1, 1, 1)
         if e.market then
-            local profit = e.market * (1 - (T.settings.ahCut or 0.05)) - vs.price
+            local profit = e.market * (1 - T.Prices:Cut()) - vs.price
             if profit > 0 then
                 tt:AddDoubleLine(Tr["  Reventa en subasta"], T.Money(profit, true) .. Tr["/u"], 0.7, 0.7, 0.7, 1, 1, 1)
             end

@@ -494,7 +494,7 @@ function UI:UpdateStatus()
     if self.page == "balance" then
         s = (Tr["Precios: |cffffffff%d|r objetos"]):format(T.Prices:Count())
     else
-        s = (Tr["Precios: |cffffffff%d|r objetos  ·  Último escaneo: |cffffffff%s|r"]):format(T.Prices:Count(), T.Ago(T.realmDB.lastFullScan))
+        s = (Tr["Precios: |cffffffff%d|r objetos  ·  Último escaneo: |cffffffff%s|r"]):format(T.Prices:Count(), T.Ago(T.Prices:Book().lastFullScan))
     end
     if T.Prices.scanning then
         s = s .. Tr["  ·  |cff40ff40"] .. UI.ScanText() .. "|r"
@@ -515,7 +515,7 @@ function UI:UpdateScanLabel()
         bal.scan.text:SetText("|cff40ff40" .. UI.ScanText() .. "|r")
         return
     end
-    local last = T.realmDB.lastFullScan
+    local last = T.Prices:Book().lastFullScan
     local age = last and (time() - last) or math.huge
     local color = age < 3600 and "|cff40ff40" or age < 6 * 3600 and "|cffffd100" or "|cffff5050"
     bal.scan.text:SetText(Tr["|cffaaaaaaÚltimo escaneo:|r "] .. color .. (last and T.Ago(last) or Tr["nunca"]) .. "|r")
@@ -592,7 +592,7 @@ function UI:BuildBalance(p)
     scan.text:SetPoint("RIGHT", -2, 0)
     scan:EnableMouse(true)
     scan:SetScript("OnEnter", function(self)
-        local last = T.realmDB.lastFullScan
+        local last = T.Prices:Book().lastFullScan
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine(Tr["Último escaneo de la subasta"])
         GameTooltip:AddDoubleLine(Tr["Fecha"], last and date("%d/%m %H:%M", last) or Tr["nunca"], 1, 1, 1, 1, 1, 1)
@@ -2166,6 +2166,7 @@ function UI:BuildScanPanel(parent)
 
     local title = Text(f, "GameFontNormal"); title:SetPoint("TOPLEFT", 12, -10)
     title:SetText(Tr["Escaneo de la subasta"])
+    f.title = title
     -- Cerrar lo oculta hasta la próxima vez que abras la subasta
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
 
@@ -2199,6 +2200,8 @@ function UI:RefreshScanPanel()
     local f = self.scanPanel
     if not f or not f:IsShown() then return end
     local P = T.Prices
+    f.title:SetText(Tr["Escaneo de la subasta"] .. "  |cff888888·|r  " ..
+        (P.active == "neutral" and "|cffffd100" or "|cff40c0ff") .. P:Label() .. "|r")
     if P.scanning then
         f.state:SetText(Tr["|cffaaaaaaEstado:|r "] .. "|cff40ff40" .. UI.ScanText() .. "|r")
     else
@@ -2210,7 +2213,7 @@ function UI:RefreshScanPanel()
     elseif ok then nxt = "|cff40ff40" .. Tr["disponible ya"] .. "|r"
     else nxt = (Tr["en %s"]):format(T.Duration(wait)) end
     if T.settings.autoScan then nxt = nxt .. Tr["  |cff888888(automático)|r"] end
-    f.next:SetText(Tr["|cffaaaaaaÚltimo:|r "] .. T.Ago(T.realmDB.lastFullScan) .. Tr["   |cffaaaaaaPróximo:|r "] .. nxt)
+    f.next:SetText(Tr["|cffaaaaaaÚltimo:|r "] .. T.Ago(T.Prices:Book().lastFullScan) .. Tr["   |cffaaaaaaPróximo:|r "] .. nxt)
     f.count:SetText((Tr["|cffaaaaaaPrecios guardados:|r %d objetos"]):format(P:Count()))
     f.idle:SetText(ok and Tr["Listo para escanear"] or Tr["Escaneo hecho"])
 
@@ -2247,7 +2250,7 @@ end
 -- Lista de publicaciones: { itemID, bag, slot, qty, unit, commodity, old }
 function UI:BuildQuickSell()
     local A, P = T.Analysis, T.Prices
-    local cut = T.settings.ahCut or 0.05
+    local cut = T.Prices:Cut()
     local margin = T.settings.vendorMargin or 0.15
     local list, byItem = {}, {}
     local numBags = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
@@ -2369,7 +2372,7 @@ function UI:RefreshQuickSell(keepQueue)
     end
     qs.empty:SetShown(#qs.queue == 0)
     qs.summary:SetText((Tr["%d publicaciones  ·  si se vende todo: %s  ·  fianzas: %s"]):format(
-        #qs.queue, T.Money(total * (1 - (T.settings.ahCut or 0.05))), T.Money(deposits)))
+        #qs.queue, T.Money(total * (1 - T.Prices:Cut())), T.Money(deposits)))
     qs.list:SetData(qs.queue, function(row, e)
         local _, _, _, icon = T.ItemInfo(e.itemID)
         row.itemID = e.itemID
@@ -2597,7 +2600,7 @@ function UI:ShowLauncherTooltip(owner, anchor)
     if T.Ledger and T.Ledger.session then
         GameTooltip:AddDoubleLine(Tr["Sesión (neto)"], T.Money(T.Ledger:Totals("session").net, true), 1, 1, 1, 1, 1, 1)
         GameTooltip:AddDoubleLine(Tr["Hoy (neto)"], T.Money(T.Ledger:Totals("today").net, true), 1, 1, 1, 1, 1, 1)
-        GameTooltip:AddDoubleLine(Tr["Precios"], T.Prices:Count() .. Tr[" objetos · "] .. T.Ago(T.realmDB.lastFullScan), 1, 1, 1, 0.8, 0.8, 0.8)
+        GameTooltip:AddDoubleLine(Tr["Precios"], T.Prices:Count() .. Tr[" objetos · "] .. T.Ago(T.Prices:Book().lastFullScan), 1, 1, 1, 0.8, 0.8, 0.8)
     end
     GameTooltip:AddLine(" ")
     if T.Farm and T.Farm:IsActive() then

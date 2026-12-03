@@ -10,7 +10,91 @@ P.scanning = false
 local FULL_SCAN_COOLDOWN = 15 * 60
 local CHUNK = 2500
 
-local function DB() return T.realmDB.prices end
+----------------------------------------------------------------------
+-- Libros de precios: uno por casa de subastas
+--   "faction" = la de tu facción (Horda o Alianza, cada una la suya)
+--   "neutral" = la de los goblins (Bahía del Botín, Gadgetzan, Vista Eterna),
+--               compartida por las dos facciones y con su propia comisión
+----------------------------------------------------------------------
+P.active = "faction"
+
+local function Realm() return GetRealmName() or "?" end
+local function KeyOf(kind)
+    if kind == "neutral" then return Realm() .. "-Neutral" end
+    if kind == "Horde" or kind == "Alliance" then return Realm() .. "-" .. kind end
+    return T.RealmKey()
+end
+
+function P:Book(kind)
+    kind = kind or self.active
+    if kind == "faction" then return T.realmDB end
+    local key = KeyOf(kind)
+    local b = StonksForeverDB.realms[key]
+    if not b then
+        b = { prices = {}, lastFullScan = 0, scanCount = 0 }
+        StonksForeverDB.realms[key] = b
+    end
+    b.prices = b.prices or {}
+    return b
+end
+
+local function DB() return P:Book().prices end
+
+local FACTION_LABEL = { Horde = FACTION_HORDE or "Horda", Alliance = FACTION_ALLIANCE or "Alianza" }
+function P:Label(kind)
+    kind = kind or self.active
+    if kind == "neutral" then return Tr["Neutral"] end
+    if kind == "faction" then kind = UnitFactionGroup("player") end
+    return FACTION_LABEL[kind] or Tr["Tu facción"]
+end
+
+-- Comisión de la subasta activa (la neutral cobra más)
+function P:Cut(kind)
+    kind = kind or self.active
+    if kind == "neutral" then return T.settings.neutralCut or 0.15 end
+    return T.settings.ahCut or 0.05
+end
+
+-- Las otras subastas con datos (para comparar en el tooltip): { { label, book } }
+function P:OtherBooks()
+    local out = {}
+    local mine = UnitFactionGroup("player")
+    local other = mine == "Horde" and "Alliance" or mine == "Alliance" and "Horde" or nil
+    local list = {}
+    if self.active == "neutral" then list[#list + 1] = "faction" end
+    if other then list[#list + 1] = other end
+    if self.active ~= "neutral" then list[#list + 1] = "neutral" end
+    for _, kind in ipairs(list) do
+        local b = kind == "faction" and T.realmDB or StonksForeverDB.realms[KeyOf(kind)]
+        if b and b.prices and next(b.prices) then out[#out + 1] = { label = self:Label(kind), book = b } end
+    end
+    return out
+end
+
+-- Mínimo y fecha de un objeto en otro libro
+function P:GetFrom(book, itemID)
+    local p = book and book.prices and book.prices[itemID]
+    if not p then return nil end
+    return p.min or p.market, p.last
+end
+
+-- ¿Es neutral la subasta que acabas de abrir?
+local NEUTRAL_TOWNS = {
+    ["Bahía del Botín"] = true, ["Booty Bay"] = true,
+    ["Gadgetzan"] = true,
+    ["Vista Eterna"] = true, ["Everlook"] = true,
+}
+function P:DetectNeutral()
+    local sub = GetSubZoneText and GetSubZoneText() or ""
+    local zone = GetRealZoneText and GetRealZoneText() or ""
+    if NEUTRAL_TOWNS[sub] or NEUTRAL_TOWNS[zone] then return true end
+    -- Los subastadores goblin no son de ninguna facción
+    if UnitExists("npc") then
+        local f = UnitFactionGroup("npc")
+        if f ~= "Horde" and f ~= "Alliance" then return true end
+    end
+    return false
+end
 
 ----------------------------------------------------------------------
 -- Cálculo del valor de mercado de un lote de subastas
@@ -136,6 +220,14 @@ local function Changed()
     T:Fire("PRICES_UPDATED")
 end
 
+-- Cambia la subasta cuyos precios se usan (tooltips, recomendaciones, Venta rápida...)
+local function SetActive(kind)
+    if P.active == kind then return end
+    P.active = kind
+    Changed()
+    T:Fire("MARKET_CHANGED", kind)
+end
+
 
 ----------------------------------------------------------------------
 -- Estado del escaneo
@@ -174,7 +266,7 @@ end
 local function Abort(msg)
     EndScan()
     -- Evita reintentos automáticos en bucle: esperamos al siguiente ciclo de 15 min
-    T.realmDB.lastAttempt = time()
+    P:Book().lastAttempt = time()
     if msg then T:Print(msg); P:Log(msg, "bad") end
 end
 
@@ -187,9 +279,9 @@ local function Finish(acc, n, label)
             items = items + 1
         end
     end
-    T.realmDB.lastFullScan = time()
-    T.realmDB.lastAttempt = time()
-    T.realmDB.scanCount = (T.realmDB.scanCount or 0) + 1
+    P:Book().lastFullScan = time()
+    P:Book().lastAttempt = time()
+    P:Book().scanCount = (P:Book().scanCount or 0) + 1
     EndScan()
     Changed()
     T:Print((Tr["%s: %d subastas, %d objetos con precio."]):format(label or Tr["escaneo completo"], n, items))
@@ -260,7 +352,7 @@ local function FinishBrowse()
             table.insert(acc[id], { r.minPrice, math.max(1, r.totalQuantity or 1) })
         end
     end
-    T.realmDB.lastBrowseCount = #results   -- referencia para el % del próximo escaneo
+    P:Book().lastBrowseCount = #results   -- referencia para el % del próximo escaneo
     Finish(acc, #results, Tr["escaneo por páginas completo (precio mínimo)"])
 end
 
@@ -278,7 +370,7 @@ local function OnBrowseResults()
     P.lastBrowseEvent = GetTime()
     local n = #(C_AuctionHouse.GetBrowseResults() or {})
     -- El servidor no dice cuántos objetos hay en total: usamos el total del último escaneo
-    local total = T.realmDB.lastBrowseCount
+    local total = P:Book().lastBrowseCount
     P.browseFrac = (total and total > 0) and math.min(0.99, n / total) or nil
     if total and total > 0 then
         SetStatus((Tr["Escaneando %d%%"]):format(math.floor(math.min(0.99, n / total) * 100)))
@@ -302,9 +394,9 @@ function P:StartBrowseScan()
     self.browseDone = 0
     self.browseFrac = nil
     self.lastBrowseEvent = GetTime()
-    SetStatus(T.realmDB.lastBrowseCount and Tr["Escaneando 0%"] or Tr["Escaneando por páginas..."])
-    if T.realmDB.lastBrowseCount then
-        P:Log((Tr["Recorriendo la subasta por páginas (~%d objetos)..."]):format(T.realmDB.lastBrowseCount))
+    SetStatus(P:Book().lastBrowseCount and Tr["Escaneando 0%"] or Tr["Escaneando por páginas..."])
+    if P:Book().lastBrowseCount then
+        P:Log((Tr["Recorriendo la subasta por páginas (~%d objetos)..."]):format(P:Book().lastBrowseCount))
     else
         P:Log(Tr["Recorriendo la subasta por páginas. El porcentaje saldrá a partir del siguiente escaneo."])
     end
@@ -366,8 +458,8 @@ end
 
 -- auto = true usa también el último intento fallido para no insistir
 function P:CanFullScan(auto)
-    local last = T.realmDB.lastFullScan or 0
-    if auto then last = math.max(last, T.realmDB.lastAttempt or 0) end
+    local last = P:Book().lastFullScan or 0
+    if auto then last = math.max(last, P:Book().lastAttempt or 0) end
     local wait = FULL_SCAN_COOLDOWN - (time() - last)
     return wait <= 0, math.max(0, wait)
 end
@@ -485,6 +577,14 @@ end
 T:OnInit(function()
     T:On("AUCTION_HOUSE_SHOW", function()
         P.ahOpen = true
+        if P:DetectNeutral() then
+            if P.active ~= "neutral" then
+                P:Log((Tr["Subasta neutral: precios y comisión (%d%%) aparte."]):format(math.floor(P:Cut("neutral") * 100 + 0.5)), "warn")
+            end
+            SetActive("neutral")
+        else
+            SetActive("faction")
+        end
         T:Fire("AH_SHOW")
         C_Timer.After(2, function() P:TryAutoScan() end)
         if P.autoTicker then P.autoTicker:Cancel() end
@@ -494,6 +594,7 @@ T:OnInit(function()
         P.ahOpen = false
         if P.autoTicker then P.autoTicker:Cancel(); P.autoTicker = nil end
         if P.scanning and not P.progress then Abort() end
+        SetActive("faction")
         T:Fire("AH_CLOSED")
     end)
     T:On("REPLICATE_ITEM_LIST_UPDATE", function()

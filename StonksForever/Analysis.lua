@@ -29,7 +29,7 @@ end
 function A:NetAH(itemID)
     local market = T.Prices:Get(itemID)
     if not market then return nil end
-    return market * (1 - T.settings.ahCut)
+    return market * (1 - T.Prices:Cut())
 end
 
 -- Coste de conseguir un objeto (para reactivos que no tienes): precio de mercado bruto
