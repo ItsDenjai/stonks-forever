@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.40  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.41  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.40): si sale algún error de Lua,
+Es una versión de prueba (0.2.41): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en

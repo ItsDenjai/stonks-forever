@@ -849,6 +849,15 @@ local PERIOD_NAMES = { session = "la sesión", today = "hoy", ["7"] = "los últi
 -- Para frases: "Has ganado X hoy", "... en la sesión"
 local PERIOD_WHEN = { session = "en la sesión", today = "hoy", ["7"] = "en los últimos 7 días", ["30"] = "en los últimos 30 días", all = "en todo el historial" }
 
+-- Ritmo de la sesión: lo que GANAS por hora (ingresos + botín por vender).
+-- Los gastos (reparar, entrenar, volar...) no cuentan: son puntuales y un
+-- solo pago al empezar daría un ritmo negativo sin sentido. El neto ya los incluye.
+local RATE_MIN_SECS = 600
+local function SessionRate(t, lootValue)
+    if not t.seconds or t.seconds < RATE_MIN_SECS then return nil end
+    return ((t.incTotal or 0) + (lootValue or 0)) / (t.seconds / 3600)
+end
+
 local function AnalysisLines(period, t, lootValue)
     local L, lines = T.Ledger, {}
     lootValue = lootValue or 0
@@ -870,9 +879,11 @@ local function AnalysisLines(period, t, lootValue)
     end
 
     -- Ritmo por hora en la sesión
-    if period == "session" and t.seconds and t.seconds > 300 then
-        local perHour = (t.net + lootValue) / (t.seconds / 3600)
-        add(perHour >= 0 and GOOD or BAD, (Tr["Ritmo: %s por hora."]):format((perHour < 0 and "-" or "+") .. T.Money(math.abs(perHour))))
+    if period == "session" then
+        local perHour = SessionRate(t, lootValue)
+        if perHour and perHour > 0 then
+            add(GOOD, (Tr["Ritmo: ganas %s por hora (sin contar gastos)."]):format(T.Money(perHour)))
+        end
     end
 
     -- Mejor fuente de ingresos
@@ -943,10 +954,14 @@ function UI:RefreshBalance()
     bal.cLoot.value:SetText(T.Money(lootValue))
     bal.cMat.value:SetText(T.Money(t.matsold or 0))
     bal.cAH.value:SetText(T.Money(t.inc.ahsale or 0))
-    if period == "session" and t.seconds and t.seconds > 60 then
+    if period == "session" then
         bal.cRate.label:SetText(Tr["Oro/hora + botín"])
-        local hours = t.seconds / 3600
-        bal.cRate.value:SetText(T.Money((t.net + lootValue) / hours, true))
+        local perHour = SessionRate(t, lootValue)
+        if perHour then
+            bal.cRate.value:SetText(T.Money(perHour))
+        else
+            bal.cRate.value:SetText("|cff888888" .. Tr["calculando..."] .. "|r")
+        end
     else
         local days = period == "7" and 7 or period == "30" and 30 or 1
         bal.cRate.label:SetText(period == "today" and Tr["Neto + botín hoy"] or Tr["Media diaria"])

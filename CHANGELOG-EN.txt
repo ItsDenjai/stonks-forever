@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.41
+--------------------------------------------------------------
+Fixes:
+  * Balance > Session: gold per hour no longer goes negative because
+    of a one-off expense (repairs, training, a flight). It now measures
+    what you earn per hour (income + loot still to sell); expenses
+    still count in the Net balance. For the first 10 minutes it shows
+    "calculating...", since such a short time says nothing.
+
+--------------------------------------------------------------
  v0.2.40
 --------------------------------------------------------------
 New:

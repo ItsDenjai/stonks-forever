@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.41
+--------------------------------------------------------------
+Arreglos:
+  * Balance > Sesión: el oro por hora ya no sale negativo por un gasto
+    suelto (reparar, entrenar, un vuelo). Ahora mide lo que ganas por
+    hora (ingresos + botín por vender); los gastos siguen restando en
+    el Balance neto. Durante los primeros 10 minutos pone
+    "calculando...", porque con tan poco tiempo la cifra no dice nada.
+
+--------------------------------------------------------------
  v0.2.40
 --------------------------------------------------------------
 Novedades:

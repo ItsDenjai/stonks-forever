@@ -598,6 +598,8 @@ local EN = {
     ["Tu facción"] = "Your faction",
     ["Subasta neutral (mínimo)"] = "Neutral auction (minimum)",
     ["Subasta neutral: precios y comisión (%d%%) aparte."] = "Neutral auction house: separate prices and cut (%d%%).",
+    ["Ritmo: ganas %s por hora (sin contar gastos)."] = "Pace: you earn %s per hour (not counting expenses).",
+    ["calculando..."] = "calculating...",
 }
 
 local LANGS = { es = true, en = true }

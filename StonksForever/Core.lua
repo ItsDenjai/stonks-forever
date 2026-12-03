@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.40"
+T.version = "0.2.41"
 
 ----------------------------------------------------------------------
 -- Eventos
