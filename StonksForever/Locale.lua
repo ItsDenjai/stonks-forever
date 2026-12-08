@@ -600,6 +600,9 @@ local EN = {
     ["Subasta neutral: precios y comisión (%d%%) aparte."] = "Neutral auction house: separate prices and cut (%d%%).",
     ["Ritmo: ganas %s por hora (sin contar gastos)."] = "Pace: you earn %s per hour (not counting expenses).",
     ["calculando..."] = "calculating...",
+    ["puede dar:"] = "can give:",
+    ["a veces"] = "sometimes",
+    ["raro"] = "rare",
 }
 
 local LANGS = { es = true, en = true }

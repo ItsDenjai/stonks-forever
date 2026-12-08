@@ -3,6 +3,20 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.43
+--------------------------------------------------------------
+Novedades:
+  * Tooltip de filones y hierbas: al pasar el ratón por un nodo sale
+    lo que puede dar y su precio mínimo en la subasta.
+    - Filones (cobre, estaño, plata, hierro, oro, mitril, veraplata,
+      torio, hierro negro, los cubiertos de moco, obsidiano...): la
+      mena, la piedra ("a veces") y las gemas ("raro").
+    - Hierbas: la hierba y, si toca, la planta extra (Marregal y
+      Brezospina dan a veces Cardo veloz; el Loto cárdeno, Vid
+      salvaje).
+    - Se apaga junto con el resto con /sf tooltip.
+
+--------------------------------------------------------------
  v0.2.42
 --------------------------------------------------------------
 Cambios:

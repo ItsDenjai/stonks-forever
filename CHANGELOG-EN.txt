@@ -3,6 +3,20 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.43
+--------------------------------------------------------------
+New:
+  * Mining node and herb tooltips: hover a node to see what it can
+    give and its minimum auction price.
+    - Veins (copper, tin, silver, iron, gold, mithril, truesilver,
+      thorium, dark iron, ooze covered ones, obsidian...): the ore,
+      the stone ("sometimes") and the gems ("rare").
+    - Herbs: the herb and, where it applies, the extra plant
+      (Mageroyal and Briarthorn sometimes give Swiftthistle; Purple
+      Lotus, Wildvine).
+    - It turns off with the rest via /sf tooltip.
+
+--------------------------------------------------------------
  v0.2.42
 --------------------------------------------------------------
 Changes:
