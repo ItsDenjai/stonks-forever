@@ -2002,6 +2002,9 @@ function UI:BuildQoL(p)
         function() if T.BagHighlight then T.BagHighlight:Refresh() end end)
     OptCheck(p, 4, -212, "tooltip", Tr["Información de Stonks en los tooltips"],
         Tr["Precio de subasta, vendedor, crafteos y recomendación al pasar el ratón por un objeto."])
+    OptCheck(p, 4, -238, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
+        Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."],
+        function(on) if T.Nodes then T.Nodes:SetMapNodes(on) end end)
 
     -- Vista previa: lo que se vendería ahora
     local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", half + 20, -4)

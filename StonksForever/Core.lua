@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.43"
+T.version = "0.2.44"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -256,6 +256,12 @@ SlashCmdList.STONKS = function(msg)
         if T.UI then T.UI:ShowGuide() end
     elseif msg == "vida" or msg == "qol" or msg == "calidad" then
         T.UI:Show("qol")
+    elseif msg == "nodos" or msg == "nodes" then
+        T.Nodes:SetMapNodes(not T.settings.mapNodes)
+        T:Print(Tr["nodos en el mapa: "] .. (T.settings.mapNodes and ("|cff40ff40" .. Tr["activado"] .. "|r") or ("|cffff4040" .. Tr["desactivado"] .. "|r")))
+    elseif msg == "nodos borrar" or msg == "nodes clear" then
+        T.Nodes:Clear()
+        T:Print(Tr["nodos del mapa borrados."])
     elseif msg == "resaltar" or msg == "highlight" then
         T.BagHighlight:Toggle()
     elseif msg == "tooltip" then
@@ -273,6 +279,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf bolsas  - analizar lo que llevas en las bolsas"])
             print(Tr["  /sf resaltar  - colorear los objetos de las bolsas según la recomendación"])
             print(Tr["  /sf qol  - calidad de vida: vender basura y verdes, reparar"])
+            print(Tr["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
             print(Tr["  /sf consejos  - qué te renta farmear"])
             print(Tr["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"])

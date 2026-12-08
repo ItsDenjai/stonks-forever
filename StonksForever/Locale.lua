@@ -603,6 +603,14 @@ local EN = {
     ["puede dar:"] = "can give:",
     ["a veces"] = "sometimes",
     ["raro"] = "rare",
+    ["Recolectado %d veces  ·  última %s"] = "Gathered %d times  ·  last %s",
+    ["Nodos Stonks"] = "Stonks nodes",
+    ["Muestra los filones y hierbas que has recolectado (%d apuntados)."] = "Shows the veins and herbs you've gathered (%d saved).",
+    ["Marcar en el mapa los nodos que recolectas"] = "Mark the nodes you gather on the map",
+    ["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."] = "Every vein or herb you gather is saved and shown on the world map. You can also turn it on or off with the \"Stonks nodes\" box on the map itself. /sf nodes clear deletes them all.",
+    ["nodos en el mapa: "] = "nodes on the map: ",
+    ["nodos del mapa borrados."] = "map nodes deleted.",
+    ["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"] = "  /sf nodes  - show or hide gathered nodes on the map (/sf nodes clear)",
 }
 
 local LANGS = { es = true, en = true }

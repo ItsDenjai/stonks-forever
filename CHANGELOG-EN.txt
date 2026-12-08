@@ -3,6 +3,21 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.44
+--------------------------------------------------------------
+New:
+  * Nodes on the map: every vein or herb you gather is saved and
+    shown on the world map with the icon of what it gives.
+    - Hover the icon: which node it is, how many times you've
+      gathered it, the last time and what it can give with prices.
+    - Coming back to the same spot doesn't add a duplicate: it counts
+      one more time.
+    - They're saved for the whole account.
+    - A "Stonks nodes" box on the map itself shows or hides them;
+      also in Quality of life and with /sf nodes.
+    - /sf nodes clear deletes them all.
+
+--------------------------------------------------------------
  v0.2.43
 --------------------------------------------------------------
 New:

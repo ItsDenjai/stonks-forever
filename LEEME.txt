@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.2.43  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.2.44  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.2.43): si sale algún error de Lua,
+Es una versión de prueba (0.2.44): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -113,6 +113,8 @@ Comandos:
   /sf minimapa         mostrar u ocultar el botón del minimapa
   /sf tooltip          mostrar u ocultar la información en los tooltips
   /sf qol              calidad de vida: vender basura y verdes, reparar
+  /sf nodos            mostrar u ocultar en el mapa los nodos recolectados
+  /sf nodos borrar     borrar los nodos apuntados
   /sf resaltar         colorear los objetos de las bolsas según la
                        recomendación (verde craftear, azul subasta,
                        amarillo vendedor)

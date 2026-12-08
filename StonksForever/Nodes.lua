@@ -97,8 +97,15 @@ local function AddNodeLines(tt)
     local drops = N:Drops(text)
     if not drops then return end
     tt.stonksNode = true
+    N.lastHover = { name = text, t = GetTime() }
     tt:AddLine(" ")
     tt:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. Tr["puede dar:"] .. "|r")
+    N:AddDropLines(tt, drops)
+    tt:Show()
+end
+
+-- Líneas "objeto (a veces/raro) ... precio" de lo que da un nodo
+function N:AddDropLines(tt, drops)
     for _, d in ipairs(drops) do
         local id, kind = d[1], d[2]
         local _, minPrice = T.Prices:Get(id)
@@ -111,10 +118,162 @@ local function AddNodeLines(tt)
             tt:AddDoubleLine("  " .. name .. tag, right, 0.75, 0.75, 0.75, 1, 1, 1)
         end
     end
-    tt:Show()
 end
 
 local function SafeAdd(tt) pcall(AddNodeLines, tt) end
+
+----------------------------------------------------------------------
+-- Nodos recolectados: se apuntan con su posición y se marcan en el mapa
+-- T.db.nodes[mapID] = { { x, y, name, kind, count, last }, ... }  (toda la cuenta)
+----------------------------------------------------------------------
+local MERGE_DIST = 0.006   -- mismo nodo si está a menos de esto (coordenadas de mapa 0..1)
+local recent = {}          -- evita apuntar el mismo nodo dos veces seguidas
+
+function N:Kind(name)
+    return VEINS[name] and "mine" or "herb"
+end
+
+local function DB()
+    T.db.nodes = T.db.nodes or {}
+    return T.db.nodes
+end
+
+function N:Record(name)
+    if not name or not self:Drops(name) then return end
+    if recent[name] and GetTime() - recent[name] < 4 then return end
+    recent[name] = GetTime()
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
+    local mapID = C_Map.GetBestMapForUnit("player")
+    if not mapID then return end
+    local ok, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
+    if not ok or not pos then return end
+    local x, y = pos:GetXY()
+    if not x or not y or (x == 0 and y == 0) then return end
+    local list = DB()[mapID] or {}
+    DB()[mapID] = list
+    for _, n in ipairs(list) do
+        if n.name == name and math.abs(n.x - x) < MERGE_DIST and math.abs(n.y - y) < MERGE_DIST then
+            n.count = (n.count or 1) + 1
+            n.last = time()
+            N:RefreshMap()
+            return
+        end
+    end
+    list[#list + 1] = { x = x, y = y, name = name, kind = self:Kind(name), count = 1, last = time() }
+    N:RefreshMap()
+end
+
+function N:Count()
+    local n = 0
+    for _, list in pairs(DB()) do n = n + #list end
+    return n
+end
+
+function N:Clear()
+    T.db.nodes = {}
+    N:RefreshMap()
+end
+
+----------------------------------------------------------------------
+-- Iconos en el mapa del mundo
+----------------------------------------------------------------------
+local pins, pinPool = {}, {}
+local PIN_SIZE = 14
+
+local function NodeIcon(n)
+    local d = N:Drops(n.name)
+    local id = d and d[1] and d[1][1]
+    local icon = id and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
+    return icon or (n.kind == "mine" and 134708 or 134187)
+end
+
+local function PinTooltip(pin)
+    local n = pin.node
+    GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(n.name, 1, 0.82, 0)
+    GameTooltip:AddLine((Tr["Recolectado %d veces  ·  última %s"]):format(n.count or 1, T.Ago(n.last)), 0.8, 0.8, 0.8)
+    local drops = N:Drops(n.name)
+    if drops then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. Tr["puede dar:"] .. "|r")
+        N:AddDropLines(GameTooltip, drops)
+    end
+    GameTooltip:Show()
+end
+
+local function GetPin(canvas)
+    local pin = table.remove(pinPool)
+    if not pin then
+        pin = CreateFrame("Frame", nil, canvas)
+        pin:SetSize(PIN_SIZE, PIN_SIZE)
+        pin.bg = pin:CreateTexture(nil, "BACKGROUND")
+        pin.bg:SetPoint("TOPLEFT", -1, 1); pin.bg:SetPoint("BOTTOMRIGHT", 1, -1)
+        pin.bg:SetColorTexture(0, 0, 0, 0.8)
+        pin.icon = pin:CreateTexture(nil, "ARTWORK")
+        pin.icon:SetAllPoints(); pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        pin:EnableMouse(true)
+        pin:SetScript("OnEnter", PinTooltip)
+        pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    pin:SetParent(canvas)
+    return pin
+end
+
+function N:RefreshMap()
+    for _, pin in ipairs(pins) do pin:Hide(); pinPool[#pinPool + 1] = pin end
+    wipe(pins)
+    local map = WorldMapFrame
+    if not map or not map:IsShown() or not T.settings or not T.settings.mapNodes then return end
+    local canvas = map.GetCanvas and map:GetCanvas()
+    local mapID = map.GetMapID and map:GetMapID()
+    if not canvas or not mapID then return end
+    local list = DB()[mapID]
+    if not list then return end
+    local w, h = canvas:GetWidth(), canvas:GetHeight()
+    local scale = map.GetCanvasScale and map:GetCanvasScale() or 1
+    for _, n in ipairs(list) do
+        local pin = GetPin(canvas)
+        pin.node = n
+        pin.icon:SetTexture(NodeIcon(n))
+        pin:SetScale(1 / math.max(scale, 0.01))
+        pin:ClearAllPoints()
+        pin:SetPoint("CENTER", canvas, "TOPLEFT", n.x * w * scale, -n.y * h * scale)
+        pin:SetFrameLevel(canvas:GetFrameLevel() + 2000)
+        pin:Show()
+        pins[#pins + 1] = pin
+    end
+end
+
+function N:SetMapNodes(on)
+    T.settings.mapNodes = on and true or false
+    if N.mapCheck then N.mapCheck:SetChecked(T.settings.mapNodes) end
+    N:RefreshMap()
+    T:Fire("QOL_UPDATED")
+end
+
+-- Casilla en el propio mapa para encender o apagar los nodos
+local function BuildMapToggle()
+    local map = WorldMapFrame
+    if not map or N.mapCheck then return end
+    local anchor = map.ScrollContainer or map
+    local cb = CreateFrame("CheckButton", nil, map, "UICheckButtonTemplate")
+    cb:SetSize(22, 22)
+    cb:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -120, -2)
+    cb:SetFrameLevel((anchor:GetFrameLevel() or 1) + 50)
+    local label = cb.Text or cb.text or cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if not cb.Text and not cb.text then label:SetPoint("LEFT", cb, "RIGHT", 2, 0) end
+    label:SetText(Tr["Nodos Stonks"])
+    cb:SetChecked(T.settings.mapNodes and true or false)
+    cb:SetScript("OnClick", function(self) N:SetMapNodes(self:GetChecked()) end)
+    cb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Nodos Stonks"])
+        GameTooltip:AddLine((Tr["Muestra los filones y hierbas que has recolectado (%d apuntados)."]):format(N:Count()), 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    N.mapCheck = cb
+end
 
 T:OnInit(function()
     -- Precargar nombres de las hierbas y de lo que dan los filones
@@ -131,5 +290,50 @@ T:OnInit(function()
         TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tt)
             if tt == GameTooltip then SafeAdd(tt) end
         end)
+    end
+
+    -- Apuntar el nodo al recolectarlo
+    if T.settings.mapNodes == nil then T.settings.mapNodes = true end
+    local sentName, sentGUID
+    T:On("UNIT_SPELLCAST_SENT", function(unit, target, castGUID)
+        if unit ~= "player" then return end
+        sentName, sentGUID = nil, nil
+        local ok, known = pcall(function()
+            return type(target) == "string" and not (issecretvalue and issecretvalue(target)) and N:Drops(target) ~= nil
+        end)
+        if ok and known then sentName, sentGUID = target, castGUID end
+    end)
+    T:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, castGUID)
+        if unit ~= "player" or not sentName then return end
+        if sentGUID and castGUID and castGUID ~= sentGUID then return end
+        local name = sentName
+        sentName, sentGUID = nil, nil
+        N:Record(name)
+    end)
+    -- Por si el cliente no avisa del lanzamiento: el último nodo que miraste, al abrirse el botín
+    T:On("LOOT_OPENED", function()
+        local h = N.lastHover
+        if not h or GetTime() - h.t > 6 then return end
+        -- Solo si el botín viene de un objeto del mundo (no de un bicho)
+        local fromObject = false
+        if GetLootSourceInfo and GetNumLootItems then
+            for i = 1, GetNumLootItems() do
+                local ok, isObj = pcall(function()
+                    local guid = GetLootSourceInfo(i)
+                    return type(guid) == "string" and guid:find("^GameObject") ~= nil
+                end)
+                if ok and isObj then fromObject = true; break end
+            end
+        end
+        if fromObject then N:Record(h.name) end
+    end)
+
+    -- Mapa del mundo
+    if WorldMapFrame then
+        BuildMapToggle()
+        WorldMapFrame:HookScript("OnShow", function() N:RefreshMap() end)
+        if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", function() N:RefreshMap() end) end
+        if WorldMapFrame.OnCanvasScaleChanged then hooksecurefunc(WorldMapFrame, "OnCanvasScaleChanged", function() N:RefreshMap() end) end
+        if WorldMapFrame.OnCanvasSizeChanged then hooksecurefunc(WorldMapFrame, "OnCanvasSizeChanged", function() N:RefreshMap() end) end
     end
 end)

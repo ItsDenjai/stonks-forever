@@ -3,6 +3,20 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.44
+--------------------------------------------------------------
+Novedades:
+  * Nodos en el mapa: cada filón o hierba que recolectas queda
+    apuntado y sale en el mapa del mundo con el icono de lo que da.
+    - Al pasar el ratón por el icono: qué nodo es, cuántas veces lo
+      has sacado, la última vez y lo que puede dar con su precio.
+    - Si vuelves al mismo sitio, no se repite: suma una vez más.
+    - Se guardan para toda la cuenta.
+    - Casilla "Nodos Stonks" en el propio mapa para mostrarlos u
+      ocultarlos; también en Calidad de vida y con /sf nodos.
+    - /sf nodos borrar los borra todos.
+
+--------------------------------------------------------------
  v0.2.43
 --------------------------------------------------------------
 Novedades:
