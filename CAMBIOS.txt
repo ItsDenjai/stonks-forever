@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.42
+--------------------------------------------------------------
+Cambios:
+  * Las cantidades en verde llevan un + delante: lo que ganas de más
+    refinando en el tooltip, el balance neto, las diferencias...
+Arreglos:
+  * La flecha de las recomendaciones y de las cadenas de crafteo
+    salía como un cuadrado (la fuente del juego no la tiene). Ahora
+    es ">".
+
+--------------------------------------------------------------
  v0.2.41
 --------------------------------------------------------------
 Arreglos:

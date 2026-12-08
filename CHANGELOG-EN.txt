@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.42
+--------------------------------------------------------------
+Changes:
+  * Green amounts now have a + in front: the extra you get by
+    refining in the tooltip, the net balance, differences...
+Fixes:
+  * The arrow in recommendations and crafting chains showed as a box
+    (the game font doesn't have it). It's now ">".
+
+--------------------------------------------------------------
  v0.2.41
 --------------------------------------------------------------
 Fixes:

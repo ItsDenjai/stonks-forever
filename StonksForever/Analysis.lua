@@ -136,7 +136,7 @@ function A:Evaluate(itemID)
     return e
 end
 
--- Texto de la cadena: "Fundir cobre → Fundir bronce"
+-- Texto de la cadena: "Fundir cobre > Fundir bronce"
 function A:PathText(path)
     local parts = {}
     local p = path
@@ -146,7 +146,7 @@ function A:PathText(path)
         parts[#parts + 1] = name
         p = p.next
     end
-    return table.concat(parts, " → ")
+    return table.concat(parts, " > ")
 end
 
 -- Producto final de la cadena
@@ -162,10 +162,10 @@ function A:Recommendation(itemID)
     if not e then return "" end
     if e.path then
         local pct = e.raw and e.raw > 0 and (" (+%d%%)"):format(math.floor(e.gain / e.raw * 100 + 0.5)) or ""
-        return (Tr["|cff40ff40Craftear|r → %s: +%s/u%s"]):format(T.ItemName(self:PathFinal(e.path)), T.Money(e.gain), pct)
+        return (Tr["|cff40ff40Craftear|r > %s: +%s/u%s"]):format(T.ItemName(self:PathFinal(e.path)), T.Money(e.gain), pct)
     end
     if e.deRec then
-        return (Tr["|cffa335eeDesencantar|r → %s: ~%s"]):format(T.ItemName(T.Disenchant:MainMat(e.de.detail)), T.Money(e.de.value))
+        return (Tr["|cffa335eeDesencantar|r > %s: ~%s"]):format(T.ItemName(T.Disenchant:MainMat(e.de.detail)), T.Money(e.de.value))
     end
     if not e.raw then return Tr["|cff888888Sin datos: escanea la subasta|r"] end
     if e.rawSrc == "vendedor" then

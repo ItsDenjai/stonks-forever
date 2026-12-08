@@ -5,7 +5,7 @@ local _, T = ...
 local EN = {
     -- Análisis y recomendaciones
     [" |cffff8040(no la conoces)|r"] = " |cffff8040(not known)|r",
-    ["|cff40ff40Craftear|r → %s: +%s/u%s"] = "|cff40ff40Craft|r → %s: +%s/u%s",
+    ["|cff40ff40Craftear|r > %s: +%s/u%s"] = "|cff40ff40Craft|r > %s: +%s/u%s",
     ["|cff888888Sin datos: escanea la subasta|r"] = "|cff888888No data: scan the auction house|r",
     ["sin datos de subasta"] = "no auction data",
     ["en subasta solo sacarías "] = "auction would only give ",
@@ -558,7 +558,7 @@ local EN = {
     ["reparado todo por %s."] = "repaired everything for %s.",
     ["no tienes oro para reparar (%s)."] = "not enough gold to repair (%s).",
     ["  /sf qol  - calidad de vida: vender basura y verdes, reparar"] = "  /sf qol  - quality of life: sell junk and greens, repair",
-    ["|cffa335eeDesencantar|r → %s: ~%s"] = "|cffa335eeDisenchant|r → %s: ~%s",
+    ["|cffa335eeDesencantar|r > %s: ~%s"] = "|cffa335eeDisenchant|r > %s: ~%s",
     ["|cffa335eeDesencantar|r"] = "|cffa335eeDisenchant|r",
     ["Desencantar"] = "Disenchant",
     [" (requiere %d)"] = " (requires %d)",

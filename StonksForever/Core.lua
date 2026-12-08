@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.41"
+T.version = "0.2.42"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -186,7 +186,7 @@ function T.Money(amount, colorize)
     local s = CoinString(math.abs(amount))
     if neg then s = "-" .. s end
     if colorize then
-        if amount > 0 then s = "|cff40ff40" .. s .. "|r"
+        if amount > 0 then s = "|cff40ff40+" .. s .. "|r"
         elseif amount < 0 then s = "|cffff4040" .. s .. "|r" end
     end
     return s
