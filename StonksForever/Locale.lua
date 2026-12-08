@@ -614,6 +614,11 @@ local EN = {
     ["También en el minimapa"] = "Also on the minimap",
     ["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."] = "Nearby nodes also show on the minimap, in their place relative to you.",
     ["nodos en el minimapa: "] = "nodes on the minimap: ",
+    ["¿Borrar todos los nodos apuntados en el mapa? No se puede deshacer."] = "Delete all nodes saved on the map? This can't be undone.",
+    ["Borrar nodos"] = "Delete nodes",
+    ["Botón de Stonks en el minimapa"] = "Stonks minimap button",
+    ["Clic izquierdo abre el panel; clic derecho, el menú rápido. También con /sf minimapa."] = "Left-click opens the panel; right-click, the quick menu. Also with /sf minimap.",
+    ["%d nodos apuntados"] = "%d nodes saved",
 }
 
 local LANGS = { es = true, en = true }

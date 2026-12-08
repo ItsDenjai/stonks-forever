@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.45"
+T.version = "0.2.46"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -243,6 +243,7 @@ SlashCmdList.STONKS = function(msg)
     elseif msg == "minimapa" or msg == "minimap" then
         T.settings.minimap.hide = not T.settings.minimap.hide
         if T.UI then T.UI:UpdateMinimap() end
+        T:Fire("QOL_UPDATED")
     elseif msg == "auto" then
         T.Prices:SetAutoScan(not T.settings.autoScan)
     elseif msg:match("^idioma") or msg:match("^lang") then

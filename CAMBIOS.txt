@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.46
+--------------------------------------------------------------
+Cambios:
+  * Calidad de vida reúne todas las opciones del mapa:
+    - Marcar los nodos en el mapa y también en el minimapa.
+    - Cuántos nodos hay apuntados y un botón para borrarlos (pide
+      confirmación).
+    - Mostrar u ocultar el botón de Stonks en el minimapa.
+
+--------------------------------------------------------------
  v0.2.45
 --------------------------------------------------------------
 Novedades:

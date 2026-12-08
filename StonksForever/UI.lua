@@ -2009,6 +2009,35 @@ function UI:BuildQoL(p)
         Tr["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."],
         function() if T.Nodes and T.Nodes.RefreshMinimap then T.Nodes:RefreshMinimap() end end)
 
+    -- Borrar los nodos apuntados (con confirmación)
+    StaticPopupDialogs["STONKS_CLEAR_NODES"] = {
+        text = Tr["¿Borrar todos los nodos apuntados en el mapa? No se puede deshacer."],
+        button1 = YES, button2 = NO,
+        OnAccept = function() if T.Nodes then T.Nodes:Clear() end; UI:RefreshQoL() end,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+    }
+    qol.clearNodes = Button(p, Tr["Borrar nodos"], 150, function() StaticPopup_Show("STONKS_CLEAR_NODES") end)
+    qol.clearNodes:SetHeight(20); qol.clearNodes:SetPoint("TOPLEFT", 32, -290)
+    qol.nodeCount = Text(p, "GameFontDisableSmall"); qol.nodeCount:SetPoint("LEFT", qol.clearNodes, "RIGHT", 8, 0)
+
+    -- Botón del minimapa de Stonks (se guarda al revés: minimap.hide)
+    local mb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
+    mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -318)
+    mb.label = Text(mb, "GameFontHighlight"); mb.label:SetPoint("LEFT", mb, "RIGHT", 4, 0)
+    mb.label:SetText(Tr["Botón de Stonks en el minimapa"])
+    mb:SetScript("OnClick", function(self)
+        T.settings.minimap.hide = not self:GetChecked()
+        UI:UpdateMinimap()
+    end)
+    mb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(Tr["Botón de Stonks en el minimapa"])
+        GameTooltip:AddLine(Tr["Clic izquierdo abre el panel; clic derecho, el menú rápido. También con /sf minimapa."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    qol.miniButton = mb
+
     -- Vista previa: lo que se vendería ahora
     local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", half + 20, -4)
     t3:SetText(Tr["Se vendería ahora"])
@@ -2033,6 +2062,10 @@ function UI:RefreshQoL()
     qol.onlyVendor.label:SetTextColor(s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5)
     qol.guild:SetEnabled(s.autoRepair and true or false)
     qol.miniNodes:SetEnabled(s.mapNodes and true or false)
+    qol.miniButton:SetChecked(not (s.minimap and s.minimap.hide))
+    local nodeN = T.Nodes and T.Nodes:Count() or 0
+    qol.nodeCount:SetText((Tr["%d nodos apuntados"]):format(nodeN))
+    qol.clearNodes:SetEnabled(nodeN > 0)
     qol.miniNodes.label:SetTextColor(s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5)
     qol.guild.label:SetTextColor(s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5)
 

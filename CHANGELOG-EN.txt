@@ -3,6 +3,16 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.46
+--------------------------------------------------------------
+Changes:
+  * Quality of life now gathers all the map options:
+    - Mark nodes on the map and also on the minimap.
+    - How many nodes are saved, and a button to delete them (asks
+      first).
+    - Show or hide the Stonks minimap button.
+
+--------------------------------------------------------------
  v0.2.45
 --------------------------------------------------------------
 New:
