@@ -248,7 +248,97 @@ function N:SetMapNodes(on)
     T.settings.mapNodes = on and true or false
     if N.mapCheck then N.mapCheck:SetChecked(T.settings.mapNodes) end
     N:RefreshMap()
+    if N.RefreshMinimap then N:RefreshMinimap() end
     T:Fire("QOL_UPDATED")
+end
+
+----------------------------------------------------------------------
+-- Iconos en el minimapa: se colocan según tu posición, el zoom y el giro
+----------------------------------------------------------------------
+-- Diámetro en yardas que abarca el minimapa en cada nivel de zoom (0..5)
+local MINI_OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
+local MINI_INDOOR  = { [0] = 300, 240, 180, 120, 80, 50 }
+local MINI_PIN = 12
+local miniPins, miniPool = {}, {}
+
+local function GetMiniPin()
+    local pin = table.remove(miniPool)
+    if not pin then
+        pin = CreateFrame("Frame", nil, Minimap)
+        pin:SetSize(MINI_PIN, MINI_PIN)
+        pin.bg = pin:CreateTexture(nil, "BACKGROUND")
+        pin.bg:SetPoint("TOPLEFT", -1, 1); pin.bg:SetPoint("BOTTOMRIGHT", 1, -1)
+        pin.bg:SetColorTexture(0, 0, 0, 0.8)
+        pin.icon = pin:CreateTexture(nil, "ARTWORK")
+        pin.icon:SetAllPoints(); pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        pin:EnableMouse(true)
+        pin:SetScript("OnEnter", PinTooltip)
+        pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    return pin
+end
+
+local function HideMiniPins()
+    for _, pin in ipairs(miniPins) do pin:Hide(); miniPool[#miniPool + 1] = pin end
+    wipe(miniPins)
+end
+
+function N:RefreshMinimap()
+    if not Minimap or not Minimap:IsVisible() then return HideMiniPins() end
+    if not T.settings or not T.settings.mapNodes or T.settings.minimapNodes == false then return HideMiniPins() end
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition and C_Map.GetMapWorldSize) then return HideMiniPins() end
+    local mapID = C_Map.GetBestMapForUnit("player")
+    local list = mapID and DB()[mapID]
+    if not list or #list == 0 then return HideMiniPins() end
+    local ok, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
+    if not ok or not pos then return HideMiniPins() end
+    local px, py = pos:GetXY()
+    if not px or (px == 0 and py == 0) then return HideMiniPins() end
+    local mw, mh = C_Map.GetMapWorldSize(mapID)
+    if not mw or mw == 0 or not mh or mh == 0 then return HideMiniPins() end
+
+    local zoom = Minimap:GetZoom() or 0
+    local diam = (IsIndoors and IsIndoors() and MINI_INDOOR or MINI_OUTDOOR)[zoom] or MINI_OUTDOOR[0]
+    local radius = diam / 2
+    local pxPerYard = Minimap:GetWidth() / diam
+    local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
+    local facing = 0
+    if rotate and GetPlayerFacing then
+        local okF, f = pcall(GetPlayerFacing)
+        if okF and type(f) == "number" then facing = f else rotate = false end
+    end
+    local cosF, sinF = math.cos(facing), math.sin(facing)
+    local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
+
+    local used = 0
+    for _, n in ipairs(list) do
+        -- Distancia en yardas (x hacia el este, y hacia el norte)
+        local dx = (n.x - px) * mw
+        local dy = (py - n.y) * mh
+        if rotate then
+            -- El minimapa gira para que mires hacia arriba: giramos -orientación
+            dx, dy = dx * cosF + dy * sinF, -dx * sinF + dy * cosF
+        end
+        local inside
+        if square then inside = math.abs(dx) <= radius and math.abs(dy) <= radius
+        else inside = dx * dx + dy * dy <= radius * radius end
+        if inside then
+            -- Reutilizamos los iconos que ya están (sin esconderlos) para que el tooltip no parpadee
+            used = used + 1
+            local pin = miniPins[used]
+            if not pin then pin = GetMiniPin(); miniPins[used] = pin end
+            if pin.node ~= n then pin.node = n; pin.icon:SetTexture(NodeIcon(n)) end
+            pin:ClearAllPoints()
+            pin:SetPoint("CENTER", Minimap, "CENTER", dx * pxPerYard, dy * pxPerYard)
+            pin:SetFrameLevel(Minimap:GetFrameLevel() + 5)
+            pin:Show()
+        end
+    end
+    for i = #miniPins, used + 1, -1 do
+        local pin = table.remove(miniPins, i)
+        pin:Hide(); pin.node = nil
+        miniPool[#miniPool + 1] = pin
+    end
 end
 
 -- Casilla en el propio mapa para encender o apagar los nodos
@@ -327,6 +417,20 @@ T:OnInit(function()
         end
         if fromObject then N:Record(h.name) end
     end)
+
+    -- Minimapa: se recoloca a menudo mientras te mueves o giras
+    if T.settings.minimapNodes == nil then T.settings.minimapNodes = true end
+    if Minimap then
+        local acc = 0
+        local ticker = CreateFrame("Frame")
+        ticker:SetScript("OnUpdate", function(_, elapsed)
+            acc = acc + elapsed
+            if acc < 0.1 then return end
+            acc = 0
+            local ok = pcall(N.RefreshMinimap, N)
+            if not ok then HideMiniPins() end
+        end)
+    end
 
     -- Mapa del mundo
     if WorldMapFrame then

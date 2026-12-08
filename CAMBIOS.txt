@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.45
+--------------------------------------------------------------
+Novedades:
+  * Los nodos recolectados salen también en el minimapa, en su sitio
+    según dónde estés. Tienen en cuenta el zoom, si estás dentro de
+    un edificio, si el minimapa gira y si es cuadrado. Pasando el
+    ratón se ve la misma información que en el mapa.
+  * Se encienden y apagan en Calidad de vida ("También en el
+    minimapa") o con /sf nodos minimapa.
+
+--------------------------------------------------------------
  v0.2.44
 --------------------------------------------------------------
 Novedades:

@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.44"
+T.version = "0.2.45"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -259,6 +259,11 @@ SlashCmdList.STONKS = function(msg)
     elseif msg == "nodos" or msg == "nodes" then
         T.Nodes:SetMapNodes(not T.settings.mapNodes)
         T:Print(Tr["nodos en el mapa: "] .. (T.settings.mapNodes and ("|cff40ff40" .. Tr["activado"] .. "|r") or ("|cffff4040" .. Tr["desactivado"] .. "|r")))
+    elseif msg == "nodos minimapa" or msg == "nodes minimap" then
+        T.settings.minimapNodes = not (T.settings.minimapNodes ~= false)
+        T.Nodes:RefreshMinimap()
+        T:Fire("QOL_UPDATED")
+        T:Print(Tr["nodos en el minimapa: "] .. (T.settings.minimapNodes and ("|cff40ff40" .. Tr["activado"] .. "|r") or ("|cffff4040" .. Tr["desactivado"] .. "|r")))
     elseif msg == "nodos borrar" or msg == "nodes clear" then
         T.Nodes:Clear()
         T:Print(Tr["nodos del mapa borrados."])

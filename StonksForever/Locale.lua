@@ -611,6 +611,9 @@ local EN = {
     ["nodos en el mapa: "] = "nodes on the map: ",
     ["nodos del mapa borrados."] = "map nodes deleted.",
     ["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"] = "  /sf nodes  - show or hide gathered nodes on the map (/sf nodes clear)",
+    ["También en el minimapa"] = "Also on the minimap",
+    ["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."] = "Nearby nodes also show on the minimap, in their place relative to you.",
+    ["nodos en el minimapa: "] = "nodes on the minimap: ",
 }
 
 local LANGS = { es = true, en = true }

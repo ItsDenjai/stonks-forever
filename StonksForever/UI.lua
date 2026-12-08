@@ -2005,6 +2005,9 @@ function UI:BuildQoL(p)
     OptCheck(p, 4, -238, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
         Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."],
         function(on) if T.Nodes then T.Nodes:SetMapNodes(on) end end)
+    qol.miniNodes = OptCheck(p, 28, -262, "minimapNodes", Tr["También en el minimapa"],
+        Tr["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."],
+        function() if T.Nodes and T.Nodes.RefreshMinimap then T.Nodes:RefreshMinimap() end end)
 
     -- Vista previa: lo que se vendería ahora
     local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", half + 20, -4)
@@ -2029,6 +2032,8 @@ function UI:RefreshQoL()
     qol.onlyVendor:SetEnabled(s.sellGreens and true or false)
     qol.onlyVendor.label:SetTextColor(s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5)
     qol.guild:SetEnabled(s.autoRepair and true or false)
+    qol.miniNodes:SetEnabled(s.mapNodes and true or false)
+    qol.miniNodes.label:SetTextColor(s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5)
     qol.guild.label:SetTextColor(s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5)
 
     local euiJ, euiR = T.QoL:EUIHandlesJunk(), T.QoL:EUIHandlesRepair()

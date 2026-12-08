@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.45
+--------------------------------------------------------------
+New:
+  * Gathered nodes now also show on the minimap, in their place
+    relative to you. They follow the zoom, whether you're indoors,
+    whether the minimap rotates and whether it's square. Hovering
+    shows the same info as on the map.
+  * Turn them on or off in Quality of life ("Also on the minimap")
+    or with /sf nodes minimap.
+
+--------------------------------------------------------------
  v0.2.44
 --------------------------------------------------------------
 New:
