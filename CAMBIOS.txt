@@ -3,6 +3,25 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.51
+--------------------------------------------------------------
+Novedades:
+  * Las 30 hierbas tienen ya su probabilidad real en WoW Forever
+    (datos de Wowhead), con lo que dan de más:
+    - Semillas de hierba (común, inusual, escasas): ~1% en todas.
+    - Liquen con volantes (~6-8%): de Raíz de tierra a Alga
+      estranguladora.
+    - Sombrerrosa (~6-11%): de Vidarraíz a Lágrimas de Arthas.
+    - Estranguladora (~11-12%): de Solea a Loto negro.
+    - Loto mortal: Salviargenta de montaña y las hierbas nuevas.
+    - Cardoveloz (Marregal 22%, Brezospina 42%) y Atriplex salvaje
+      (Loto cárdeno 11%).
+  * Hierbas nuevas de Forever: Demonsage (Salvia demoníaca) y
+    Marefoil (Hojapesadilla).
+  * Arreglo: Vibrisa de Khadgar y Loto cárdeno no se reconocían
+    porque el nodo no se llama igual que la hierba.
+
+--------------------------------------------------------------
  v0.2.50
 --------------------------------------------------------------
 Novedades:

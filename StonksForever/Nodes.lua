@@ -67,11 +67,55 @@ local HERBS = {
     2447, 765, 2449, 785, 2450, 3820, 2453, 3355, 3369, 3356, 3357, 3818, 3821, 3358, 3819,
     4625, 8831, 8836, 8838, 8839, 8845, 8846, 13464, 13463, 13465, 13466, 13467, 13468,
 }
-local HERB_EXTRA = {
-    [785]  = { 2452 },   -- Marregal: a veces Cardo veloz
-    [2450] = { 2452 },   -- Brezospina: a veces Cardo veloz
-    [8831] = { 8153 },   -- Loto cárdeno: a veces Vid salvaje
+-- Hierbas con datos de Wowhead para WoW Forever (diciembre 2026): { hierba, %, { extra, % [, cantidad] }... }
+-- Materiales nuevos de Forever que salen de las hierbas:
+local SEED1, SEED2, SEED2B, SEED3 = 268415, 268416, 268417, 268418   -- Semillas de hierba común / inusual / inusuales / escasas
+local LICHEN, ROSECAP, STRANGLER, DEATHLOTUS = 249399, 249424, 249274, 248822 -- Liquen con volantes, Sombrerrosa, Estranguladora, Loto mortal
+local function H(herb, pct, ...)
+    local out = { { herb, pct >= 90 and "main" or "some", pct, herb == 13468 and nil or "1-3" } }
+    for _, x in ipairs({ ... }) do
+        local p = x[2]
+        out[#out + 1] = { x[1], p >= 90 and "main" or p >= 20 and "some" or "rare", p, x[3] }
+    end
+    return out
+end
+local HERB_DATA = {
+    { { "Flor de paz", "Peacebloom" }, H(2447, 99.9, { SEED1, 1.1 }) },
+    { { "Hojaplata", "Silverleaf" }, H(765, 99.9, { SEED1, 1.2 }) },
+    { { "Raíz de tierra", "Earthroot" }, H(2449, 99.4, { LICHEN, 8.4 }, { SEED1, 1.1 }) },
+    { { "Marregal", "Mageroyal" }, H(785, 97.6, { 2452, 21.6, "1-3" }, { LICHEN, 7.9 }, { SEED2, 1.1 }) },
+    { { "Brezospina", "Briarthorn" }, H(2450, 96.1, { 2452, 41.5, "1-3" }, { LICHEN, 7.7 }, { SEED2, 1.1 }) },
+    { { "Hierba cardenal", "Bruiseweed" }, H(2453, 99.6, { LICHEN, 7.8 }, { SEED2, 1.1 }) },
+    { { "Acérita salvaje", "Wild Steelbloom" }, H(3355, 99.7, { LICHEN, 6.5 }, { SEED2, 1.1 }) },
+    { { "Sangrerregia", "Kingsblood" }, H(3356, 99.6, { LICHEN, 6.4 }, { SEED2, 1.1 }) },
+    { { "Musgo de tumba", "Grave Moss" }, H(3369, 99.6, { LICHEN, 5.9 }, { SEED2, 1.2 }) },
+    { { "Alga estranguladora", "Stranglekelp" }, H(3820, 99.5, { LICHEN, 7.3 }, { SEED2, 1.1 }) },
+    { { "Vidarraíz", "Liferoot" }, H(3357, 99.4, { ROSECAP, 9.5 }, { SEED2B, 1.1 }) },
+    { { "Pálida", "Fadeleaf" }, H(3818, 99.5, { ROSECAP, 9.7 }, { SEED2B, 1.2 }) },
+    { { "Espina de oro", "Goldthorn" }, H(3821, 99.5, { ROSECAP, 9.4 }, { SEED3, 1.1 }) },
+    { { "Vibrisa de Khadgar", "Mostacho de Khadgar", "Khadgar's Whisker" }, H(3358, 99.5, { ROSECAP, 9.2 }, { SEED2B, 1.0 }) },
+    { { "Invernalia", "Wintersbite" }, H(3819, 99.3, { ROSECAP, 11.1 }, { SEED2B, 1.0 }) },
+    { { "Flor de fuego", "Firebloom" }, H(4625, 99.4, { ROSECAP, 8.1 }, { SEED3, 0.9 }) },
+    { { "Loto cárdeno", "Loto morado", "Purple Lotus" }, H(8831, 98.9, { 8153, 10.7, "1-3" }, { ROSECAP, 8.6 }, { SEED3, 1.2 }) },
+    { { "Lágrimas de Arthas", "Arthas' Tears" }, H(8836, 99.2, { ROSECAP, 6.1 }, { SEED3, 1.1 }) },
+    { { "Solea", "Sungrass" }, H(8838, 99.2, { STRANGLER, 11.0 }, { SEED3, 1.0 }) },
+    { { "Carolina", "Blindweed" }, H(8839, 99.1, { STRANGLER, 11.3 }, { SEED3, 1.3 }) },
+    { { "Champiñón fantasma", "Ghost Mushroom" }, H(8845, 98.2, { STRANGLER, 11.6 }, { SEED3, 1.1 }) },
+    { { "Gromsanguina", "Gromsblood" }, H(8846, 98.1, { STRANGLER, 12.5 }, { SEED3, 1.0 }) },
+    { { "Sansam dorado", "Golden Sansam" }, H(13464, 99.3, { STRANGLER, 11.4 }, { SEED3, 0.9 }) },
+    { { "Hojasueño", "Dreamfoil" }, H(13463, 99.0, { STRANGLER, 11.4 }, { SEED3, 1.1 }) },
+    { { "Salviargenta de montaña", "Mountain Silversage" }, H(13465, 99.1, { STRANGLER, 11.7 }, { SEED3, 1.2 }, { DEATHLOTUS, 0.4 }) },
+    { { "Flor de peste", "Plaguebloom" }, H(13466, 98.7, { STRANGLER, 12.1 }, { SEED3, 1.3 }) },
+    { { "Setelo", "Icecap" }, H(13467, 98.9, { STRANGLER, 11.9 }, { SEED3, 1.1 }) },
+    { { "Loto negro", "Black Lotus" }, H(13468, 99.4, { STRANGLER, 12.4 }) },
+    -- Hierbas nuevas de Forever (en español aún no sé cómo se llama el nodo: pruebo el nombre de la hierba)
+    { { "Demonsage", "Salvia demoníaca" }, H(13465, 93.8, { 248821, 88.4, "1-3" }, { STRANGLER, 12.4 }, { DEATHLOTUS, 7.2 }) },
+    { { "Marefoil", "Hojapesadilla" }, H(13463, 92.2, { 248823, 89.5, "1-3" }, { STRANGLER, 11.6 }, { DEATHLOTUS, 6.9 }, { 13468, 0.4 }) },
 }
+local HERB_NODES = {}   -- nombre del nodo en minúsculas -> lista
+for _, e in ipairs(HERB_DATA) do
+    for _, name in ipairs(e[1]) do HERB_NODES[name:lower()] = e[2] end
+end
 
 local herbByName
 local function HerbByName(name)
@@ -92,12 +136,11 @@ function N:Drops(name)
     if not name or name == "" then return nil end
     local v = VEINS[name]
     if v then return v end
+    v = HERB_NODES[name:lower()]
+    if v then return v end
+    -- Hierba sin datos: el nodo se llama como la hierba
     local herb = HerbByName(name)
-    if herb then
-        local out = { { herb, "main" } }
-        for _, x in ipairs(HERB_EXTRA[herb] or {}) do out[#out + 1] = { x, "some" } end
-        return out
-    end
+    if herb then return { { herb, "main" } } end
     return nil
 end
 
@@ -478,7 +521,7 @@ T:OnInit(function()
         local seen = {}
         for _, id in ipairs(HERBS) do seen[id] = true end
         for _, list in pairs(VEINS) do for _, d in ipairs(list) do seen[d[1]] = true end end
-        for _, list in pairs(HERB_EXTRA) do for _, id in ipairs(list) do seen[id] = true end end
+        for _, list in pairs(HERB_NODES) do for _, d in ipairs(list) do seen[d[1]] = true end end
         for id in pairs(seen) do C_Item.RequestLoadItemDataByID(id) end
     end
     GameTooltip:HookScript("OnShow", SafeAdd)

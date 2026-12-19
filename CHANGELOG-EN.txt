@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.51
+--------------------------------------------------------------
+New:
+  * All 30 herbs now have their real WoW Forever chances (Wowhead
+    data), with their extra drops:
+    - Herb seeds (common, uncommon, rare): ~1% on all of them.
+    - Frilled lichen (~6-8%): Earthroot to Stranglekelp.
+    - Rosecap (~6-11%): Liferoot to Arthas' Tears.
+    - Strangler (~11-12%): Sungrass to Black Lotus.
+    - Death lotus: Mountain Silversage and the new herbs.
+    - Swiftthistle (Mageroyal 22%, Briarthorn 42%) and Wildvine
+      (Purple Lotus 11%).
+  * New Forever herbs: Demonsage and Marefoil.
+  * Fix: Khadgar's Whisker and Purple Lotus weren't recognized in
+    Spanish because the node isn't named like the herb.
+
+--------------------------------------------------------------
  v0.2.50
 --------------------------------------------------------------
 New:
