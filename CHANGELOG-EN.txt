@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.48
+--------------------------------------------------------------
+Changes:
+  * Nodes on the map and minimap: instead of the item icon, a
+    colored ring with a hollow center (orange for veins, green for
+    herbs). It marks the spot without covering the node that spawns.
+  * On the minimap the rings let the mouse through, so the game's
+    own node tooltip still shows. On the world map, hovering still
+    shows the Stonks info.
+
+--------------------------------------------------------------
  v0.2.47
 --------------------------------------------------------------
 Changes:

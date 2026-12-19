@@ -3,6 +3,17 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.48
+--------------------------------------------------------------
+Cambios:
+  * Nodos en el mapa y el minimapa: en vez del icono del objeto, un
+    anillo de color con el centro hueco (naranja los filones, verde
+    las hierbas). Marca el sitio sin tapar el nodo que aparezca.
+  * En el minimapa los anillos dejan pasar el ratón, así que el
+    tooltip del nodo del juego se sigue viendo. En el mapa grande,
+    pasando el ratón, sigue saliendo la información de Stonks.
+
+--------------------------------------------------------------
  v0.2.47
 --------------------------------------------------------------
 Cambios:
