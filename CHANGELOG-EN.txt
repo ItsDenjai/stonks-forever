@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.6
+--------------------------------------------------------------
+- Fixed the mail "Open all" button: it now waits for the server before continuing, empties letters with several items, fetches more letters when the inbox had over 50, and shows up even if the client has a hidden native button.
+
+--------------------------------------------------------------
  v0.3.5
 --------------------------------------------------------------
 New (Stonks Desktop):

@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.6
+--------------------------------------------------------------
+- Arreglado el botón «Abrir todo» del correo: ahora espera la respuesta del servidor antes de seguir, recoge las cartas con varios objetos hasta vaciarlas, pide más cartas si la bandeja tenía más de 50 y aparece aunque el cliente tenga un botón propio oculto.
+
+--------------------------------------------------------------
  v0.3.5
 --------------------------------------------------------------
 Novedades (Stonks Desktop):

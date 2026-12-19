@@ -125,40 +125,87 @@ end
 -- Abrir todo el correo
 ----------------------------------------------------------------------
 local opening = false
+local waiting, waitToken = false, 0
+local took, tries, lastSig, refetch = 0, 0, nil, 0
 local function FreeSlots() return T.Inventory and T.Inventory:FreeSlots() or 99 end
+
+local function Finish(msg)
+    opening, waiting = false, false
+    if msg then T:Print(msg) end
+    if took > 0 then T:Print((Tr["correo abierto: %d cartas."]):format(took)) end
+end
+
+-- Busca la última carta con oro u objetos (sin contra reembolso)
+local function NextMail()
+    local n = GetInboxNumItems() or 0
+    for i = n, 1, -1 do
+        local ok, _, _, _, _, money, cod, _, itemCount = pcall(GetInboxHeaderInfo, i)
+        if ok and (cod or 0) == 0 and ((money or 0) > 0 or (itemCount or 0) > 0) then
+            return i, money or 0, itemCount or 0
+        end
+    end
+end
+
+local Step
+-- Espera a que el servidor confirme (MAIL_INBOX_UPDATE / bolsas) o a un tiempo máximo
+local function Wait(timeout)
+    waiting = true
+    waitToken = waitToken + 1
+    local tok = waitToken
+    C_Timer.After(timeout or 1.5, function()
+        if opening and waiting and tok == waitToken then waiting = false; Step() end
+    end)
+end
+function X:_MailEvent()
+    if opening and waiting then
+        waiting = false
+        waitToken = waitToken + 1
+        C_Timer.After(0.15, function() if opening and not waiting then Step() end end)
+    end
+end
+
+Step = function()
+    if not opening then return end
+    if not (MailFrame and MailFrame:IsShown()) then return Finish() end
+    local idx, money, items = NextMail()
+    if not idx then
+        -- La bandeja muestra 50 cartas como máximo: pedimos más si quedan en el servidor
+        local shown, total = GetInboxNumItems()
+        if total and shown and total > shown and refetch < 5 and CheckInbox then
+            refetch = refetch + 1
+            CheckInbox()
+            return Wait(3)
+        end
+        return Finish()
+    end
+    if items > 0 and money == 0 and (FreeSlots() or 99) == 0 then
+        return Finish(Tr["bolsas llenas: paro de abrir el correo."])
+    end
+    -- Si la misma carta no cambia tras varios intentos, paramos para no quedarnos en bucle
+    local sig = idx .. ":" .. money .. ":" .. items .. ":" .. (GetInboxNumItems() or 0)
+    if sig == lastSig then
+        tries = tries + 1
+        if tries >= 4 then return Finish() end
+    else
+        tries, lastSig = 0, sig
+        took = took + 1
+    end
+    if money > 0 then TakeInboxMoney(idx) else AutoLootMailItem(idx) end
+    Wait(1.5)
+end
 
 function X:OpenAllMail()
     if opening or not GetInboxNumItems then return end
-    opening = true
-    local idx = GetInboxNumItems() or 0
-    local took = 0
-    local function step()
-        if not opening then return end
-        if not (MailFrame and MailFrame:IsShown()) or idx < 1 then
-            opening = false
-            if took > 0 then T:Print((Tr["correo abierto: %d cartas."]):format(took)) end
-            return
-        end
-        local ok, _, _, _, _, money, cod, _, itemCount = pcall(GetInboxHeaderInfo, idx)
-        if ok and (cod or 0) == 0 and ((money or 0) > 0 or (itemCount or 0) > 0) then
-            if (itemCount or 0) > 0 and FreeSlots() == 0 then
-                opening = false
-                T:Print(Tr["bolsas llenas: paro de abrir el correo."])
-                return
-            end
-            if (itemCount or 0) > 0 then AutoLootMailItem(idx) else TakeInboxMoney(idx) end
-            took = took + 1
-        end
-        idx = idx - 1
-        C_Timer.After(0.35, step)
-    end
-    step()
+    opening, waiting = true, false
+    took, tries, lastSig, refetch = 0, 0, nil, 0
+    Step()
 end
 
 local function AddMailButton()
     if X.mailButton or not InboxFrame then return end
-    -- El cliente moderno ya trae "Abrir todo": no duplicamos el botón
-    if _G.OpenAllMail then return end
+    -- Si el cliente ya muestra su propio "Abrir todo", no duplicamos el botón
+    local native = _G.OpenAllMail
+    if type(native) == "table" and native.IsShown and native:IsShown() then return end
     local b = T.UI.H.Button(InboxFrame, Tr["Abrir todo"], 100, function() X:OpenAllMail() end)
     b:SetPoint("BOTTOM", InboxFrame, "BOTTOM", -10, 100)
     b:SetScript("OnEnter", function(self)
@@ -242,8 +289,11 @@ end
 
 T:OnInit(function()
     T:On("MAIL_SHOW", function() C_Timer.After(0.2, AddMailButton) end)
-    T:On("MAIL_CLOSED", function() opening = false end)
-    T:On("MAIL_INBOX_UPDATE", function() if shop and shop:IsShown() then X:RefreshShop() end end)
-    T:On("BAG_UPDATE_DELAYED", function() if shop and shop:IsShown() then C_Timer.After(1.2, function() X:RefreshShop() end) end end)
+    T:On("MAIL_CLOSED", function() if opening then Finish() end end)
+    T:On("MAIL_INBOX_UPDATE", function()
+        X:_MailEvent()
+        if shop and shop:IsShown() then X:RefreshShop() end
+    end)
+    T:On("BAG_UPDATE_DELAYED", function() X:_MailEvent(); if shop and shop:IsShown() then C_Timer.After(1.2, function() X:RefreshShop() end) end end)
     pcall(BuildOptions)
 end)

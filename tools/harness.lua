@@ -356,14 +356,19 @@ try("Extras", function()
     X:ShowShopping(r)
     assert(_G.StonksForeverShoppingList:IsShown(), "lista de la compra")
     InboxFrame = CreateFrame("Frame", "InboxFrame"); MailFrame = CreateFrame("Frame", "MailFrame")
-    function GetInboxNumItems() return 2 end
-    function GetInboxHeaderInfo(i) return nil, nil, "x", "y", 100, 0, 3, 0 end
-    local took = 0
-    function TakeInboxMoney() took = took + 1 end
-    function AutoLootMailItem() took = took + 1 end
+    -- Bandeja simulada: oro, objetos (3 que salen de uno en uno), contra reembolso y vacía
+    local inbox = { { money = 100, items = 0 }, { money = 0, items = 3 }, { money = 50, items = 0, cod = 10 }, { money = 0, items = 0 } }
+    MailFrame:Show()
+    function GetInboxNumItems() return #inbox, #inbox end
+    function GetInboxHeaderInfo(i) local m = inbox[i]; return nil, nil, "x", "y", m.money, m.cod or 0, 3, m.items end
+    local function clean(i) local m = inbox[i]; if m.money == 0 and m.items == 0 then table.remove(inbox, i) end; fire("MAIL_INBOX_UPDATE") end
+    local calls = 0
+    function TakeInboxMoney(i) calls = calls + 1; inbox[i].money = 0; clean(i) end
+    function AutoLootMailItem(i) calls = calls + 1; inbox[i].items = inbox[i].items - 1; clean(i) end
     fire("MAIL_SHOW"); runTimers()
-    X:OpenAllMail(); runTimers()
-    assert(took == 2, "cartas abiertas: " .. took)
+    X:OpenAllMail(); runTimers(50)
+    assert(#inbox == 2, "quedan cartas sin abrir: " .. #inbox)
+    assert(calls == 4, "llamadas al correo: " .. calls)
 end)
 
 -- Comandos
