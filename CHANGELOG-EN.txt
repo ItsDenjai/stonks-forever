@@ -3,6 +3,20 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.50
+--------------------------------------------------------------
+New:
+  * The addon learns what each node gives from your own gathering:
+    it records what's in the loot of every vein or herb.
+    - After 5 gathers of a node it works out your percentages and
+      shows them in the tooltip (in blue) where Wowhead has no data,
+      like herbs.
+    - If you get something that wasn't on the list (a new Forever
+      material), it's added automatically, with its percentage.
+    - The tooltip says how many times you've gathered that node.
+    - It's saved for the whole account.
+
+--------------------------------------------------------------
  v0.2.49
 --------------------------------------------------------------
 New:

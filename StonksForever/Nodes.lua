@@ -103,6 +103,77 @@ end
 
 local KIND_LABEL = { some = "a veces", rare = "raro" }
 
+----------------------------------------------------------------------
+-- Probabilidades aprendidas de tus propias recolectas
+-- T.db.nodeStats[nombre del nodo] = { n = recolectas, items = { [id] = { hits, qty } } }
+----------------------------------------------------------------------
+local LEARN_MIN = 5   -- con menos recolectas no damos porcentajes propios
+
+local function Stats(name)
+    T.db.nodeStats = T.db.nodeStats or {}
+    return T.db.nodeStats[name]
+end
+
+-- Apunta lo que hay en la ventana de botín como resultado de recolectar "name"
+function N:Learn(name)
+    if not name or not GetNumLootItems then return end
+    local got = {}
+    for i = 1, GetNumLootItems() do
+        local ok, id, qty = pcall(function()
+            local link = GetLootSlotLink(i)
+            local itemID = link and T.ItemIDFromLink(link)
+            local _, _, q = GetLootSlotInfo(i)
+            return itemID, q
+        end)
+        if ok and id then got[id] = (got[id] or 0) + ((type(qty) == "number" and qty > 0) and qty or 1) end
+    end
+    if not next(got) then return end
+    T.db.nodeStats = T.db.nodeStats or {}
+    local s = T.db.nodeStats[name]
+    if not s then s = { n = 0, items = {} }; T.db.nodeStats[name] = s end
+    s.n = s.n + 1
+    for id, q in pairs(got) do
+        local e = s.items[id]
+        if not e then e = { hits = 0, qty = 0 }; s.items[id] = e end
+        e.hits = e.hits + 1
+        e.qty = e.qty + q
+    end
+end
+
+-- Lo que da un nodo: los datos fijos (Wowhead) completados con lo aprendido.
+-- Devuelve la lista y cuántas veces lo has recolectado.
+function N:FullDrops(name)
+    local base = self:Drops(name)
+    if not base then return nil, 0 end
+    local s = Stats(name)
+    local n = s and s.n or 0
+    local learned = n >= LEARN_MIN
+    local out, seen = {}, {}
+    for _, d in ipairs(base) do
+        local id, kind, pct, stack = d[1], d[2], d[3], d[4]
+        seen[id] = true
+        local mine = false
+        if not pct and learned and s.items[id] then
+            pct = s.items[id].hits / n * 100
+            mine = true
+        end
+        out[#out + 1] = { id, kind, pct, stack, mine }
+    end
+    -- Cosas que te han salido y no estaban en la lista (materiales nuevos de Forever...)
+    if learned then
+        local extra = {}
+        for id, e in pairs(s.items) do
+            if not seen[id] then
+                local pct = e.hits / n * 100
+                extra[#extra + 1] = { id, pct >= 20 and "some" or "rare", pct, nil, true }
+            end
+        end
+        table.sort(extra, function(a, b) return a[3] > b[3] end)
+        for _, d in ipairs(extra) do out[#out + 1] = d end
+    end
+    return out, n
+end
+
 local function AddNodeLines(tt)
     if not T.settings or not T.settings.tooltip or tt.stonksNode then return end
     local line = _G[tt:GetName() .. "TextLeft1"]
@@ -116,7 +187,8 @@ local function AddNodeLines(tt)
     N.lastHover = { name = text, t = GetTime() }
     tt:AddLine(" ")
     tt:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. Tr["puede dar:"] .. "|r")
-    N:AddDropLines(tt, drops)
+    local full, n = N:FullDrops(text)
+    N:AddDropLines(tt, full or drops, n)
     tt:Show()
 end
 
@@ -128,13 +200,15 @@ local function Pct(p)
 end
 
 -- Líneas "objeto x1-2 (38%) ... precio" de lo que da un nodo
-function N:AddDropLines(tt, drops)
+function N:AddDropLines(tt, drops, gathered)
+    local anyMine = false
     for _, d in ipairs(drops) do
-        local id, kind, pct, stack = d[1], d[2], d[3], d[4]
+        local id, kind, pct, stack, mine = d[1], d[2], d[3], d[4], d[5]
+        if mine then anyMine = true end
         local _, minPrice = T.Prices:Get(id)
         local name = T.ItemName(id) .. (stack and (" |cffaaaaaax" .. stack .. "|r") or "")
         local tag
-        if pct then tag = "  |cff888888" .. Pct(pct) .. "|r"
+        if pct then tag = "  " .. (mine and "|cff40c0ff" or "|cff888888") .. Pct(pct) .. "|r"
         else tag = KIND_LABEL[kind] and ("  |cff888888(" .. Tr[KIND_LABEL[kind]] .. ")|r") or "" end
         local right = minPrice and T.Money(minPrice) or ("|cff888888" .. Tr["sin precio"] .. "|r")
         if kind == "main" then
@@ -142,6 +216,12 @@ function N:AddDropLines(tt, drops)
         else
             tt:AddDoubleLine("  " .. name .. tag, right, 0.75, 0.75, 0.75, 1, 1, 1)
         end
+    end
+    if gathered and gathered > 0 then
+        local txt = (Tr["Has recolectado este nodo %d veces"]):format(gathered)
+        if gathered < LEARN_MIN then txt = txt .. (Tr[" (con %d calculo tus %%)"]):format(LEARN_MIN)
+        elseif anyMine then txt = txt .. Tr["  ·  |cff40c0ffazul|r = tus datos"] end
+        tt:AddLine("  " .. txt, 0.55, 0.55, 0.55)
     end
 end
 
@@ -224,11 +304,11 @@ local function PinTooltip(pin)
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     GameTooltip:AddLine(n.name, 1, 0.82, 0)
     GameTooltip:AddLine((Tr["Recolectado %d veces  ·  última %s"]):format(n.count or 1, T.Ago(n.last)), 0.8, 0.8, 0.8)
-    local drops = N:Drops(n.name)
+    local drops, gathered = N:FullDrops(n.name)
     if drops then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. Tr["puede dar:"] .. "|r")
-        N:AddDropLines(GameTooltip, drops)
+        N:AddDropLines(GameTooltip, drops, gathered)
     end
     GameTooltip:Show()
 end
@@ -426,9 +506,14 @@ T:OnInit(function()
         local name = sentName
         sentName, sentGUID = nil, nil
         N:Record(name)
+        N.pendingGather = { name = name, t = GetTime() }
     end)
     -- Por si el cliente no avisa del lanzamiento: el último nodo que miraste, al abrirse el botín
     T:On("LOOT_OPENED", function()
+        -- Recolecta detectada por el hechizo: aprendemos del botín
+        local pg = N.pendingGather
+        N.pendingGather = nil
+        if pg and GetTime() - pg.t < 6 then N:Learn(pg.name); return end
         local h = N.lastHover
         if not h or GetTime() - h.t > 6 then return end
         -- Solo si el botín viene de un objeto del mundo (no de un bicho)
@@ -442,7 +527,7 @@ T:OnInit(function()
                 if ok and isObj then fromObject = true; break end
             end
         end
-        if fromObject then N:Record(h.name) end
+        if fromObject then N:Record(h.name); N:Learn(h.name) end
     end)
 
     -- Minimapa: se recoloca a menudo mientras te mueves o giras

@@ -3,6 +3,20 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.50
+--------------------------------------------------------------
+Novedades:
+  * El addon aprende qué da cada nodo con tus propias recolectas:
+    apunta lo que sale en el botín de cada filón o hierba.
+    - A partir de 5 recolectas de un nodo, calcula tus porcentajes y
+      los pone en el tooltip (en azul) donde Wowhead no tiene datos,
+      como las hierbas.
+    - Si te sale algo que no estaba en la lista (un material nuevo de
+      Forever), se añade solo, con su porcentaje.
+    - El tooltip dice cuántas veces has recolectado ese nodo.
+    - Se guarda para toda la cuenta.
+
+--------------------------------------------------------------
  v0.2.49
 --------------------------------------------------------------
 Novedades:

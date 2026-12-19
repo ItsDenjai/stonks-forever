@@ -623,6 +623,9 @@ local EN = {
     ["Aún no has conseguido nada."] = "Nothing gathered yet.",
     ["vendido"] = "sold",
     ["|cff888888y %d más...|r"] = "|cff888888and %d more...|r",
+    ["Has recolectado este nodo %d veces"] = "You've gathered this node %d times",
+    [" (con %d calculo tus %%)"] = " (at %d I'll work out your %%)",
+    ["  ·  |cff40c0ffazul|r = tus datos"] = "  ·  |cff40c0ffblue|r = your data",
 }
 
 local LANGS = { es = true, en = true }
