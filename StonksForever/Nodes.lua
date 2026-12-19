@@ -35,16 +35,30 @@ local RICHTHO = { { 10620, "main", 95.3 }, { 12365, "some", 37.6, "1-3" }, { URA
                   { 7910, "rare", 0.8 }, { 12361, "rare", 0.8 } }
 local DARKIRON = { { 11370, "main", 99.2 }, { URANINITE, "rare", 4.2 }, { VITRIOL, "rare", 1.0 },
                    { 11382, "rare", 0.6 }, { 11754, "rare", 0.4 } }
+local INCENDICITE = { { 3340, "main", 99.7 }, { PYRITE, "rare", 2.4 } }
+local BLOODSTONE  = { { 4278, "main", 100 } }
+local INDURIUM    = { { 5833, "main", 100 } }
+local OBSID_S = { { 22202, "main", 90.0 }, { 7076, "rare", 4.0 }, { 22203, "rare", 3.7 },
+                  { 12364, "rare", 1.1 }, { 12800, "rare", 0.9 }, { 12363, "rare", 0.3 } }
+local OBSID_L = { { 22202, "main", 48.9, "2-3" }, { 22203, "main", 39.0 }, { 7076, "rare", 9.3 },
+                  { 12800, "rare", 1.6 }, { 12363, "rare", 0.5 }, { 12364, "rare", 0.5 } }
+local HAKKARI = { { 10620, "main", 99.6 }, { 12365, "some", 38.5, "1-3" }, { 19774, "some", 35.6 },
+                  { 12363, "rare", 3.1 }, { 7910, "rare", 1.1 }, { 12364, "rare", 1.0 }, { 12800, "rare", 0.8 },
+                  { 12799, "rare", 0.7 }, { 12361, "rare", 0.6 } }
+-- Torio pesado (nuevo de Forever): Mena de torio pesado, Cristal vil y Torbernita también son nuevos
+local HEAVYTHO = { { 10620, "main", 89.8 }, { 248815, "main", 84.0 }, { 12365, "some", 34.7, "1-3" },
+                   { URANINITE, "rare", 3.7 }, { 248819, "rare", 2.8 }, { 248820, "rare", 2.3 },
+                   { 12799, "rare", 0.5 }, { 12361, "rare", 0.5 }, { 12364, "rare", 0.4 } }
 
 local VEINS = {
     ["Filón de cobre"] = COPPER, ["Copper Vein"] = COPPER,
     ["Filón de cobre pobre"] = COPPER, ["Poor Copper Vein"] = COPPER,
     ["Filón de estaño"] = TIN, ["Tin Vein"] = TIN,
     ["Filón de plata"] = SILVER, ["Silver Vein"] = SILVER,
-    ["Filón de incendicita"] = { { 3340, "main" } }, ["Incendicite Mineral Vein"] = { { 3340, "main" } },
-    ["Depósito de Petrosangre inferior"] = { { 4278, "main" } }, ["Lesser Bloodstone Deposit"] = { { 4278, "main" } },
+    ["Filón de incendicita"] = INCENDICITE, ["Incendicite Mineral Vein"] = INCENDICITE,
+    ["Depósito de Petrosangre inferior"] = BLOODSTONE, ["Lesser Bloodstone Deposit"] = BLOODSTONE,
     ["Depósito de hierro"] = IRON, ["Iron Deposit"] = IRON,
-    ["Filón de indurio"] = { { 5833, "main" } }, ["Indurium Mineral Vein"] = { { 5833, "main" } },
+    ["Filón de indurio"] = INDURIUM, ["Indurium Mineral Vein"] = INDURIUM,
     ["Filón de oro"] = GOLD, ["Gold Vein"] = GOLD,
     ["Filón de oro cubierto de moco"] = GOLD, ["Ooze Covered Gold Vein"] = GOLD,
     ["Depósito de mitril"] = MITHRIL, ["Mithril Deposit"] = MITHRIL,
@@ -56,10 +70,10 @@ local VEINS = {
     ["Filón de torio cubierto de moco"] = THORIUM, ["Ooze Covered Thorium Vein"] = THORIUM,
     ["Filón de torio enriquecido"] = RICHTHO, ["Rich Thorium Vein"] = RICHTHO,
     ["Filón de torio enriquecido cubierto de moco"] = RICHTHO, ["Ooze Covered Rich Thorium Vein"] = RICHTHO,
-    ["Filon de torio de Hakkari"] = RICHTHO, ["Filón de torio de Hakkari"] = RICHTHO, ["Hakkari Thorium Vein"] = RICHTHO,
-    ["Heavy Thorium Vein"] = RICHTHO,
-    ["Trozo pequeño de obsidiano"] = { { 22202, "main" } }, ["Small Obsidian Chunk"] = { { 22202, "main" } },
-    ["Trozo de Obsidiano grande"] = { { 22203, "main" }, { 22202, "some" } }, ["Large Obsidian Chunk"] = { { 22203, "main" }, { 22202, "some" } },
+    ["Filon de torio de Hakkari"] = HAKKARI, ["Filón de torio de Hakkari"] = HAKKARI, ["Hakkari Thorium Vein"] = HAKKARI,
+    ["Heavy Thorium Vein"] = HEAVYTHO, ["Filón de torio pesado"] = HEAVYTHO,
+    ["Trozo pequeño de obsidiano"] = OBSID_S, ["Small Obsidian Chunk"] = OBSID_S,
+    ["Trozo de Obsidiano grande"] = OBSID_L, ["Large Obsidian Chunk"] = OBSID_L,
 }
 
 -- Hierbas: el nodo se llama como la hierba. Algunas dan además otra planta.

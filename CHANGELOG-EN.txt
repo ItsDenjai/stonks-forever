@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.52
+--------------------------------------------------------------
+New:
+  * Every vein now has its real WoW Forever chances. Added the ones
+    that were missing:
+    - Incendicite (with Pyrite), Lesser Bloodstone and Indurium.
+    - Small and large Obsidian (with Essence of Earth and gems).
+    - Hakkari Thorium (Souldarite 36%).
+    - Heavy Thorium, new in Forever: Heavy Thorium Ore (84%),
+      Uraninite, Fel Crystal and Torbernite.
+
+--------------------------------------------------------------
  v0.2.51
 --------------------------------------------------------------
 New:

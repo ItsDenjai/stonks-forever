@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.52
+--------------------------------------------------------------
+Novedades:
+  * Todos los filones tienen ya su probabilidad real en WoW Forever.
+    Se añaden los que faltaban:
+    - Incendicita (con Pirita), Petrosangre inferior e Indurio.
+    - Obsidiano pequeño y grande (con Esencia de tierra y gemas).
+    - Torio de Hakkari (Almarita 36%).
+    - Torio pesado, nuevo de Forever: Mena de torio pesado (84%),
+      Uraninita, Cristal vil y Torbernita.
+
+--------------------------------------------------------------
  v0.2.51
 --------------------------------------------------------------
 Novedades:
