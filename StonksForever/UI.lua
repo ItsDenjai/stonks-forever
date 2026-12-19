@@ -1626,17 +1626,19 @@ function UI:BuildChars(p)
 
     local cw, gap = 182, 8
     chars.cGold  = Card(p, Tr["Oro total"], 0, cw)
-    chars.cCount = Card(p, Tr["Personajes"], (cw + gap), cw)
+    chars.cCount = Card(p, Tr["Valor de la cuenta"], (cw + gap), cw)
+    CardTip(chars.cCount, Tr["Valor de la cuenta"], Tr["El oro de todos tus personajes más lo que valen sus objetos (bolsas y banco) a precio de hoy. El banco de cada personaje se apunta al abrirlo."])
     chars.cToday = Card(p, Tr["Neto hoy"], (cw + gap) * 2, cw)
     chars.cWeek  = Card(p, Tr["Neto 7 días"], (cw + gap) * 3, W - 16 - (cw + gap) * 3)
 
     chars.list = List(p, {
-        { title = Tr["Personaje"], x = 4, w = 200 },
-        { title = Tr["Nivel"], x = 206, w = 50, justify = "RIGHT" },
-        { title = Tr["Oro"], x = 262, w = 120, justify = "RIGHT" },
-        { title = Tr["Neto hoy"], x = 388, w = 100, justify = "RIGHT" },
-        { title = Tr["Neto 7 días"], x = 494, w = 100, justify = "RIGHT" },
-        { title = Tr["Última vez"], x = 604, w = 120, justify = "RIGHT" },
+        { title = Tr["Personaje"], x = 4, w = 170 },
+        { title = Tr["Nivel"], x = 176, w = 40, justify = "RIGHT" },
+        { title = Tr["Oro"], x = 220, w = 110, justify = "RIGHT" },
+        { title = Tr["Objetos"], x = 334, w = 100, justify = "RIGHT" },
+        { title = Tr["Neto hoy"], x = 438, w = 90, justify = "RIGHT" },
+        { title = Tr["Neto 7 días"], x = 532, w = 90, justify = "RIGHT" },
+        { title = Tr["Última vez"], x = 626, w = 98, justify = "RIGHT" },
     }, 24)
     chars.list.box:SetPoint("TOPLEFT", 0, -92); chars.list.box:SetPoint("BOTTOMRIGHT", 0, 0)
 end
@@ -1649,10 +1651,15 @@ end
 function UI:RefreshChars()
     local L = T.Ledger
     local list = L:AllChars()
-    local gold, today, week = 0, 0, 0
-    for _, c in ipairs(list) do gold = gold + c.money; today = today + c.today; week = week + c.week end
+    local gold, today, week, items = 0, 0, 0, 0
+    local I = T.Inventory
+    for _, c in ipairs(list) do
+        gold = gold + c.money; today = today + c.today; week = week + c.week
+        c.items, c.hasBank = I:Value(T.db.chars[c.key])
+        items = items + c.items
+    end
     chars.cGold.value:SetText(T.Money(gold))
-    chars.cCount.value:SetText(#list)
+    chars.cCount.value:SetText(T.Money(gold + items))
     chars.cToday.value:SetText(Signed(today))
     chars.cWeek.value:SetText(Signed(week))
 
@@ -1660,9 +1667,10 @@ function UI:RefreshChars()
         row.cells[1]:SetText(ClassName(c.key, c.class) .. (c.me and Tr[" |cff4ce666(conectado)|r"] or ""))
         row.cells[2]:SetText(c.level or "?")
         row.cells[3]:SetText(T.Money(c.money))
-        row.cells[4]:SetText(Signed(c.today))
-        row.cells[5]:SetText(Signed(c.week))
-        row.cells[6]:SetText(c.me and Tr["ahora"] or T.Ago(c.lastSeen))
+        row.cells[4]:SetText(T.Money(c.items or 0) .. (c.hasBank and "" or " |cff888888*|r"))
+        row.cells[5]:SetText(Signed(c.today))
+        row.cells[6]:SetText(Signed(c.week))
+        row.cells[7]:SetText(c.me and Tr["ahora"] or T.Ago(c.lastSeen))
         row:SetScript("OnClick", function()
             L:SetFilter(c.key)
             UI:UpdateCharPicker()
@@ -1673,6 +1681,7 @@ function UI:RefreshChars()
             GameTooltip:AddLine(ClassName(c.key, c.class))
             GameTooltip:AddLine(Tr["Clic para ver su balance."], 0.7, 0.7, 0.7)
             if not c.me then GameTooltip:AddLine(Tr["Sus datos se actualizan al cerrar sesión con él."], 0.6, 0.6, 0.6, true) end
+            if not c.hasBank then GameTooltip:AddLine(Tr["* Sin su banco: abre el banco con este personaje para contarlo."], 0.6, 0.6, 0.6, true) end
             GameTooltip:Show()
         end)
     end)

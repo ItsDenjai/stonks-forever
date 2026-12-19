@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.2
+--------------------------------------------------------------
+Novedades (cuenta):
+  * Inventario de toda la cuenta: el addon apunta lo que lleva cada
+    personaje en las bolsas (siempre) y en el banco (al abrirlo).
+  * Tooltip: "En tu cuenta: 68" y, debajo, quién lo tiene y dónde
+    ("Den 20 + 45 banco · Padrastro 3").
+  * Cuenta: la tarjeta "Valor de la cuenta" suma el oro de todos tus
+    personajes y lo que valen sus objetos (bolsas y banco) a precio de
+    hoy. Nueva columna "Objetos" con el valor de cada personaje; un *
+    indica que aún no se ha contado su banco.
+
+--------------------------------------------------------------
  v0.3.1
 --------------------------------------------------------------
 Novedades (mercado):

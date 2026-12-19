@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.2
+--------------------------------------------------------------
+New (account):
+  * Account-wide inventory: the addon records what each character has
+    in their bags (always) and in their bank (when you open it).
+  * Tooltip: "On your account: 68" and, below, who has it and where
+    ("Den 20 + 45 bank · Padrastro 3").
+  * Account: the "Account value" card adds up the gold of all your
+    characters and what their items (bags and bank) are worth at
+    today's prices. New "Items" column with each character's value; a
+    * means their bank hasn't been counted yet.
+
+--------------------------------------------------------------
  v0.3.1
 --------------------------------------------------------------
 New (market):

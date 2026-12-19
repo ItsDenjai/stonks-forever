@@ -316,6 +316,20 @@ try("Market", function()
     M:SetWatch(2840, nil)
 end)
 
+-- Inventario de cuenta: bolsas, banco, tooltip y valor
+try("Inventory", function()
+    local I = T.Inventory
+    I:ScanBags()
+    local list, total = I:Counts(2770)
+    assert(total == 10, "cobre en bolsas: " .. tostring(total))
+    T.charDB.inv.bank[2770] = 5; T.charDB.inv.bankAt = time()
+    list, total = I:Counts(2770)
+    assert(total == 15, "con banco: " .. tostring(total))
+    I:TooltipLines(GameTooltip, 2770)
+    assert(I:Value(T.charDB) > 0, "valor de objetos")
+    T.UI:Show("chars"); T.UI:Refresh()
+end)
+
 -- Comandos
 for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)

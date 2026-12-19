@@ -656,6 +656,12 @@ local EN = {
     ["No sigues ningún objeto. Haz clic en un objeto de cualquier lista (o escribe /sf y su enlace) y pon el precio al que quieres que te avise."] = "You're not watching any item. Click an item in any list (or type /sf and its link) and set the price to be alerted at.",
     ["Precios de las últimas 2 h  ·  |cffffd100V|r: cómpralo y véndelo al vendedor  ·  clic: ver precio"] = "Prices from the last 2 h  ·  |cffffd100V|r: buy it and sell to a vendor  ·  click: see price",
     ["|cff4ce666verde|r: ya está por debajo de tu aviso  ·  clic: cambiar el aviso"] = "|cff4ce666green|r: already below your alert  ·  click: change the alert",
+    [" banco"] = " bank",
+    ["En tu cuenta"] = "On your account",
+    ["Valor de la cuenta"] = "Account value",
+    ["El oro de todos tus personajes más lo que valen sus objetos (bolsas y banco) a precio de hoy. El banco de cada personaje se apunta al abrirlo."] = "The gold of all your characters plus what their items (bags and bank) are worth at today's prices. Each character's bank is recorded when you open it.",
+    ["Objetos"] = "Items",
+    ["* Sin su banco: abre el banco con este personaje para contarlo."] = "* Bank not counted: open the bank with this character to include it.",
 }
 
 local LANGS = { es = true, en = true }

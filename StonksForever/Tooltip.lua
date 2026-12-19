@@ -126,6 +126,8 @@ local function AddLines(tt, itemID)
         -- Cadenas de más de un paso (p. ej. mena -> barra -> aleación)
         tt:AddLine(Tr["  Mejor cadena: "] .. A:PathText(e.path) .. " = " .. T.Money(e.best) .. Tr["/u"], 0.8, 0.8, 0.8, true)
     end
+    -- Cuántos tienes en toda la cuenta (bolsas y banco de cada personaje)
+    if T.Inventory then T.Inventory:TooltipLines(tt, itemID) end
     tt:AddLine(Tr["|cffffd100Recomendación:|r "] .. A:Recommendation(itemID), 1, 1, 1)
     tt:Show()
 end
