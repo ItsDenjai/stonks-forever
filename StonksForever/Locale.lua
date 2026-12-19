@@ -619,6 +619,10 @@ local EN = {
     ["Botón de Stonks en el minimapa"] = "Stonks minimap button",
     ["Clic izquierdo abre el panel; clic derecho, el menú rápido. También con /sf minimapa."] = "Left-click opens the panel; right-click, the quick menu. Also with /sf minimap.",
     ["%d nodos apuntados"] = "%d nodes saved",
+    ["Estimado"] = "Estimated",
+    ["Aún no has conseguido nada."] = "Nothing gathered yet.",
+    ["vendido"] = "sold",
+    ["|cff888888y %d más...|r"] = "|cff888888and %d more...|r",
 }
 
 local LANGS = { es = true, en = true }

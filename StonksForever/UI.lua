@@ -1476,10 +1476,11 @@ end
 -- Mini contador flotante mientras farmeas (se puede mover)
 ----------------------------------------------------------------------
 local tracker
+local TRACKER_W, TRACKER_ROWS, TRACKER_ROW_H = 250, 8, 16
 
 local function BuildTracker()
     tracker = Panel(UIParent, 0.05, 0.05, 0.07, 0.9)
-    tracker:SetSize(230, 62)
+    tracker:SetSize(TRACKER_W, 120)
     tracker:SetFrameStrata("MEDIUM")
     tracker:SetMovable(true); tracker:EnableMouse(true); tracker:SetClampedToScreen(true)
     tracker:RegisterForDrag("LeftButton")
@@ -1494,8 +1495,29 @@ local function BuildTracker()
 
     tracker.title = Text(tracker, "GameFontNormalSmall"); tracker.title:SetPoint("TOPLEFT", 8, -7)
     tracker.clock = Text(tracker, "GameFontHighlight", "RIGHT"); tracker.clock:SetPoint("TOPRIGHT", -8, -6)
-    tracker.total = Text(tracker, FONT); tracker.total:SetPoint("TOPLEFT", 8, -24); tracker.total:SetWidth(194)
-    tracker.rate = Text(tracker, FONT); tracker.rate:SetPoint("TOPLEFT", 8, -42); tracker.rate:SetWidth(118)
+    -- Cobrado (oro de verdad) y Estimado (lo que vale lo que llevas por vender)
+    tracker.cashL = Text(tracker, FONT); tracker.cashL:SetPoint("TOPLEFT", 8, -24)
+    tracker.cashV = Text(tracker, FONT, "RIGHT"); tracker.cashV:SetPoint("TOPRIGHT", -8, -24)
+    tracker.estL = Text(tracker, FONT); tracker.estL:SetPoint("TOPLEFT", 8, -39)
+    tracker.estV = Text(tracker, FONT, "RIGHT"); tracker.estV:SetPoint("TOPRIGHT", -8, -39)
+    tracker.rateL = Text(tracker, FONT); tracker.rateL:SetPoint("TOPLEFT", 8, -54)
+    tracker.rateV = Text(tracker, FONT, "RIGHT"); tracker.rateV:SetPoint("TOPRIGHT", -8, -54)
+    tracker.cashL:SetText(Tr["Cobrado"])
+    tracker.estL:SetText("|cffaaaaaa" .. Tr["Estimado"] .. "|r")
+    tracker.rateL:SetText(Tr["Por hora"])
+
+    -- Lista de lo que llevas farmeado
+    tracker.sep = tracker:CreateTexture(nil, "ARTWORK")
+    tracker.sep:SetColorTexture(0.4, 0.35, 0.1, 0.6); tracker.sep:SetHeight(1)
+    tracker.sep:SetPoint("TOPLEFT", 8, -71); tracker.sep:SetPoint("TOPRIGHT", -8, -71)
+    tracker.rows = {}
+    for i = 1, TRACKER_ROWS + 1 do
+        local l = Text(tracker, FONT); l:SetPoint("TOPLEFT", 8, -76 - (i - 1) * TRACKER_ROW_H); l:SetWidth(TRACKER_W - 90)
+        local r = Text(tracker, FONT, "RIGHT"); r:SetPoint("TOPRIGHT", -8, -76 - (i - 1) * TRACKER_ROW_H)
+        tracker.rows[i] = { l = l, r = r }
+    end
+    tracker.empty = Text(tracker, "GameFontDisableSmall"); tracker.empty:SetPoint("TOPLEFT", 8, -77)
+    tracker.empty:SetText(Tr["Aún no has conseguido nada."])
 
     local pause = Button(tracker, Tr["Pausa"], 58, function() T.Farm:TogglePause() end)
     pause:SetSize(58, 18); pause:SetPoint("BOTTOMRIGHT", -46, 5)
@@ -1517,6 +1539,25 @@ local function BuildTracker()
     end)
 end
 
+-- Lo conseguido en la sesión, de más a menos valor: { id, n, value }
+local function FarmItems(f)
+    local A = T.Analysis
+    local got = {}
+    for id, n in pairs(f.items or {}) do got[id] = (got[id] or 0) + n end
+    for id, n in pairs(f.gather or {}) do got[id] = (got[id] or 0) + n end
+    local list = {}
+    for id, n in pairs(got) do
+        local left = n - ((f.soldItems or {})[id] or 0)
+        local unit = A:RawValue(id)
+        list[#list + 1] = { id = id, n = n, value = unit and math.max(0, left) * unit or nil, sold = left <= 0 }
+    end
+    table.sort(list, function(a, b)
+        if (a.value or 0) ~= (b.value or 0) then return (a.value or 0) > (b.value or 0) end
+        return a.n > b.n
+    end)
+    return list
+end
+
 function UI:UpdateTracker()
     local F = T.Farm
     if not F or not F:IsActive() or T.settings.farmTrackerHidden then
@@ -1527,8 +1568,35 @@ function UI:UpdateTracker()
     local v = F:Value(F:Current())
     tracker.title:SetText(F:IsRunning() and Tr["|cff4ce666Farmeando|r"] or Tr["|cffffd100En pausa|r"])
     tracker.clock:SetText(T.Clock(v.secs))
-    tracker.total:SetText(Tr["Cobrado: "] .. T.Money(v.cash, true) .. "  |cffaaaaaa+~" .. T.Money(v.pending) .. "|r")
-    tracker.rate:SetText(v.cashPerHour and (T.Money(v.cashPerHour, true) .. Tr["/h"]) or "")
+    tracker.cashV:SetText(T.Money(v.cash, true))
+    tracker.estV:SetText("|cffaaaaaa" .. T.Money(v.pending) .. "|r")
+    if v.cashPerHour then
+        tracker.rateV:SetText(T.Money(v.cashPerHour, true) .. "  |cffaaaaaa(~" .. T.Money(v.perHour or 0) .. ")|r")
+    else
+        tracker.rateV:SetText("|cff888888" .. Tr["calculando..."] .. "|r")
+    end
+
+    local items = FarmItems(F:Current())
+    local shown = math.min(#items, TRACKER_ROWS)
+    for i, row in ipairs(tracker.rows) do
+        local it = items[i]
+        if i <= shown and it then
+            local _, _, _, icon = T.ItemInfo(it.id)
+            local ic = icon and ("|T" .. icon .. ":14:14:0:0:64:64:5:59:5:59|t ") or ""
+            row.l:SetText(ic .. T.ItemName(it.id) .. " |cffaaaaaax" .. it.n .. "|r")
+            if it.sold then row.r:SetText("|cff4ce666" .. Tr["vendido"] .. "|r")
+            else row.r:SetText(it.value and ("|cffaaaaaa" .. T.Money(it.value) .. "|r") or "|cff888888—|r") end
+            row.l:Show(); row.r:Show()
+        elseif i == shown + 1 and #items > shown then
+            row.l:SetText((Tr["|cff888888y %d más...|r"]):format(#items - shown)); row.r:SetText("")
+            row.l:Show(); row.r:Show()
+        else
+            row.l:Hide(); row.r:Hide()
+        end
+    end
+    tracker.empty:SetShown(#items == 0)
+    local lines = math.max(1, shown + (#items > shown and 1 or 0))
+    tracker:SetHeight(76 + lines * TRACKER_ROW_H + 30)
     tracker.pause:SetText(F:IsRunning() and Tr["Pausa"] or Tr["Seguir"])
     tracker:Show()
 end

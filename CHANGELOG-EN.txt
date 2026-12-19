@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.47
+--------------------------------------------------------------
+Changes:
+  * Clearer farming session tracker:
+    - "Cashed" (real gold) and "Estimated" (what your unsold loot is
+      worth) on separate lines, instead of "+~".
+    - Per hour: what you cashed and, in brackets, the total counting
+      the estimate. The first minutes show "calculating...".
+    - A list of what you've farmed: icon, amount and value, most
+      valuable first (up to 8; the rest, "and N more"). Items you
+      already sold show as "sold".
+
+--------------------------------------------------------------
  v0.2.46
 --------------------------------------------------------------
 Changes:

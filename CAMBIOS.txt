@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.47
+--------------------------------------------------------------
+Cambios:
+  * Contador de la sesión de farmeo, más claro:
+    - "Cobrado" (oro de verdad) y "Estimado" (lo que vale lo que
+      llevas por vender) en líneas separadas, en vez de "+~".
+    - Por hora: lo cobrado y, entre paréntesis, el total contando lo
+      estimado. Los primeros minutos pone "calculando...".
+    - Lista de lo que llevas farmeado: icono, cantidad y lo que vale,
+      de más a menos valor (hasta 8; el resto, "y N más"). Lo que ya
+      has vendido sale como "vendido".
+
+--------------------------------------------------------------
  v0.2.46
 --------------------------------------------------------------
 Cambios:
