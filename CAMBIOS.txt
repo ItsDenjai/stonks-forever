@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.5
+--------------------------------------------------------------
+Novedades (Stonks Desktop):
+  * Gráfica de precio de verdad al buscar un objeto: rejilla con
+    importes, fechas, un punto por día (pasa el ratón para ver su
+    precio) y una línea discontinua con el mínimo actual.
+  * Exportar a CSV para abrir en Excel (separador ";" y coma decimal):
+    - Balance diario (botón CSV junto a "Ver tabla").
+    - La lista de Objetos tal como la tengas filtrada y ordenada.
+    - Todos los precios del reino ("Exportar precios (CSV)").
+
+--------------------------------------------------------------
  v0.3.4
 --------------------------------------------------------------
 Novedades:

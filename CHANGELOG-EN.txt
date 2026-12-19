@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.5
+--------------------------------------------------------------
+New (Stonks Desktop):
+  * A real price chart when you search an item: grid with amounts,
+    dates, one dot per day (hover it to see its price) and a dashed
+    line with the current minimum.
+  * Export to CSV to open in Excel (";" separator and decimal comma):
+    - Daily balance (CSV button next to "View table").
+    - The Items list as you have it filtered and sorted.
+    - Every price on the realm ("Export prices (CSV)").
+
+--------------------------------------------------------------
  v0.3.4
 --------------------------------------------------------------
 New:
