@@ -347,6 +347,25 @@ try("FarmGoal", function()
     fire("BAG_UPDATE_DELAYED"); runTimers()
 end)
 
+-- Lista de la compra, correo y opciones
+try("Extras", function()
+    local X = T.Extras
+    assert(X.options, "panel de opciones")
+    X.options:Show()
+    local r = T.Recipes.all[1]
+    X:ShowShopping(r)
+    assert(_G.StonksForeverShoppingList:IsShown(), "lista de la compra")
+    InboxFrame = CreateFrame("Frame", "InboxFrame"); MailFrame = CreateFrame("Frame", "MailFrame")
+    function GetInboxNumItems() return 2 end
+    function GetInboxHeaderInfo(i) return nil, nil, "x", "y", 100, 0, 3, 0 end
+    local took = 0
+    function TakeInboxMoney() took = took + 1 end
+    function AutoLootMailItem() took = took + 1 end
+    fire("MAIL_SHOW"); runTimers()
+    X:OpenAllMail(); runTimers()
+    assert(took == 2, "cartas abiertas: " .. took)
+end)
+
 -- Comandos
 for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)

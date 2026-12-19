@@ -3,6 +3,22 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.4
+--------------------------------------------------------------
+New:
+  * Shopping list: in Crafts, click a recipe. Say how many times you
+    want to make it and you get which reagents you need, how many you
+    have (bags + bank), how many are missing and what buying them
+    costs (from the NPC if it sells them cheaper, otherwise on the
+    auction house), plus the value of what you make and the profit.
+  * Open all mail: an "Open all" button in the mailbox that takes the
+    gold and items from every letter (skips cash on delivery and stops
+    if your bags fill up). If your client already has its own "Open
+    all" button, that one is used and sales are still recorded.
+  * Panel in the game's Options > AddOns: open the panel, Quality of
+    life, the guide, the main options and the language.
+
+--------------------------------------------------------------
  v0.3.3
 --------------------------------------------------------------
 New (farming sessions):

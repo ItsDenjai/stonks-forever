@@ -1113,7 +1113,7 @@ function UI:BuildCraft(p)
     local info = Text(p, FONT)
     info:SetPoint("TOPLEFT", 214, 0); info:SetPoint("RIGHT", 0, 0); info:SetWordWrap(true)
     info:SetText(Tr["Beneficio por crafteo = valor del producto (neto de comisión) − lo que sacarías vendiendo los reactivos. "] ..
-        Tr["|cff888888Abre tus profesiones para que se añadan tus recetas.|r"])
+        Tr["|cff888888Abre tus profesiones para que se añadan tus recetas. Clic en una receta: lista de la compra.|r"])
 
     craft.list = List(p, {
         { title = Tr["Producto"], x = 4, w = 210, icon = true },
@@ -1161,6 +1161,15 @@ function UI:RefreshCraft()
         row.cells[4]:SetText(T.Money(it.value))
         row.cells[5]:SetText(T.Money(it.profit, true))
         row.cells[6]:SetText(it.known and Tr["|cff40ff40Sabes|r"] or Tr["|cff888888—|r"])
+        -- Clic: lista de la compra de esta receta (mayúsculas + clic: enlace al chat)
+        row:SetScript("OnClick", function(self)
+            if IsModifiedClick("CHATLINK") then
+                local _, link = T.ItemInfo(r.output)
+                if link then ChatEdit_InsertLink(link) end
+            elseif T.Extras then
+                T.Extras:ShowShopping(r)
+            end
+        end)
         -- Fondo verde si da beneficio, rojo si pierdes, con una barra de color a la izquierda
         if not row.tint then
             row.tint = row:CreateTexture(nil, "BACKGROUND", nil, 1)

@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.4
+--------------------------------------------------------------
+Novedades:
+  * Lista de la compra: en Crafteos, haz clic en una receta. Dices
+    cuántas veces la quieres hacer y te sale qué reactivos necesitas,
+    cuántos tienes (bolsas + banco), cuántos te faltan y cuánto cuesta
+    comprarlos (al NPC si lo vende más barato, si no en la subasta),
+    junto con lo que vale lo que fabricas y el beneficio.
+  * Abrir todo el correo: botón "Abrir todo" en el buzón, que recoge el
+    oro y los objetos de todas las cartas (salta las de contra
+    reembolso y para si se llenan las bolsas). Si tu cliente ya trae
+    su propio botón "Abrir todo", se usa ese y las ventas se apuntan
+    igual.
+  * Panel en Opciones > AddOns del juego: abrir el panel, Calidad de
+    vida, la guía, las opciones principales y el idioma.
+
+--------------------------------------------------------------
  v0.3.3
 --------------------------------------------------------------
 Novedades (sesiones de farmeo):
