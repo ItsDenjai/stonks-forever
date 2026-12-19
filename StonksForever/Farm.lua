@@ -82,6 +82,29 @@ function F:Stop()
     T:Print((Tr["sesión de farmeo terminada: %s en %s (%s por hora)."]):format(
         T.Money(v.total, true), T.Duration(f.secs), T.Money(v.perHour or 0, true)))
     Fire()
+    T:Fire("FARM_STOPPED", f)
+end
+
+-- Objetivo de oro por hora (en cobre), o nil
+function F:Goal() return T.settings.farmGoal end
+function F:SetGoal(copper)
+    T.settings.farmGoal = (copper and copper > 0) and math.floor(copper) or nil
+    Fire()
+end
+
+-- Media de oro por hora de tus sesiones anteriores (de 10 min o más), sin contar "f"
+function F:AverageRate(except, zone)
+    local sum, secs = 0, 0
+    for _, e in ipairs(self:History()) do
+        local s = e.farm
+        if s ~= except and (s.secs or 0) >= 600 and (not zone or s.zone == zone) then
+            local v = self:Value(s)
+            sum = sum + v.total
+            secs = secs + v.secs
+        end
+    end
+    if secs < 600 then return nil end
+    return sum / (secs / 3600)
 end
 
 function F:Toggle()

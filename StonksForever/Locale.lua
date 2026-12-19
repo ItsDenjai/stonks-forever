@@ -662,6 +662,23 @@ local EN = {
     ["El oro de todos tus personajes más lo que valen sus objetos (bolsas y banco) a precio de hoy. El banco de cada personaje se apunta al abrirlo."] = "The gold of all your characters plus what their items (bags and bank) are worth at today's prices. Each character's bank is recorded when you open it.",
     ["Objetos"] = "Items",
     ["* Sin su banco: abre el banco con este personaje para contarlo."] = "* Bank not counted: open the bank with this character to include it.",
+    ["Objetivo"] = "Goal",
+    ["oro/h"] = "gold/h",
+    ["Objetivo de oro por hora"] = "Gold per hour goal",
+    ["El contador te dice si vas por encima o por debajo. Déjalo vacío para quitarlo."] = "The tracker tells you if you're above or below it. Leave it empty to remove it.",
+    ["de"] = "of",
+    ["Sesión terminada"] = "Session finished",
+    ["Lo mejor de la sesión"] = "Best of the session",
+    ["Ver en Sesiones"] = "View in Sessions",
+    ["Cerrar"] = "Close",
+    ["Tu objetivo"] = "Your goal",
+    ["Tu media en esta zona"] = "Your average here",
+    ["Tu media"] = "Your average",
+    ["Nada que destacar."] = "Nothing to highlight.",
+    ["¡Bolsas llenas!"] = "Bags full!",
+    ["Bolsas casi llenas: %d huecos libres."] = "Bags almost full: %d free slots.",
+    ["Avisar con las bolsas casi llenas"] = "Warn when bags are almost full",
+    ["Mensaje en pantalla y sonido cuando te quedan 2 huecos o menos en las bolsas."] = "On-screen message and sound when you have 2 free slots or fewer.",
 }
 
 local LANGS = { es = true, en = true }

@@ -118,8 +118,40 @@ function I:TooltipLines(tt, itemID)
     tt:AddLine("  " .. table.concat(parts, "  ·  "), 0.6, 0.6, 0.6, true)
 end
 
+-- Huecos libres en las bolsas que llevas encima
+function I:FreeSlots()
+    local free = 0
+    if not (C_Container and C_Container.GetContainerNumFreeSlots) then return nil end
+    for _, bag in ipairs(BagIDs()) do
+        local ok, n, family = pcall(C_Container.GetContainerNumFreeSlots, bag)
+        -- Solo bolsas normales (las de profesión no valen para cualquier cosa)
+        if ok and n and (family == nil or family == 0) then free = free + n end
+    end
+    return free
+end
+
+local BAG_WARN_AT = 2
+local warned = false
+local function CheckFull()
+    if T.settings.bagWarn == false then return end
+    local free = I:FreeSlots()
+    if not free then return end
+    if free <= BAG_WARN_AT then
+        if not warned then
+            warned = true
+            local msg = free == 0 and Tr["¡Bolsas llenas!"] or (Tr["Bolsas casi llenas: %d huecos libres."]):format(free)
+            if UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 1, 0.5, 0.1) end
+            if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then pcall(PlaySound, SOUNDKIT.RAID_WARNING) end
+            T:Print(msg)
+        end
+    elseif free > BAG_WARN_AT + 2 then
+        warned = false
+    end
+end
+
 T:OnInit(function()
     Inv()
+    if T.settings.bagWarn == nil then T.settings.bagWarn = true end
     C_Timer.After(3, function() I:ScanBags() end)
     local queued = false
     T:On("BAG_UPDATE_DELAYED", function()
@@ -128,6 +160,7 @@ T:OnInit(function()
         C_Timer.After(1, function()
             queued = false
             I:ScanBags()
+            CheckFull()
             if bankOpen then I:ScanBank() end
         end)
     end)

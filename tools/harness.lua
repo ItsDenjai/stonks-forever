@@ -330,6 +330,23 @@ try("Inventory", function()
     T.UI:Show("chars"); T.UI:Refresh()
 end)
 
+-- Sesiones: objetivo, resumen al terminar y aviso de bolsas
+try("FarmGoal", function()
+    C_Container.GetContainerNumFreeSlots = function(b) return b == 0 and 1 or 0, 0 end
+    local F = T.Farm
+    F:SetGoal(50000)
+    F:Start()
+    local f = F:Current()
+    f.acc = 7200; f.gold = 30000; f.items[2770] = 5
+    T.UI:UpdateTracker()
+    F:Stop()
+    assert(_G.StonksForeverFarmSummary and _G.StonksForeverFarmSummary:IsShown(), "resumen de la sesión")
+    T.UI:Show("farm"); T.UI:Refresh()
+    F:SetGoal(nil)
+    assert(T.Inventory:FreeSlots() == 1, "huecos libres")
+    fire("BAG_UPDATE_DELAYED"); runTimers()
+end)
+
 -- Comandos
 for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)

@@ -1284,7 +1284,30 @@ function UI:BuildFarm(p)
     farm.pauseBtn = Button(p, Tr["Pausa"], 100, function() T.Farm:TogglePause() end)
     farm.pauseBtn:SetPoint("LEFT", farm.startBtn, "RIGHT", 6, 0)
     farm.status = Text(p, "GameFontNormal", "RIGHT")
-    farm.status:SetPoint("TOPRIGHT", 0, -4); farm.status:SetWidth(440)
+    farm.status:SetPoint("TOPRIGHT", 0, -4); farm.status:SetWidth(330)
+    -- Objetivo de oro por hora
+    local gl = Text(p, FONT); gl:SetPoint("LEFT", farm.pauseBtn, "RIGHT", 14, 0); gl:SetText(Tr["Objetivo"])
+    farm.goal = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
+    farm.goal:SetSize(46, 20); farm.goal:SetPoint("LEFT", gl, "RIGHT", 8, 0); farm.goal:SetAutoFocus(false)
+    local gu = Text(p, "GameFontDisableSmall"); gu:SetPoint("LEFT", farm.goal, "RIGHT", 4, 0); gu:SetText(Tr["oro/h"])
+    local function SaveGoal(self)
+        self:ClearFocus()
+        local n = tonumber((self:GetText() or ""):gsub(",", "."))
+        T.Farm:SetGoal(n and n * 10000 or nil)
+        UI:RefreshFarm()
+    end
+    farm.goal:SetScript("OnEnterPressed", SaveGoal)
+    farm.goal:SetScript("OnEditFocusLost", SaveGoal)
+    farm.goal:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    farm.goal:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(Tr["Objetivo de oro por hora"])
+        GameTooltip:AddLine(Tr["El contador te dice si vas por encima o por debajo. Déjalo vacío para quitarlo."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    farm.goal:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local g = T.Farm:Goal()
+    farm.goal:SetText(g and ("%g"):format(g / 10000) or "")
 
     local cw, gap = 102, 7
     farm.cTime   = Card(p, Tr["Tiempo"], 0, cw)
@@ -1508,6 +1531,9 @@ local function BuildTracker()
     tracker.estV = Text(tracker, FONT, "RIGHT"); tracker.estV:SetPoint("TOPRIGHT", -8, -39)
     tracker.rateL = Text(tracker, FONT); tracker.rateL:SetPoint("TOPLEFT", 8, -54)
     tracker.rateV = Text(tracker, FONT, "RIGHT"); tracker.rateV:SetPoint("TOPRIGHT", -8, -54)
+    tracker.goalL = Text(tracker, FONT); tracker.goalL:SetPoint("TOPLEFT", 8, -69)
+    tracker.goalV = Text(tracker, FONT, "RIGHT"); tracker.goalV:SetPoint("TOPRIGHT", -8, -69)
+    tracker.goalL:SetText(Tr["Objetivo"])
     tracker.cashL:SetText(Tr["Cobrado"])
     tracker.estL:SetText("|cffaaaaaa" .. Tr["Estimado"] .. "|r")
     tracker.rateL:SetText(Tr["Por hora"])
@@ -1582,6 +1608,30 @@ function UI:UpdateTracker()
         tracker.rateV:SetText("|cff888888" .. Tr["calculando..."] .. "|r")
     end
 
+    -- Objetivo: % del ritmo total (contando lo estimado)
+    local goal = F:Goal()
+    local top = goal and 91 or 76
+    tracker.goalL:SetShown(goal ~= nil); tracker.goalV:SetShown(goal ~= nil)
+    if goal then
+        if v.perHour then
+            local pct = math.floor(v.perHour / goal * 100 + 0.5)
+            local c = pct >= 100 and "|cff4ce666" or pct >= 70 and "|cffffd100" or "|cfff25959"
+            tracker.goalV:SetText(c .. pct .. "%|r |cffaaaaaa" .. Tr["de"] .. " " .. T.Money(goal) .. Tr["/h"] .. "|r")
+        else
+            tracker.goalV:SetText("|cffaaaaaa" .. T.Money(goal) .. Tr["/h"] .. "|r")
+        end
+    end
+    if tracker.top ~= top then
+        tracker.top = top
+        tracker.sep:ClearAllPoints()
+        tracker.sep:SetPoint("TOPLEFT", 8, -(top - 5)); tracker.sep:SetPoint("TOPRIGHT", -8, -(top - 5))
+        for i, row in ipairs(tracker.rows) do
+            row.l:ClearAllPoints(); row.l:SetPoint("TOPLEFT", 8, -top - (i - 1) * TRACKER_ROW_H)
+            row.r:ClearAllPoints(); row.r:SetPoint("TOPRIGHT", -8, -top - (i - 1) * TRACKER_ROW_H)
+        end
+        tracker.empty:ClearAllPoints(); tracker.empty:SetPoint("TOPLEFT", 8, -(top + 1))
+    end
+
     local items = FarmItems(F:Current())
     local shown = math.min(#items, TRACKER_ROWS)
     for i, row in ipairs(tracker.rows) do
@@ -1602,10 +1652,87 @@ function UI:UpdateTracker()
     end
     tracker.empty:SetShown(#items == 0)
     local lines = math.max(1, shown + (#items > shown and 1 or 0))
-    tracker:SetHeight(76 + lines * TRACKER_ROW_H + 30)
+    tracker:SetHeight(top + lines * TRACKER_ROW_H + 30)
     tracker.pause:SetText(F:IsRunning() and Tr["Pausa"] or Tr["Seguir"])
     tracker:Show()
 end
+
+-- Resumen de la sesión al terminarla
+local summary
+local function BuildSummary()
+    local f = Panel(UIParent, 0.05, 0.05, 0.07, 0.97)
+    f:SetSize(340, 330); f:SetPoint("CENTER", 0, 80)
+    f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetMovable(true); f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    _G.StonksForeverFarmSummary = f
+    tinsert(UISpecialFrames, "StonksForeverFarmSummary")
+    f.title = Text(f, "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 12, -10)
+    f.title:SetText(Tr["Sesión terminada"])
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
+    f.sub = Text(f, "GameFontDisableSmall"); f.sub:SetPoint("TOPLEFT", 12, -32); f.sub:SetWidth(310)
+    f.lines = {}
+    for i = 1, 6 do
+        local l = Text(f, FONT); l:SetPoint("TOPLEFT", 14, -50 - (i - 1) * 16)
+        local r = Text(f, FONT, "RIGHT"); r:SetPoint("TOPRIGHT", -14, -50 - (i - 1) * 16)
+        f.lines[i] = { l = l, r = r }
+    end
+    local it = Text(f, "GameFontNormal"); it:SetPoint("TOPLEFT", 12, -152); it:SetText(Tr["Lo mejor de la sesión"])
+    f.items = {}
+    for i = 1, 6 do
+        local l = Text(f, FONT); l:SetPoint("TOPLEFT", 14, -172 - (i - 1) * 17); l:SetWidth(220)
+        local r = Text(f, FONT, "RIGHT"); r:SetPoint("TOPRIGHT", -14, -172 - (i - 1) * 17)
+        f.items[i] = { l = l, r = r }
+    end
+    local view = Button(f, Tr["Ver en Sesiones"], 130, function() f:Hide(); UI:Show("farm") end)
+    view:SetPoint("BOTTOMLEFT", 12, 10)
+    local ok = Button(f, Tr["Cerrar"], 90, function() f:Hide() end)
+    ok:SetPoint("BOTTOMRIGHT", -12, 10)
+    return f
+end
+
+function UI:ShowFarmSummary(fs)
+    if not fs or (fs.secs or 0) < 60 then return end
+    summary = summary or BuildSummary()
+    local F = T.Farm
+    local v = F:Value(fs)
+    summary.sub:SetText((fs.zone or "?") .. "  ·  " .. T.Duration(fs.secs))
+    local avg = F:AverageRate(fs)
+    local zoneAvg = fs.zone and F:AverageRate(fs, fs.zone)
+    local goal = F:Goal()
+    local rows = {
+        { Tr["Cobrado"], T.Money(v.cash, true) },
+        { Tr["Por vender (est.)"], "|cffaaaaaa" .. T.Money(v.pending) .. "|r" },
+        { Tr["Total"], T.Money(v.total, true) },
+        { Tr["Por hora"], v.perHour and T.Money(v.perHour, true) or "—" },
+    }
+    local function Compare(label, ref)
+        if not ref or not v.perHour then return end
+        local d = v.perHour - ref
+        local pct = ref > 0 and math.floor(d / ref * 100 + 0.5) or 0
+        rows[#rows + 1] = { label, T.Money(ref) .. Tr["/h"] .. "  " .. (d >= 0 and "|cff4ce666+" or "|cfff25959") .. pct .. "%|r" }
+    end
+    if goal then Compare(Tr["Tu objetivo"], goal) end
+    if zoneAvg then Compare(Tr["Tu media en esta zona"], zoneAvg) elseif avg then Compare(Tr["Tu media"], avg) end
+    for i, line in ipairs(summary.lines) do
+        local r = rows[i]
+        line.l:SetText(r and ("|cffaaaaaa" .. r[1] .. "|r") or "")
+        line.r:SetText(r and r[2] or "")
+    end
+    local items = FarmItems(fs)
+    for i, line in ipairs(summary.items) do
+        local e = items[i]
+        if e then
+            local _, _, _, icon = T.ItemInfo(e.id)
+            line.l:SetText((icon and ("|T" .. icon .. ":14:14:0:0:64:64:5:59:5:59|t ") or "") .. T.ItemName(e.id) .. " |cffaaaaaax" .. e.n .. "|r")
+            line.r:SetText(e.value and T.Money(e.value) or (e.sold and ("|cff4ce666" .. Tr["vendido"] .. "|r") or ""))
+        else
+            line.l:SetText(i == 1 and ("|cff888888" .. Tr["Nada que destacar."] .. "|r") or ""); line.r:SetText("")
+        end
+    end
+    summary:Show()
+end
+T:Listen("FARM_STOPPED", function(fs) UI:ShowFarmSummary(fs) end)
 
 T:Listen("FARM_UPDATED", function()
     UI:UpdateTracker()
@@ -2161,6 +2288,8 @@ function UI:BuildQoL(p)
     -- Botón del minimapa de Stonks (se guarda al revés: minimap.hide)
     local mb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -318)
+    OptCheck(p, 4, -344, "bagWarn", Tr["Avisar con las bolsas casi llenas"],
+        Tr["Mensaje en pantalla y sonido cuando te quedan 2 huecos o menos en las bolsas."])
     mb.label = Text(mb, "GameFontHighlight"); mb.label:SetPoint("LEFT", mb, "RIGHT", 4, 0)
     mb.label:SetText(Tr["Botón de Stonks en el minimapa"])
     mb:SetScript("OnClick", function(self)

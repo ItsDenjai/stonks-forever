@@ -3,6 +3,18 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.3
+--------------------------------------------------------------
+Novedades (sesiones de farmeo):
+  * Resumen al terminar: una ventana con lo cobrado, lo estimado, el
+    total y el oro por hora, comparado con tu objetivo y con tu media
+    en esa zona (o tu media general), y lo mejor que has sacado.
+  * Objetivo de oro por hora: escríbelo en Sesiones ("Objetivo") y el
+    contador te dice en qué % vas, en verde, amarillo o rojo.
+  * Aviso de bolsas casi llenas: mensaje en pantalla y sonido cuando
+    te quedan 2 huecos o menos. Se apaga en Calidad de vida.
+
+--------------------------------------------------------------
  v0.3.2
 --------------------------------------------------------------
 Novedades (cuenta):

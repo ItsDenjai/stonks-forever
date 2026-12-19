@@ -3,6 +3,19 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.3
+--------------------------------------------------------------
+New (farming sessions):
+  * Summary when you finish: a window with what you cashed, the
+    estimate, the total and gold per hour, compared with your goal and
+    your average in that zone (or your overall average), plus the best
+    things you got.
+  * Gold per hour goal: type it in Sessions ("Goal") and the tracker
+    shows what % you're at, in green, yellow or red.
+  * Bags almost full warning: on-screen message and sound when you have
+    2 free slots or fewer. Turn it off in Quality of life.
+
+--------------------------------------------------------------
  v0.3.2
 --------------------------------------------------------------
 New (account):
