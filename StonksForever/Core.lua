@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.0"
+T.version = "0.3.1"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -289,7 +289,7 @@ SlashCmdList.STONKS = function(msg)
     else
         local id = T.ItemIDFromLink(msg) or tonumber(msg)
         if id then
-            T.Analysis:PrintReport(id)
+            if T.Market and T.UI and T.UI.H then T.Market:ShowItem(id) else T.Analysis:PrintReport(id) end
         else
             T:Print(Tr["comandos:"])
             print(Tr["  /sf  - abrir/cerrar panel"])
@@ -302,7 +302,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
             print(Tr["  /sf consejos  - qué te renta farmear"])
             print(Tr["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"])
-            print(Tr["  /sf <enlace de objeto>  - informe de valor de un objeto"])
+            print(Tr["  /sf <enlace de objeto>  - precio, gráfica de 14 días y seguimiento de un objeto"])
             print(Tr["  /sf auto  - activar/desactivar el escaneo automático"])
             print(Tr["  /sf reset sesion | minimapa | tooltip"])
             print(Tr["  /sf idioma es | en | auto"])

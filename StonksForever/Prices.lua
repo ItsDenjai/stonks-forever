@@ -305,6 +305,7 @@ local function Finish(acc, n, label)
         Changed()
         T:Print((Tr["%s: %d subastas, %d objetos con precio."]):format(label or Tr["escaneo completo"], n, items))
         P:Log((Tr["Escaneo listo: %d subastas, %d objetos con precio."]):format(n, items), "good")
+        T:Fire("SCAN_FINISHED")
     end
     local function step()
         if myToken ~= token then return end

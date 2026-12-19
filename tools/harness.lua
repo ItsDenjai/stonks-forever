@@ -292,6 +292,30 @@ try("Upkeep", function()
 end)
 print("tras escaneo: " .. P:Count() .. " precios; obs=" .. tostring(T.realmDB.prices[100001].obs) .. " hist[1]=" .. tostring(T.realmDB.prices[100001].hist[1]))
 
+-- Mercado: chollos, seguimiento, ventana de precio y subastas superadas
+try("Market", function()
+    local M = T.Market
+    local today = T.DayNumber()
+    local p = T.realmDB.prices[2840]
+    p.hist = { [today - 3] = 1000, [today - 2] = 1100, [today - 1] = 1050 }
+    p.min, p.last, p.qty = 300, time(), 30
+    T.Prices.version = T.Prices.version + 1
+    local deals = M:Deals()
+    assert(#deals >= 1 and deals[1].itemID == 2840, "chollo esperado: barra de cobre")
+    M:SetWatch(2840, 500)
+    assert(M:CheckWatch() == 1, "aviso de seguimiento")
+    assert(#M:WatchList() == 1, "lista de seguidos")
+    M:ShowItem(2840); M:RefreshWindow()
+    C_AuctionHouse = {
+        GetNumOwnedAuctions = function() return 1 end,
+        GetOwnedAuctionInfo = function() return { itemKey = { itemID = 2840 }, buyoutAmount = 400, quantity = 1, status = Enum.AuctionStatus.Active } end,
+        GetItemKeyInfo = function() return { isCommodity = true } end,
+    }
+    M:CheckOwned()
+    assert(#M.undercuts == 1, "subasta superada")
+    M:SetWatch(2840, nil)
+end)
+
 -- Comandos
 for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)

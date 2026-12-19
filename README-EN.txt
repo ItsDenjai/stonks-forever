@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.0  -  Auction & gold for WoW Forever
+  Stonks Forever v0.3.1  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.3.0): if you get a Lua error, send a
+This is a test version (0.3.1): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -117,7 +117,8 @@ Commands:
   /sf tips             see what pays off to farm
   /sf farm             start or finish a farming session
   /sf farm pause       pause or resume the farming session
-  /sf <link>           report for an item (shift + click the item)
+  /sf <link>           price, 14-day chart and alert for an item
+                       (shift + click the item)
   /sf minimap          show or hide the minimap button
   /sf tooltip          show or hide the info in tooltips
   /sf qol              quality of life: sell junk and greens, repair

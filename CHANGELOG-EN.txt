@@ -3,6 +3,26 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.1
+--------------------------------------------------------------
+New (market):
+  * Scan deals: a new tab in Tips with items under 60% of their
+    normal price (with at least 3 days of history) and anything
+    selling on the auction house for less than a vendor pays (marked
+    V: buy it and sell it to the NPC). After every scan, the scan
+    panel says how many there are.
+  * Undercut auctions: when you open the auction house, the addon
+    checks your auctions and tells you which already have someone
+    cheaper (in chat and in the scan panel).
+  * Price alerts: "tell me if X drops below Y". You get an on-screen
+    message and a sound when scanning or searching the item. New
+    Watched tab in Tips.
+  * Price window: click any item in the panel's lists (or type /sf
+    and its link) to see its minimum, market, normal price, vendor
+    price, the recommendation and a 14-day chart. Price alerts are
+    set from there.
+
+--------------------------------------------------------------
  v0.3.0
 --------------------------------------------------------------
 Performance release: a review of all the code so the addon loads and

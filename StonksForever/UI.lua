@@ -189,6 +189,9 @@ local function List(parent, columns, rowH)
             if self.itemID and IsModifiedClick("CHATLINK") then
                 local _, link = T.ItemInfo(self.itemID)
                 if link then ChatEdit_InsertLink(link) end
+            elseif self.itemID and T.Market then
+                -- Clic normal: precio, gráfica de 14 días y seguimiento
+                T.Market:ShowItem(self.itemID)
             end
         end)
         list.rows[i] = row
@@ -1846,8 +1849,8 @@ function UI:BuildTips(p)
     note:SetText(Tr["Fiable a partir de 15 min en la zona.  |cffc69cffMorado|r: mazmorra.  Sin capitales."])
 
     -- Derecha: Materiales o Reventa de vendedor
-    tips.right = ButtonGroup(p, { { "mats", Tr["Materiales"] }, { "flips", Tr["Reventa"] }, { "top", Tr["Top del escaneo"] } }, 120,
-        function() UI:Refresh() end)
+    tips.right = ButtonGroup(p, { { "mats", Tr["Materiales"] }, { "flips", Tr["Reventa"] }, { "deals", Tr["Chollos"] },
+        { "top", Tr["Top"] }, { "watch", Tr["Seguidos"] } }, 72, function() UI:Refresh() end)
     tips.right.first:SetPoint("TOPLEFT", half + 8, -164)
     tips.right:Select("mats")
     for _, b in ipairs(tips.right.buttons) do b:SetHeight(20) end
@@ -1902,6 +1905,30 @@ function UI:BuildTips(p)
     tips.topEmpty:SetPoint("CENTER"); tips.topEmpty:SetWidth(half - 40); tips.topEmpty:SetWordWrap(true)
     tips.topEmpty:SetText(Tr["Escanea la subasta y aquí verás lo más caro que hay a la venta."])
     tips.legend = Text(p, "GameFontDisableSmall", "RIGHT"); tips.legend:SetPoint("BOTTOMRIGHT", 0, 4); tips.legend:SetWidth(half)
+
+    -- Chollos del último escaneo
+    tips.deals = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 128, icon = true },
+        { title = Tr["Mínimo"], x = 134, w = 70, justify = "RIGHT" },
+        { title = Tr["Normal"], x = 206, w = 70, justify = "RIGHT" },
+        { title = Tr["Ganas/u"], x = 278, w = 68, justify = "RIGHT" },
+    })
+    tips.deals.box:SetPoint("TOPLEFT", half + 8, -188); tips.deals.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.dealsEmpty = Text(tips.deals.box, "GameFontDisable", "CENTER")
+    tips.dealsEmpty:SetPoint("CENTER"); tips.dealsEmpty:SetWidth(half - 40); tips.dealsEmpty:SetWordWrap(true)
+    tips.dealsEmpty:SetText(Tr["Ningún chollo en el último escaneo. Se buscan objetos a menos del 60% de su precio normal (con al menos 3 días de historial) y lo que se vende por menos de lo que paga el vendedor."])
+
+    -- Objetos en seguimiento
+    tips.watch = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 150, icon = true },
+        { title = Tr["Aviso si baja de"], x = 156, w = 92, justify = "RIGHT" },
+        { title = Tr["Mínimo"], x = 250, w = 96, justify = "RIGHT" },
+    })
+    tips.watch.box:SetPoint("TOPLEFT", half + 8, -188); tips.watch.box:SetPoint("BOTTOMRIGHT", 0, 22)
+    tips.watchEmpty = Text(tips.watch.box, "GameFontDisable", "CENTER")
+    tips.watchEmpty:SetPoint("CENTER"); tips.watchEmpty:SetWidth(half - 40); tips.watchEmpty:SetWordWrap(true)
+    tips.watchEmpty:SetText(Tr["No sigues ningún objeto. Haz clic en un objeto de cualquier lista (o escribe /sf y su enlace) y pon el precio al que quieres que te avise."])
+    T:Listen("WATCH_UPDATED", function() if UI.page == "tips" then UI:Refresh() end end)
 end
 
 function UI:RefreshTips()
@@ -1936,6 +1963,37 @@ function UI:RefreshTips()
     tips.mats.box:SetShown(sel == "mats")
     tips.flips.box:SetShown(showFlips)
     tips.top.box:SetShown(sel == "top")
+    tips.deals.box:SetShown(sel == "deals")
+    tips.watch.box:SetShown(sel == "watch")
+    if sel == "deals" then
+        local deals = T.Market:Deals()
+        tips.legend:SetText(Tr["Precios de las últimas 2 h  ·  |cffffd100V|r: cómpralo y véndelo al vendedor  ·  clic: ver precio"])
+        tips.dealsEmpty:SetShown(#deals == 0)
+        tips.deals:SetData(deals, function(row, d)
+            local _, _, _, icon = T.ItemInfo(d.itemID)
+            row.itemID = d.itemID
+            row.icon:SetTexture(icon or 134400)
+            row.cells[1]:SetText(T.ItemName(d.itemID) .. (d.vendor and " |cffffd100V|r" or ""))
+            row.cells[2]:SetText(T.Money(d.min))
+            row.cells[3]:SetText("|cff888888" .. T.Money(d.ref) .. "|r")
+            row.cells[4]:SetText(T.Money(d.gain, true))
+        end)
+        return
+    end
+    if sel == "watch" then
+        local list = T.Market:WatchList()
+        tips.legend:SetText(Tr["|cff4ce666verde|r: ya está por debajo de tu aviso  ·  clic: cambiar el aviso"])
+        tips.watchEmpty:SetShown(#list == 0)
+        tips.watch:SetData(list, function(row, w)
+            local _, _, _, icon = T.ItemInfo(w.itemID)
+            row.itemID = w.itemID
+            row.icon:SetTexture(icon or 134400)
+            row.cells[1]:SetText(T.ItemName(w.itemID))
+            row.cells[2]:SetText(T.Money(w.max))
+            row.cells[3]:SetText(w.min and ((w.hit and "|cff4ce666" or "") .. T.Money(w.min) .. (w.hit and "|r" or "")) or "|cff888888—|r")
+        end)
+        return
+    end
     tips.matsHead:SetShown(sel == "mats")
     tips.flipsHide:SetShown(showFlips)
     tips.flipsCount:SetShown(showFlips)
@@ -2844,3 +2902,6 @@ end
 function StonksForever_OnCompartmentLeave()
     GameTooltip:Hide()
 end
+
+-- Ayudantes de la interfaz para otros módulos (ventana de precio...)
+UI.H = { Text = Text, Panel = Panel, Button = Button, List = List, ButtonGroup = ButtonGroup, FONT = FONT }

@@ -3,6 +3,26 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.1
+--------------------------------------------------------------
+Novedades (mercado):
+  * Chollos del escaneo: nueva pestaña en Consejos con lo que está a
+    menos del 60% de su precio normal (con al menos 3 días de
+    historial) y lo que se vende en la subasta por menos de lo que
+    paga el vendedor (marcado con V: compras y se lo vendes al NPC).
+    Al terminar cada escaneo, el panel de escaneo dice cuántos hay.
+  * Subastas superadas: al abrir la subasta, el addon mira tus
+    subastas y te avisa de las que ya tienen a alguien más barato
+    (en el chat y en el panel de escaneo).
+  * Seguimiento de precios: "avísame si X baja de Y". Te avisa con un
+    mensaje en pantalla y un sonido al escanear o al buscar el
+    objeto. Nueva pestaña Seguidos en Consejos.
+  * Ventana de precio: haz clic en cualquier objeto de las listas del
+    panel (o escribe /sf y su enlace) para ver su mínimo, mercado,
+    precio normal, vendedor, la recomendación y una gráfica de los
+    últimos 14 días. Desde ahí se pone el aviso de seguimiento.
+
+--------------------------------------------------------------
  v0.3.0
 --------------------------------------------------------------
 Versión de rendimiento: repaso de todo el código para que el addon cargue
