@@ -3,6 +3,42 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.0
+--------------------------------------------------------------
+Performance release: a review of all the code so the addon loads and
+runs lighter. Nothing changes in what you see.
+
+Faster loading:
+  * The panel opens sooner: each section is built the first time you
+    open it, not all at once.
+  * The saved data file is smaller (around 15%: about 450 KB less with
+    a real account's data), so the game reads it faster at login:
+    - The "highest in the last hour" is no longer saved to the file: it
+      only lasts an hour, so it lives in memory.
+    - Expired price history is cleaned up bit by bit, unnoticed, a few
+      seconds after you log in.
+    - Names for Stonks Desktop are stored in a compact format (Stonks
+      Desktop reads both formats).
+  * Closing the game no longer asks the server for data on thousands
+    of items for Stonks Desktop.
+  * Old sales with no quantity are no longer re-analyzed at every
+    login.
+  * Node names are preloaded a while after you log in.
+
+Smoother while playing:
+  * When a scan finishes, prices are saved in chunks: no hitch even
+    with thousands of items.
+  * Page-by-page scans fetch the results once per page, and "new
+    prices" updates are grouped (at most one per second).
+  * The price counter, the scan Top and the recommendation cache are
+    no longer recalculated needlessly.
+  * Recipes are only re-read when you learn a new one (before, with
+    every item you crafted).
+  * Nodes only listen to your own spells, not to every nearby player.
+  * Minimap nodes aren't repositioned if you haven't moved, and with no
+    nodes nearby the check runs much less often.
+
+--------------------------------------------------------------
  v0.2.52
 --------------------------------------------------------------
 New:

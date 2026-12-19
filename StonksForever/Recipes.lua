@@ -112,6 +112,7 @@ end
 ----------------------------------------------------------------------
 local BASIC = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic or 1
 local scanPending = false
+local scannedProfs = {}   -- profesiones ya leídas en esta sesión
 
 local function ScanTradeSkill()
     scanPending = false
@@ -127,8 +128,12 @@ local function ScanTradeSkill()
 
     local learned = T.charDB.learned
     local added = 0
+    -- La primera vez en la sesión repasamos todas (por si cambió algo); después,
+    -- solo las que aún no conocemos: la ventana avisa de cambios con cada objeto que fabricas
+    local full = not scannedProfs[profName or "?"]
+    scannedProfs[profName or "?"] = true
     for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
-        local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
+        local info = (full or not learned[recipeID]) and C_TradeSkillUI.GetRecipeInfo(recipeID)
         if info and info.learned and not info.isEnchantingRecipe then
             local ok, sch = pcall(C_TradeSkillUI.GetRecipeSchematic, recipeID, false)
             if ok and sch and sch.outputItemID and sch.reagentSlotSchematics then
@@ -156,7 +161,7 @@ local function ScanTradeSkill()
     if added > 0 then
         T:Print((Tr["aprendidas %d recetas de %s."]):format(added, profName or Tr["profesión"]))
     end
-    R:Rebuild()
+    if added > 0 or full then R:Rebuild() end
 end
 
 local function QueueScan()

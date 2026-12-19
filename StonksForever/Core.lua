@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.2.52"
+T.version = "0.3.0"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -31,6 +31,19 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
         if not ok then geterrorhandler()(err) end
     end
 end)
+
+-- Eventos de unidad solo para las unidades indicadas (RegisterUnitEvent):
+-- UNIT_SPELLCAST_* llega por cada lanzamiento de todo el mundo; así solo nos llegan los nuestros
+function T:OnUnit(event, unit, fn)
+    local f = CreateFrame("Frame")
+    local ok = pcall(f.RegisterUnitEvent, f, event, unit)
+    if not ok then return self:On(event, fn) end
+    f:SetScript("OnEvent", function(_, _, ...)
+        local okc, err = pcall(fn, ...)
+        if not okc then geterrorhandler()(err) end
+    end)
+    return true
+end
 
 -- Callbacks internos (p.ej. "PRICES_UPDATED", "LEDGER_UPDATED")
 local callbacks = {}

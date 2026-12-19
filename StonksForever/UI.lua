@@ -439,6 +439,7 @@ local function CreateMain()
     panelBar:SetPoint("BOTTOMLEFT", 12, 11)
     panelBar.onShow = function(scanning) statusText:SetShown(not scanning) end
 
+    -- Las secciones se construyen la primera vez que se abren (abrir el panel es más rápido)
     pages = {}
     for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "stats", "qol", "chars" }) do
         local p = CreateFrame("Frame", nil, frame)
@@ -446,15 +447,17 @@ local function CreateMain()
         p:Hide()
         pages[key] = p
     end
-    UI:BuildBalance(pages.balance)
-    UI:BuildLoot(pages.loot)
-    UI:BuildCraft(pages.craft)
-    UI:BuildAH(pages.ah)
-    UI:BuildTips(pages.tips)
-    UI:BuildFarm(pages.farm)
-    UI:BuildChars(pages.chars)
-    UI:BuildStats(pages.stats)
-    UI:BuildQoL(pages.qol)
+end
+
+local BUILDERS = {
+    balance = "BuildBalance", loot = "BuildLoot", craft = "BuildCraft", ah = "BuildAH", tips = "BuildTips",
+    farm = "BuildFarm", chars = "BuildChars", stats = "BuildStats", qol = "BuildQoL",
+}
+local function EnsurePage(key)
+    local p = pages and pages[key]
+    if not p or p.built then return end
+    p.built = true
+    UI[BUILDERS[key]](UI, p)
 end
 
 -- Texto del progreso del escaneo (porcentaje o lo que diga el modo por páginas)
@@ -2176,7 +2179,9 @@ T:Listen("QOL_UPDATED", function() if UI.page == "qol" then UI:RefreshQoL() end 
 ----------------------------------------------------------------------
 function UI:ShowPage(key)
     if not frame then CreateMain() end
+    if not pages[key] then key = "balance" end
     self.page = key
+    EnsurePage(key)
     tabs:Select(key)
     for k, p in pairs(pages) do p:SetShown(k == key) end
     -- Cuenta muestra siempre todos los personajes: ahí no hay selector

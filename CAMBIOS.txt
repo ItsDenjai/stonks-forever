@@ -3,6 +3,44 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.0
+--------------------------------------------------------------
+Versión de rendimiento: repaso de todo el código para que el addon cargue
+y vaya más ligero. Nada cambia en lo que ves.
+
+Carga más rápida:
+  * El panel abre antes: cada sección se construye la primera vez que
+    entras en ella, no todas de golpe.
+  * El archivo de datos pesa menos (alrededor de un 15 %: unos 450 KB
+    menos con los datos de una cuenta real), y el juego lo lee antes al entrar:
+    - El "máximo de la última hora" ya no se guarda en el archivo: solo
+      vale una hora, así que vive en memoria.
+    - Se borra el historial de precios caducado, poco a poco y sin
+      notarse, unos segundos después de entrar.
+    - Los nombres para Stonks Desktop se guardan en un formato
+      compacto (Stonks Desktop lee los dos formatos).
+  * Al cerrar el juego ya no se piden al servidor los datos de miles de
+    objetos para Stonks Desktop.
+  * Las ventas antiguas sin cantidad ya no se reanalizan en cada
+    inicio de sesión.
+  * Los nombres de los nodos se precargan un rato después de entrar.
+
+Más fluido mientras juegas:
+  * Al terminar un escaneo, los precios se guardan en trozos: sin
+    tirón aunque haya miles de objetos.
+  * En el escaneo por páginas se piden los resultados una sola vez por
+    página y los avisos de "precios nuevos" se agrupan (como mucho uno
+    por segundo).
+  * El contador de precios, el Top del escaneo y la caché de las
+    recomendaciones ya no se recalculan sin necesidad.
+  * Las recetas solo se releen si aprendes alguna nueva (antes, con
+    cada objeto que fabricabas).
+  * Los nodos solo escuchan tus propios hechizos, no los de todos los
+    jugadores de alrededor.
+  * Los nodos del minimapa no se recolocan si no te has movido, y si no
+    hay nodos cerca se comprueba mucho menos a menudo.
+
+--------------------------------------------------------------
  v0.2.52
 --------------------------------------------------------------
 Novedades:

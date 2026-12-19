@@ -47,16 +47,30 @@ local function Snapshot()
 
     local items = T.realmDB.items or {}
     for id in pairs(ids) do items[id] = ItemEntry(id, items[id]) end
-    -- Nombres de objetos con precio que el cliente ya tenga en caché (para el buscador)
-    for id in pairs(T.realmDB.prices) do
-        if not items[id] then
-            local name, _, quality = T.ItemInfo(id)
-            if name then items[id] = { n = name, q = quality } end
-        elseif not items[id].n then
-            items[id].n = (T.ItemInfo(id))
+    -- "items" guarda solo las fichas completas (tus días, bolsas y recetas, también de
+    -- otros personajes). Los nombres sueltos de objetos con precio (para el buscador de
+    -- Stonks Desktop) van aparte y compactos en "names": calidad + nombre, "1Hierro".
+    local names = T.realmDB.names or {}
+    for id, it in pairs(items) do
+        if not it.action then
+            if it.n and not names[id] then names[id] = tostring(it.q or 1) .. it.n end
+            items[id] = nil
         end
     end
+    -- Sin pedir al servidor los objetos que el cliente no tenga en caché: al cerrar
+    -- el juego serían miles de peticiones
+    local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    for id in pairs(T.realmDB.prices) do
+        if not names[id] and not (items[id] and items[id].n) then
+            local name, _, quality = GetInfo(id)
+            if name then names[id] = tostring(quality or 1) .. name end
+        end
+    end
+    for id in pairs(names) do
+        if not T.realmDB.prices[id] then names[id] = nil end
+    end
     T.realmDB.items = items
+    T.realmDB.names = names
 
     local craft = {}
     for _, c in ipairs(T.Analysis:AllRecipeProfits()) do

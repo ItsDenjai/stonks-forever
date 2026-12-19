@@ -386,6 +386,7 @@ local function GetPin(canvas)
 end
 
 function N:RefreshMap()
+    N.dataVersion = (N.dataVersion or 0) + 1   -- el minimapa se recoloca también
     for _, pin in ipairs(pins) do pin:Hide(); pinPool[#pinPool + 1] = pin end
     wipe(pins)
     local map = WorldMapFrame
@@ -443,11 +444,14 @@ local function GetMiniPin()
 end
 
 local function HideMiniPins()
+    N.dataVersion = (N.dataVersion or 0) + 1   -- la próxima vez se vuelven a colocar
     for _, pin in ipairs(miniPins) do pin:Hide(); miniPool[#miniPool + 1] = pin end
     wipe(miniPins)
 end
 
+local last = {}
 function N:RefreshMinimap()
+    N.miniActive = false
     if not Minimap or not Minimap:IsVisible() then return HideMiniPins() end
     if not T.settings or not T.settings.mapNodes or T.settings.minimapNodes == false then return HideMiniPins() end
     if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition and C_Map.GetMapWorldSize) then return HideMiniPins() end
@@ -460,6 +464,7 @@ function N:RefreshMinimap()
     if not px or (px == 0 and py == 0) then return HideMiniPins() end
     local mw, mh = C_Map.GetMapWorldSize(mapID)
     if not mw or mw == 0 or not mh or mh == 0 then return HideMiniPins() end
+    N.miniActive = true
 
     local zoom = Minimap:GetZoom() or 0
     local diam = (IsIndoors and IsIndoors() and MINI_INDOOR or MINI_OUTDOOR)[zoom] or MINI_OUTDOOR[0]
@@ -473,6 +478,14 @@ function N:RefreshMinimap()
     end
     local cosF, sinF = math.cos(facing), math.sin(facing)
     local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
+    local indoors = IsIndoors and IsIndoors() or false
+    local w = Minimap:GetWidth()
+    -- Si no te has movido ni has cambiado nada, los iconos ya están bien
+    if last.map == mapID and last.x == px and last.y == py and last.zoom == zoom and last.f == facing
+        and last.n == #list and last.w == w and last.sq == square and last.inside == indoors
+        and last.v == N.dataVersion and last.rot == rotate then return end
+    last.map, last.x, last.y, last.zoom, last.f = mapID, px, py, zoom, facing
+    last.n, last.w, last.sq, last.inside, last.v, last.rot = #list, w, square, indoors, N.dataVersion, rotate
 
     local used = 0
     for _, n in ipairs(list) do
@@ -530,14 +543,15 @@ local function BuildMapToggle()
 end
 
 T:OnInit(function()
-    -- Precargar nombres de las hierbas y de lo que dan los filones
-    if C_Item and C_Item.RequestLoadItemDataByID then
+    -- Precargar nombres de las hierbas y de lo que dan los filones (un rato después
+    -- de entrar, para no sumarse a la carga del juego)
+    if C_Item and C_Item.RequestLoadItemDataByID then C_Timer.After(20, function()
         local seen = {}
         for _, id in ipairs(HERBS) do seen[id] = true end
         for _, list in pairs(VEINS) do for _, d in ipairs(list) do seen[d[1]] = true end end
         for _, list in pairs(HERB_NODES) do for _, d in ipairs(list) do seen[d[1]] = true end end
         for id in pairs(seen) do C_Item.RequestLoadItemDataByID(id) end
-    end
+    end) end
     GameTooltip:HookScript("OnShow", SafeAdd)
     GameTooltip:HookScript("OnTooltipCleared", function(tt) tt.stonksNode = nil end)
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and TooltipDataProcessor.AllTypes then
@@ -549,7 +563,7 @@ T:OnInit(function()
     -- Apuntar el nodo al recolectarlo
     if T.settings.mapNodes == nil then T.settings.mapNodes = true end
     local sentName, sentGUID
-    T:On("UNIT_SPELLCAST_SENT", function(unit, target, castGUID)
+    T:OnUnit("UNIT_SPELLCAST_SENT", "player", function(unit, target, castGUID)
         if unit ~= "player" then return end
         sentName, sentGUID = nil, nil
         local ok, known = pcall(function()
@@ -557,7 +571,7 @@ T:OnInit(function()
         end)
         if ok and known then sentName, sentGUID = target, castGUID end
     end)
-    T:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, castGUID)
+    T:OnUnit("UNIT_SPELLCAST_SUCCEEDED", "player", function(unit, castGUID)
         if unit ~= "player" or not sentName then return end
         if sentGUID and castGUID and castGUID ~= sentGUID then return end
         local name = sentName
@@ -594,7 +608,7 @@ T:OnInit(function()
         local ticker = CreateFrame("Frame")
         ticker:SetScript("OnUpdate", function(_, elapsed)
             acc = acc + elapsed
-            if acc < 0.1 then return end
+            if acc < (N.miniActive and 0.1 or 1) then return end
             acc = 0
             local ok = pcall(N.RefreshMinimap, N)
             if not ok then HideMiniPins() end

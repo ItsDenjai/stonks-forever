@@ -1,0 +1,306 @@
+-- Banco de pruebas: imita lo justo de la API de WoW para cargar Stonks Forever
+-- y ejecutar sus caminos principales. Cualquier error de Lua (variable nil,
+-- función inexistente...) sale por pantalla.
+local errors = {}
+local function report(e) errors[#errors + 1] = tostring(e) end
+
+-- Objeto comodín: cualquier campo es una función que devuelve nil (o el propio objeto)
+local function Magic(name)
+    local m = {}
+    return setmetatable(m, {
+        __index = function(t, k)
+            local f = function() return nil end
+            rawset(t, k, f)
+            return f
+        end,
+        __call = function() return nil end,
+    })
+end
+
+-- Marcos falsos
+local frameMT = {}
+local function NewFrame(kind, name)
+    local f = { _kind = kind, _name = name, _shown = true, _scripts = {}, _points = 0, _w = 100, _h = 100, _children = {} }
+    return setmetatable(f, frameMT)
+end
+local methods = {
+    SetScript = function(self, ev, fn) self._scripts[ev] = fn end,
+    GetScript = function(self, ev) return self._scripts[ev] end,
+    HookScript = function(self, ev, fn) local old = self._scripts[ev]; self._scripts[ev] = function(...) if old then old(...) end; fn(...) end end,
+    RegisterEvent = function(self, ev) _G.__events[ev] = _G.__events[ev] or {}; table.insert(_G.__events[ev], self) end,
+    RegisterUnitEvent = function(self, ev) _G.__events[ev] = _G.__events[ev] or {}; table.insert(_G.__events[ev], self) end,
+    UnregisterEvent = function() end,
+    Show = function(self) self._shown = true; if self._scripts.OnShow then self._scripts.OnShow(self) end end,
+    Hide = function(self) self._shown = false end,
+    SetShown = function(self, v) self._shown = v and true or false end,
+    IsShown = function(self) return self._shown end,
+    IsVisible = function(self) return self._shown end,
+    GetWidth = function(self) return self._w end,
+    GetHeight = function(self) return self._h end,
+    SetWidth = function(self, w) self._w = w end,
+    SetHeight = function(self, h) self._h = h end,
+    SetSize = function(self, w, h) self._w, self._h = w, h end,
+    GetName = function(self) return self._name end,
+    GetParent = function(self) return self._parent end,
+    SetParent = function(self, p) self._parent = p end,
+    GetChildren = function(self) return unpack(self._children) end,
+    GetRegions = function() return end,
+    CreateTexture = function(self) return NewFrame("Texture") end,
+    CreateFontString = function(self) return NewFrame("FontString") end,
+    CreateMaskTexture = function(self) return NewFrame("MaskTexture") end,
+    CreateLine = function(self) return NewFrame("Line") end,
+    GetFrameLevel = function() return 1 end,
+    GetID = function() return 0 end,
+    GetText = function(self) return self._text end,
+    SetText = function(self, t) self._text = t end,
+    GetStringWidth = function() return 50 end,
+    GetChecked = function(self) return self._checked end,
+    SetChecked = function(self, v) self._checked = v end,
+    GetCenter = function() return 50, 50 end,
+    GetEffectiveScale = function() return 1 end,
+    GetZoom = function() return 0 end,
+    GetPoint = function() return "CENTER", nil, "CENTER", 0, 0 end,
+    GetFontString = function(self) self._fs = self._fs or NewFrame("FontString"); return self._fs end,
+    GetCanvas = function(self) self._canvas = self._canvas or NewFrame("Frame"); return self._canvas end,
+    GetCanvasScale = function() return 1 end,
+    GetMapID = function() return 1 end,
+    IsObjectType = function(self, t) return self._kind == t end,
+    GetMinMaxValues = function() return 0, 1 end,
+    GetValue = function() return 0 end,
+    GetItem = function() return nil end,
+    GetUnit = function() return nil end,
+    NumLines = function() return 0 end,
+}
+frameMT.__index = function(t, k)
+    if methods[k] then return methods[k] end
+    -- Métodos tipo SetPoint, EnableMouse... (dos palabras o más): no hacen nada.
+    -- Campos sueltos (Text, Icon, ScrollContainer...): nil, como en el juego.
+    if type(k) == "string" and k:match("^%u%l+%u") then return function() return nil end end
+    return nil
+end
+
+_G.__events = {}
+function CreateFrame(kind, name, parent)
+    local f = NewFrame(kind, name)
+    f._parent = parent
+    if name then _G[name] = f end
+    if parent and parent._children then table.insert(parent._children, f) end
+    return f
+end
+
+-- API básica
+local now = 1800000000
+function time(t) if t then return os.time(t) end return now end
+function date(fmt, t) return os.date(fmt, t or now) end
+local gt = 1000
+function GetTime() gt = gt + 0.016; return gt end
+function GetLocale() return "esES" end
+function GetRealmName() return "" end
+function UnitName() return "Tester" end
+function UnitFactionGroup(u) if u == "player" then return "Horde" end return nil end
+function UnitClass() return "Guerrero", "WARRIOR" end
+function UnitLevel() return 30 end
+function UnitExists() return false end
+function GetMoney() return 123456 end
+function hooksecurefunc(a, b, c) if type(a) == "string" then local old = _G[a]; _G[a] = function(...) local r = { old and old(...) }; b(...); return unpack(r) end end end
+function geterrorhandler() return report end
+function issecretvalue() return false end
+function InCombatLockdown() return false end
+function IsIndoors() return false end
+function GetCVar() return "0" end
+function GetMinimapShape() return "ROUND" end
+function GetCoinTextureString(n) return tostring(n) .. "c" end
+function GetProfessions() return nil end
+function GetNumLootItems() return 0 end
+function GetRealZoneText() return "Tanaris" end
+function GetSubZoneText() return "" end
+function GetInboxNumItems() return 0 end
+function IsResting() return false end
+function UnitIsAFK() return false end
+function UnitIsDeadOrGhost() return false end
+function UnitOnTaxi() return false end
+function MouseIsOver() return false end
+function StaticPopup_Show() end
+function PlaySound() end
+function IsModifiedClick() return false end
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+tinsert, tremove = table.insert, table.remove
+function GetItemCount() return 0 end
+function GetMerchantNumItems() return 0 end
+FACTION_HORDE, FACTION_ALLIANCE = "Horda", "Alianza"
+NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
+SlashCmdList = {}
+UISpecialFrames = {}
+StaticPopupDialogs = {}
+ITEM_QUALITY_COLORS = { [0] = { hex = "|cff9d9d9d" }, [1] = { hex = "|cffffffff" }, [2] = { hex = "|cff1eff00" }, [3] = { hex = "|cff0070dd" }, [4] = { hex = "|cffa335ee" } }
+RAID_CLASS_COLORS = { WARRIOR = { colorStr = "ffc79c6e" } }
+LOOT_ITEM_SELF = "Recibes botín: %s."
+LOOT_ITEM_SELF_MULTIPLE = "Recibes botín: %sx%d."
+LOOT_ITEM_PUSHED_SELF = "Recibes: %s."
+LOOT_ITEM_PUSHED_SELF_MULTIPLE = "Recibes: %sx%d."
+ERR_AUCTION_EXPIRED_S = "Tu subasta de %s ha caducado."
+YES, NO = "Sí", "No"
+NUM_BAG_SLOTS = 4
+
+-- Objetos: un pequeño "catálogo"
+local items = { [2770] = { "Mineral de cobre", 1, 5 }, [2840] = { "Barra de cobre", 1, 10 }, [818] = { "Ojo de tigre", 2, 100 } }
+C_Item = {
+    GetItemInfo = function(id) local i = items[id]; if not i then return nil end
+        return i[1], "|cffffffff|Hitem:" .. id .. "|h[" .. i[1] .. "]|h|r", i[2], 10, 1, "Comercio", "Metal", 20, "", 134400, i[3], 7, 0 end,
+    GetItemInfoInstant = function(id) return id, nil, nil, nil, 134400, 7, 0 end,
+    GetItemIconByID = function() return 134400 end,
+    RequestLoadItemDataByID = function() end,
+    GetItemID = function() return nil end,
+}
+C_Container = {
+    GetContainerNumSlots = function(b) return b == 0 and 4 or 0 end,
+    GetContainerItemInfo = function(b, s) if b == 0 and s == 1 then return { itemID = 2770, stackCount = 10, quality = 1 } end
+        if b == 0 and s == 2 then return { itemID = 818, stackCount = 1, quality = 2 } end end,
+    GetContainerItemID = function(b, s) if b == 0 and s == 1 then return 2770 end if b == 0 and s == 2 then return 818 end end,
+    UseContainerItem = function() end,
+}
+local timers = {}
+C_Timer = {
+    After = function(d, fn) timers[#timers + 1] = fn end,
+    NewTicker = function(d, fn) return { Cancel = function() end } end,
+}
+C_Map = {
+    GetBestMapForUnit = function() return 1 end,
+    GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.5 end } end,
+    GetMapWorldSize = function() return 1000, 1000 end,
+    GetMapInfo = function() return { mapType = 3 } end,
+}
+C_AuctionHouse = Magic("C_AuctionHouse")
+C_TradeSkillUI = Magic("C_TradeSkillUI")
+C_CurrencyInfo = { GetCoinTextureString = GetCoinTextureString }
+C_AddOns = { IsAddOnLoaded = function() return false end }
+C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end, GetItemIDs = function() return {} end }
+Enum = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __index = function() return 1 end }); rawset(t, k, v); return v end })
+TooltipDataProcessor = { AddTooltipPostCall = function() end, AllTypes = "ALL" }
+GameTooltip = CreateFrame("GameTooltip", "GameTooltip")
+ItemRefTooltip = CreateFrame("GameTooltip", "ItemRefTooltip")
+Minimap = CreateFrame("Frame", "Minimap")
+UIParent = CreateFrame("Frame", "UIParent")
+WorldMapFrame = CreateFrame("Frame", "WorldMapFrame")
+_G.GameTooltipTextLeft1 = CreateFrame("FontString")
+WorldMapFrame.ScrollContainer = CreateFrame("Frame")
+function GetProfessionInfo() return nil end
+
+-- Cualquier otra global desconocida: nil (como en el juego). Las listamos para revisar.
+local unknown = {}
+setmetatable(_G, { __index = function(t, k) unknown[k] = true; return nil end })
+
+-- Cargar el addon en orden del .toc
+local T = {}
+local dir = ...
+local toc = io.open(dir .. "/StonksForever.toc"):read("*a")
+for file in toc:gmatch("([%w_]+%.lua)") do
+    local chunk, err = loadfile(dir .. "/" .. file)
+    if not chunk then report(err) else
+        local ok, e = pcall(chunk, "StonksForever", T)
+        if not ok then report(file .. ": " .. tostring(e)) end
+    end
+end
+
+local function fire(ev, ...)
+    for _, f in ipairs(_G.__events[ev] or {}) do
+        local fn = f._scripts.OnEvent
+        if fn then local ok, e = pcall(fn, f, ev, ...); if not ok then report(ev .. ": " .. tostring(e)) end end
+    end
+end
+local function runTimers(rounds)
+    for _ = 1, rounds or 50 do
+        local list = timers; timers = {}
+        if #list == 0 then return end
+        for _, fn in ipairs(list) do local ok, e = pcall(fn); if not ok then report("timer: " .. tostring(e)) end end
+    end
+end
+local function try(label, fn, ...) local ok, e = pcall(fn, ...); if not ok then report(label .. ": " .. tostring(e)) end end
+
+-- Inicio de sesión
+fire("ADDON_LOADED", "StonksForever")
+fire("PLAYER_LOGIN")
+fire("PLAYER_ENTERING_WORLD")
+runTimers()
+
+-- Precios de prueba
+local P = T.Prices
+try("Record", function()
+    P:Record(2770, 120, 100, 50); P:Record(2840, 300, 280, 30); P:Record(818, 2000, 1800, 5)
+end)
+try("RecentMax", function() assert(P:RecentMax(2770) == 100, "RecentMax") end)
+try("Count", function() assert(P:Count() == 3, "Count=" .. tostring(P:Count())) end)
+
+-- Análisis y tooltips
+try("Evaluate", function() for _, id in ipairs({ 2770, 2840, 818, 99999 }) do T.Analysis:Evaluate(id); T.Analysis:Recommendation(id) end end)
+try("Conversions", function() T.Analysis:Conversions(2770); T.Analysis:AllRecipeProfits() end)
+try("Disenchant", function() T.Disenchant:Value(818) end)
+try("Nodes", function() T.Nodes:Drops("Filón de cobre"); T.Nodes:FullDrops("Flor de paz"); T.Nodes:Learn("Filón de cobre") end)
+try("NodeRecord", function() T.Nodes:Record("Filón de cobre"); T.Nodes:RefreshMinimap(); T.Nodes:RefreshMinimap() end)
+try("Advice", function() T.Advice:Tips(); T.Advice:TopItems(1); T.Advice:TopItems(50); T.Advice:Materials(); T.Advice:Zones(); T.Advice:Flips() end)
+try("Ledger", function() T.Ledger:Totals("session"); T.Ledger:Totals("all"); T.Ledger:Stats(); T.Ledger:DailyGold(14); T.Ledger:AllChars(); T.Ledger:AHLosses() end)
+try("QoL", function() T.QoL:Candidates() end)
+try("BagHighlight", function() T.BagHighlight:Refresh() end)
+
+-- Panel: todas las secciones (se construyen al abrirlas)
+for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "stats", "qol", "chars" }) do
+    try("page " .. key, function() T.UI:Show(key); T.UI:Refresh() end)
+end
+runTimers()
+
+-- Sesión de farmeo y contador
+try("Farm", function() T.Farm:Start(); T.UI:UpdateTracker(); T.Farm:Pause(); T.Farm:Stop() end)
+
+-- Escaneo por páginas simulado y fin en trozos
+try("Scan", function()
+    P.ahOpen = true; P.scanning = true; P.mode = "browse"
+    -- Finish se llama a través de un escaneo "classic" falso
+end)
+fire("AUCTION_HOUSE_SHOW")
+runTimers()
+fire("AUCTION_HOUSE_CLOSED")
+runTimers()
+fire("PLAYER_MONEY")
+fire("BAG_UPDATE_DELAYED")
+fire("MERCHANT_SHOW"); runTimers(); fire("MERCHANT_CLOSED")
+fire("PLAYER_LOGOUT")
+runTimers()
+
+-- Escaneo completo simulado: 5.000 subastas de 2.500 objetos
+try("FullScan", function()
+    local N = 5000
+    C_AuctionHouse = {
+        ReplicateItems = function() end,
+        GetNumReplicateItems = function() return N end,
+        GetReplicateItemInfo = function(i) return nil, nil, 1 + (i % 3), nil, nil, nil, nil, nil, nil, 1000 + i, nil, nil, nil, nil, nil, nil, 100000 + (i % 2500) end,
+    }
+    P.ahOpen = true; P.scanning = false
+    T.realmDB.lastFullScan, T.realmDB.lastAttempt = 0, 0
+    P:StartScan()
+    runTimers(200)
+    assert(not P.scanning, "el escaneo no terminó")
+    assert(P:Count() >= 2500, "precios guardados: " .. P:Count())
+    assert(T.realmDB.scanCount and T.realmDB.scanCount >= 1, "scanCount")
+end)
+-- Limpieza: historial viejo y formato antiguo
+try("Upkeep", function()
+    local p = T.realmDB.prices[100001]
+    p.obs = { { 1, 2 } }; p.hist[1] = 5
+    P.ahOpen = false; P.scanning = false
+    P.Upkeep()
+    runTimers(200)
+end)
+print("tras escaneo: " .. P:Count() .. " precios; obs=" .. tostring(T.realmDB.prices[100001].obs) .. " hist[1]=" .. tostring(T.realmDB.prices[100001].hist[1]))
+
+-- Comandos
+for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
+    try("/sf " .. cmd, SlashCmdList.STONKS, cmd)
+end
+runTimers()
+
+print(("errores: %d"):format(#errors))
+for _, e in ipairs(errors) do print("  " .. e) end
+local u = {}
+for k in pairs(unknown) do u[#u + 1] = k end
+table.sort(u)
+print("globales sin definir que se consultaron: " .. table.concat(u, ", "))

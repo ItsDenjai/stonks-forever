@@ -287,6 +287,11 @@ class Store:
                 for rk, r in (db.get("realms") or {}).items():
                     prices = r.get("prices") or {}
                     items = r.get("items") or {}
+                    # Nombres compactos (desde la versión 0.3): "1Hierro" = calidad + nombre
+                    for iid, nm in (r.get("names") or {}).items():
+                        if iid not in items and isinstance(nm, str) and len(nm) > 1:
+                            q = int(nm[0]) if nm[0].isdigit() else 1
+                            items[iid] = {"n": nm[1:], "q": q}
                     for iid, it in items.items():
                         p = prices.get(iid)
                         if isinstance(p, dict) and p.get("hist"):

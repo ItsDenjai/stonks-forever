@@ -561,8 +561,18 @@ end
 ----------------------------------------------------------------------
 local TOP_MAX_AGE = 7 * 86400
 
+local topCache, topVersion, topN, topBook
 function Adv:TopItems(n)
     n = n or 50
+    local book = T.Prices:Book()
+    -- Recorrer y ordenar ~7.000 precios cuesta: solo se rehace si cambian los precios
+    if topCache and topVersion == T.Prices.version and topBook == book and topN >= n then
+        if #topCache <= n then return topCache end
+        local out = {}
+        for i = 1, n do out[i] = topCache[i] end
+        return out
+    end
+    n = math.max(n, 50)
     local list = {}
     local now = time()
     for id, p in pairs(T.Prices:Book().prices) do
@@ -572,6 +582,7 @@ function Adv:TopItems(n)
     end
     table.sort(list, function(a, b) return a.price > b.price end)
     for i = #list, n + 1, -1 do list[i] = nil end
+    topCache, topVersion, topN, topBook = list, T.Prices.version, n, book
     return list
 end
 

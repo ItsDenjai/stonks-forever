@@ -5,10 +5,10 @@ local Tr = T.Tr
 local A = {}
 T.Analysis = A
 
-local cache, cacheVersion = {}, -1
+local cache, cacheVersion, cacheRecipes = {}, -1, -1
 local function CheckCache()
-    local v = T.Prices.version .. ":" .. #T.Recipes.all
-    if v ~= cacheVersion then wipe(cache); cacheVersion = v end
+    local v, r = T.Prices.version, #T.Recipes.all
+    if v ~= cacheVersion or r ~= cacheRecipes then wipe(cache); cacheVersion, cacheRecipes = v, r end
 end
 T:Listen("RECIPES_UPDATED", function() cacheVersion = -1 end)
 function A:Invalidate() cacheVersion = -1 end
@@ -298,6 +298,7 @@ end
 
 function A:PrintReport(itemID)
     local e = self:Evaluate(itemID)
+    if not e then return end
     T:Print(T.ItemName(itemID))
     print(Tr["  Mercado:"], T.Money(e.market), Tr[" Mínimo:"], T.Money(e.min), Tr[" Visto:"], T.Ago(e.last))
     print(Tr["  Vendedor:"], T.Money(e.vendor), Tr[" Neto subasta:"], T.Money(self:NetAH(itemID)))

@@ -651,7 +651,7 @@ local function BuildLootPatterns()
 end
 
 -- Origen de cada objeto de la ventana de botín: enemigo o recolección
-local lootKinds, lootKindsAt, lootedCorpses = {}, 0, {}
+local lootKinds, lootKindsAt, lootedCorpses, corpseCount = {}, 0, {}, 0
 local TRADEGOODS = (Enum and Enum.ItemClass and Enum.ItemClass.Tradegoods) or 7
 
 local function GuidKind(guid)
@@ -694,10 +694,12 @@ local function OnLootOpened()
             end
         end
     end
+    -- Solo hace falta recordar los cadáveres recientes (para el desuello)
+    if corpseCount > 300 then wipe(lootedCorpses); corpseCount = 0 end
     for guid, ids in pairs(corpses) do
-        local seen = lootedCorpses[guid] or {}
+        local seen = lootedCorpses[guid]
+        if not seen then seen = {}; lootedCorpses[guid] = seen; corpseCount = corpseCount + 1 end
         for id in pairs(ids) do seen[id] = true end
-        lootedCorpses[guid] = seen
     end
 end
 
@@ -938,10 +940,12 @@ T:OnInit(function()
     TrackGoldFn = TrackGold
     SeedRecords()
     -- Ventas antiguas guardadas con cantidad 0: la deducimos si se puede
+    -- (solo una vez por venta: si no se pudo deducir, no lo intentamos en cada inicio)
     for _, e in ipairs(T.charDB.ahlog or {}) do
-        if e.kind == "sale" and (e.qty or 0) < 1 then
+        if e.kind == "sale" and (e.qty or 0) < 1 and not e.qtyTried then
             e.qty = InferSaleQty(e, T.charDB.ahlog)
             e.unit = e.qty and e.total and e.total / e.qty or nil
+            if not e.qty then e.qtyTried = true end
         end
     end
     Prune()

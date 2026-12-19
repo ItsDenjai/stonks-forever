@@ -133,6 +133,9 @@ end
 -- es el dato más fiable, así que manda sobre el historial.
 local THIN_MARKET = 20 -- con menos unidades a la venta, un precio disparado se considera sospechoso
 local RECENT_WINDOW = 3600
+-- Máximo reciente por entrada de precio (solo en memoria; claves débiles)
+local recentHi = setmetatable({}, { __mode = "k" })
+local recentT = setmetatable({}, { __mode = "k" })
 
 function P:Record(itemID, market, minPrice, qty, direct)
     local db = DB()
@@ -141,16 +144,19 @@ function P:Record(itemID, market, minPrice, qty, direct)
     local today = T.DayNumber()
     p.min = minPrice
     p.qty = qty
-    p.last = time()
-    -- Precios mínimos vistos en la última hora (para el máximo reciente del tooltip)
+    local now = time()
+    p.last = now
+    -- Máximo al que ha estado el mínimo en la última hora (para el tooltip).
+    -- Solo vale una hora, así que vive en memoria y no se guarda en el archivo.
     if minPrice and minPrice > 0 then
-        local now, obs = time(), {}
-        for _, o in ipairs(p.obs or {}) do
-            if now - o[1] < RECENT_WINDOW then obs[#obs + 1] = o end
+        local t = recentT[p]
+        if not t or now - t >= RECENT_WINDOW then
+            recentHi[p], recentT[p] = minPrice, now
+        elseif minPrice > (recentHi[p] or 0) then
+            recentHi[p] = minPrice
         end
-        obs[#obs + 1] = { now, minPrice }
-        p.obs = obs
     end
+    p.obs, p.hi, p.hiT = nil, nil, nil   -- formatos antiguos
 
     if direct then
         -- Búsqueda directa: el precio actual es el bueno
@@ -201,23 +207,34 @@ end
 -- Precio más alto al que ha estado el mínimo de la subasta en la última hora
 function P:RecentMax(itemID)
     local p = itemID and DB()[itemID]
-    if not p or not p.obs then return nil end
-    local now, best = time(), nil
-    for _, o in ipairs(p.obs) do
-        if now - o[1] < RECENT_WINDOW and (not best or o[2] > best) then best = o[2] end
-    end
-    return best
+    local t = p and recentT[p]
+    if not t or time() - t >= RECENT_WINDOW then return nil end
+    return recentHi[p]
 end
 
+-- Número de objetos con precio (cacheado: contar 7.000 entradas cada segundo no sale gratis)
+local countCache, countVersion, countBook
 function P:Count()
+    local db = DB()
+    if countCache and countVersion == self.version and countBook == db then return countCache end
     local n = 0
-    for _ in pairs(DB()) do n = n + 1 end
+    for _ in pairs(db) do n = n + 1 end
+    countCache, countVersion, countBook = n, self.version, db
     return n
 end
 
 local function Changed()
     P.version = P.version + 1
     T:Fire("PRICES_UPDATED")
+end
+
+-- Igual que Changed, pero como mucho una vez por segundo (páginas del escaneo)
+local changedQueued = false
+local function ChangedSoon()
+    P.version = P.version + 1          -- las cachés se invalidan ya
+    if changedQueued then return end
+    changedQueued = true
+    C_Timer.After(1, function() changedQueued = false; T:Fire("PRICES_UPDATED") end)
 end
 
 -- Cambia la subasta cuyos precios se usan (tooltips, recomendaciones, Venta rápida...)
@@ -270,22 +287,40 @@ local function Abort(msg)
     if msg then T:Print(msg); P:Log(msg, "bad") end
 end
 
+local FINISH_CHUNK = 600   -- objetos por fotograma al guardar el escaneo
+
 local function Finish(acc, n, label)
-    local items = 0
-    for itemID, list in pairs(acc) do
-        local market, minPrice, qty = ComputeMarket(list)
-        if market then
-            P:Record(itemID, market, minPrice, qty)
-            items = items + 1
-        end
+    -- Mientras se guarda, cerrar la subasta ya no cancela el escaneo
+    P.progress = 1
+    local book = P:Book()
+    local ids = {}
+    for itemID in pairs(acc) do ids[#ids + 1] = itemID end
+    local items, i = 0, 0
+    local myToken = token
+    local function done()
+        book.lastFullScan = time()
+        book.lastAttempt = time()
+        book.scanCount = (book.scanCount or 0) + 1
+        EndScan()
+        Changed()
+        T:Print((Tr["%s: %d subastas, %d objetos con precio."]):format(label or Tr["escaneo completo"], n, items))
+        P:Log((Tr["Escaneo listo: %d subastas, %d objetos con precio."]):format(n, items), "good")
     end
-    P:Book().lastFullScan = time()
-    P:Book().lastAttempt = time()
-    P:Book().scanCount = (P:Book().scanCount or 0) + 1
-    EndScan()
-    Changed()
-    T:Print((Tr["%s: %d subastas, %d objetos con precio."]):format(label or Tr["escaneo completo"], n, items))
-    P:Log((Tr["Escaneo listo: %d subastas, %d objetos con precio."]):format(n, items), "good")
+    local function step()
+        if myToken ~= token then return end
+        local stop = math.min(i + FINISH_CHUNK, #ids)
+        for k = i + 1, stop do
+            local itemID = ids[k]
+            local market, minPrice, qty = ComputeMarket(acc[itemID])
+            if market then
+                P:Record(itemID, market, minPrice, qty)
+                items = items + 1
+            end
+        end
+        i = stop
+        if i >= #ids then done() else C_Timer.After(0, step) end
+    end
+    step()
 end
 
 ----------------------------------------------------------------------
@@ -321,8 +356,8 @@ end
 -- Modo 2: recorrer la subasta por páginas
 ----------------------------------------------------------------------
 -- Guarda los precios de las páginas que van llegando (tooltips al día durante el escaneo)
-local function RecordBrowsePartial()
-    local results = C_AuctionHouse.GetBrowseResults() or {}
+local function RecordBrowsePartial(results)
+    results = results or C_AuctionHouse.GetBrowseResults() or {}
     local from = (P.browseDone or 0) + 1
     if from > #results then return end
     local acc = {}
@@ -339,11 +374,11 @@ local function RecordBrowsePartial()
         local market, minPrice, qty = ComputeMarket(list)
         if market then P:Record(itemID, market, minPrice, qty) end
     end
-    Changed()
+    ChangedSoon()
 end
 
-local function FinishBrowse()
-    local results = C_AuctionHouse.GetBrowseResults() or {}
+local function FinishBrowse(results)
+    results = results or C_AuctionHouse.GetBrowseResults() or {}
     local acc = {}
     for _, r in ipairs(results) do
         local id = r.itemKey and r.itemKey.itemID
@@ -368,7 +403,8 @@ end
 local function OnBrowseResults()
     if not P.scanning or P.mode ~= "browse" then return end
     P.lastBrowseEvent = GetTime()
-    local n = #(C_AuctionHouse.GetBrowseResults() or {})
+    local results = C_AuctionHouse.GetBrowseResults() or {}
+    local n = #results
     -- El servidor no dice cuántos objetos hay en total: usamos el total del último escaneo
     local total = P:Book().lastBrowseCount
     P.browseFrac = (total and total > 0) and math.min(0.99, n / total) or nil
@@ -378,9 +414,9 @@ local function OnBrowseResults()
         SetStatus((Tr["Escaneando: %d objetos"]):format(n))
     end
     if C_AuctionHouse.HasFullBrowseResults() then
-        FinishBrowse()
+        FinishBrowse(results)
     else
-        RecordBrowsePartial()
+        RecordBrowsePartial(results)
         RequestMoreBrowse()
     end
 end
@@ -574,7 +610,50 @@ local function OnItemResults(itemKey)
     if market then P:Record(itemKey.itemID, market, minPrice, qty, true); Changed() end
 end
 
+-- Limpieza de los libros de precios: días de historial caducados y el formato
+-- antiguo del máximo reciente (p.obs). Se hace poco a poco tras entrar al juego
+-- para no frenar la carga; así el archivo de datos pesa menos la próxima vez.
+local UPKEEP_CHUNK = 400
+local function Upkeep()
+    local today = T.DayNumber()
+    local keep = T.settings.histDays or 14
+    local books = {}
+    for _, b in pairs(StonksForeverDB.realms) do
+        if type(b) == "table" and type(b.prices) == "table" then books[#books + 1] = b.prices end
+    end
+    local bi, key = 1, nil
+    local function step()
+        -- Si empieza un escaneo, lo dejamos y volvemos a empezar más tarde
+        if P.scanning or P.ahOpen then return C_Timer.After(30, Upkeep) end
+        local db = books[bi]
+        if not db then return end
+        local n = 0
+        while n < UPKEEP_CHUNK do
+            local p
+            key, p = next(db, key)
+            if key == nil then
+                bi = bi + 1
+                break
+            end
+            n = n + 1
+            if type(p) == "table" then
+                p.obs, p.hi, p.hiT = nil, nil, nil
+                if p.hist then
+                    for day in pairs(p.hist) do
+                        if type(day) ~= "number" or today - day >= keep then p.hist[day] = nil end
+                    end
+                end
+            end
+        end
+        C_Timer.After(0, step)
+    end
+    step()
+end
+
+P.Upkeep = Upkeep
+
 T:OnInit(function()
+    C_Timer.After(8, Upkeep)
     T:On("AUCTION_HOUSE_SHOW", function()
         P.ahOpen = true
         if P:DetectNeutral() then
