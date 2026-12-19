@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.49
+--------------------------------------------------------------
+New:
+  * Vein tooltips show the real chance of each drop in WoW Forever
+    (Wowhead data) and the amount when it gives several:
+    "Rough Stone x1-2  43%", "Pyrite  2.7%"...
+  * New Forever materials in veins:
+    - Pyrite: copper, tin, silver and iron.
+    - Bauxite: gold and mithril.
+    - Uraninite: truesilver, dark iron and thorium.
+    - Also Black Vitriol in mithril, dark iron and thorium.
+  * Veins with Forever data: copper, tin, silver, iron, gold, mithril,
+    truesilver, dark iron, small and rich thorium (and their ooze
+    covered versions). The rest, and herbs, keep "sometimes" / "rare"
+    until their data is in.
+
+--------------------------------------------------------------
  v0.2.48
 --------------------------------------------------------------
 Changes:

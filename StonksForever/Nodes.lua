@@ -1,24 +1,40 @@
 -- StonksForever: qué sale de cada filón o hierba al pasar el ratón por encima,
 -- con su precio en la subasta.
--- Filones: nombres de Wowhead (WoW Forever, ES y EN) y lo que da cada uno según
--- la tabla clásica. Hierbas: el nodo se llama igual que la hierba que da.
+-- Filones: nombres y probabilidades de Wowhead (WoW Forever, ES y EN).
+-- Hierbas: el nodo se llama igual que la hierba que da.
 local _, T = ...
 local Tr = T.Tr
 
 local N = {}
 T.Nodes = N
 
--- Tipos de resultado: main = siempre, some = a veces, rare = raro
-local COPPER  = { { 2770, "main" }, { 2835, "some" }, { 774, "rare" }, { 818, "rare" }, { 1210, "rare" } }
-local TIN     = { { 2771, "main" }, { 2836, "some" }, { 1210, "rare" }, { 1206, "rare" }, { 1705, "rare" }, { 1529, "rare" } }
-local SILVER  = { { 2775, "main" }, { 1210, "rare" }, { 1206, "rare" }, { 1705, "rare" } }
-local IRON    = { { 2772, "main" }, { 2838, "some" }, { 1529, "rare" }, { 1705, "rare" }, { 3864, "rare" }, { 7909, "rare" } }
-local GOLD    = { { 2776, "main" }, { 1529, "rare" }, { 1705, "rare" }, { 3864, "rare" } }
-local MITHRIL = { { 3858, "main" }, { 7912, "some" }, { 3864, "rare" }, { 7909, "rare" }, { 7910, "rare" } }
-local TRUESIL = { { 7911, "main" }, { 3864, "rare" }, { 7909, "rare" }, { 7910, "rare" } }
-local THORIUM = { { 10620, "main" }, { 12365, "some" }, { 7910, "rare" }, { 12361, "rare" }, { 12799, "rare" }, { 12364, "rare" }, { 12800, "rare" } }
-local RICHTHO = { { 10620, "main" }, { 12365, "some" }, { 12361, "rare" }, { 12799, "rare" }, { 12364, "rare" }, { 12800, "rare" }, { 12363, "rare" } }
-local DARKIRON = { { 11370, "main" }, { 11382, "rare" }, { 11754, "rare" } }
+-- { objeto, tipo, % de probabilidad, cantidad }
+--   tipo: main = casi siempre, some = a veces, rare = raro
+--   % y cantidades: datos de Wowhead para WoW Forever (diciembre 2026).
+-- Materiales nuevos de Forever: Pirita (249391), Bauxita (249425), Uraninita (249426).
+local PYRITE, BAUXITE, URANINITE, VITRIOL = 249391, 249425, 249426, 9262
+local COPPER  = { { 2770, "main", 96.4 }, { 2835, "some", 43.2, "1-2" }, { PYRITE, "rare", 2.7 },
+                  { 1210, "rare", 1.1 }, { 818, "rare", 1.1 }, { 774, "rare", 1.0 } }
+local TIN     = { { 2771, "main", 97.2 }, { 2836, "some", 38.4, "1-2" }, { PYRITE, "rare", 2.4 },
+                  { 1206, "rare", 1.3 }, { 1210, "rare", 1.1 }, { 1705, "rare", 1.0 }, { 1529, "rare", 0.4 } }
+local SILVER  = { { 2775, "main", 99.6 }, { PYRITE, "rare", 2.0 }, { 1206, "rare", 1.7 },
+                  { 1210, "rare", 1.2 }, { 1705, "rare", 1.1 } }
+local IRON    = { { 2772, "main", 97.1 }, { 2838, "some", 38.3, "1-3" }, { PYRITE, "rare", 1.7 },
+                  { 1529, "rare", 1.3 }, { 1705, "rare", 1.1 }, { 3864, "rare", 0.8 } }
+local GOLD    = { { 2776, "main", 99.4 }, { BAUXITE, "rare", 3.0 }, { 1529, "rare", 1.1 },
+                  { 1705, "rare", 1.1 }, { 3864, "rare", 1.0 } }
+local MITHRIL = { { 3858, "main", 96.6 }, { 7912, "some", 38.4, "1-4" }, { BAUXITE, "rare", 2.7 },
+                  { VITRIOL, "rare", 1.1 }, { 7909, "rare", 0.8 }, { 3864, "rare", 0.8 }, { 7910, "rare", 0.8 } }
+local TRUESIL = { { 7911, "main", 99.3 }, { URANINITE, "rare", 3.4 }, { 7909, "rare", 1.4 },
+                  { 7910, "rare", 1.1 }, { 3864, "rare", 0.9 } }
+local THORIUM = { { 10620, "main", 97.3 }, { 12365, "some", 38.6, "1-3" }, { URANINITE, "rare", 3.2 },
+                  { VITRIOL, "rare", 1.1 }, { 12800, "rare", 0.8 }, { 12364, "rare", 0.8 }, { 12799, "rare", 0.8 },
+                  { 7910, "rare", 0.8 }, { 12361, "rare", 0.8 } }
+local RICHTHO = { { 10620, "main", 95.3 }, { 12365, "some", 37.6, "1-3" }, { URANINITE, "rare", 3.7 },
+                  { 12363, "rare", 3.3 }, { 12364, "rare", 0.9 }, { 12799, "rare", 0.9 }, { 12800, "rare", 0.8 },
+                  { 7910, "rare", 0.8 }, { 12361, "rare", 0.8 } }
+local DARKIRON = { { 11370, "main", 99.2 }, { URANINITE, "rare", 4.2 }, { VITRIOL, "rare", 1.0 },
+                   { 11382, "rare", 0.6 }, { 11754, "rare", 0.4 } }
 
 local VEINS = {
     ["Filón de cobre"] = COPPER, ["Copper Vein"] = COPPER,
@@ -104,13 +120,22 @@ local function AddNodeLines(tt)
     tt:Show()
 end
 
--- Líneas "objeto (a veces/raro) ... precio" de lo que da un nodo
+-- "96 %" o "2,7 %" (con decimal solo por debajo del 10 %)
+local function Pct(p)
+    local s = p >= 10 and ("%d"):format(math.floor(p + 0.5)) or ("%.1f"):format(p)
+    if T.lang ~= "en" then s = s:gsub("%.", ",") end
+    return s .. "%"
+end
+
+-- Líneas "objeto x1-2 (38%) ... precio" de lo que da un nodo
 function N:AddDropLines(tt, drops)
     for _, d in ipairs(drops) do
-        local id, kind = d[1], d[2]
+        local id, kind, pct, stack = d[1], d[2], d[3], d[4]
         local _, minPrice = T.Prices:Get(id)
-        local name = T.ItemName(id)
-        local tag = KIND_LABEL[kind] and ("  |cff888888(" .. Tr[KIND_LABEL[kind]] .. ")|r") or ""
+        local name = T.ItemName(id) .. (stack and (" |cffaaaaaax" .. stack .. "|r") or "")
+        local tag
+        if pct then tag = "  |cff888888" .. Pct(pct) .. "|r"
+        else tag = KIND_LABEL[kind] and ("  |cff888888(" .. Tr[KIND_LABEL[kind]] .. ")|r") or "" end
         local right = minPrice and T.Money(minPrice) or ("|cff888888" .. Tr["sin precio"] .. "|r")
         if kind == "main" then
             tt:AddDoubleLine("  " .. name .. tag, right, 1, 1, 1, 1, 1, 1)

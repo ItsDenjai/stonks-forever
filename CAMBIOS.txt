@@ -3,6 +3,23 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.2.49
+--------------------------------------------------------------
+Novedades:
+  * Tooltip de los filones con la probabilidad real de cada cosa en
+    WoW Forever (datos de Wowhead) y la cantidad cuando da varias:
+    "Piedra basta x1-2  43%", "Pirita  2,7%"...
+  * Materiales nuevos de Forever en los filones:
+    - Pirita: cobre, estaño, plata y hierro.
+    - Bauxita: oro y mitril.
+    - Uraninita: veraplata, hierro negro y torio.
+    - También el Vitriolo negro en mitril, hierro negro y torio.
+  * Filones con datos de Forever: cobre, estaño, plata, hierro, oro,
+    mitril, veraplata, hierro negro, torio pequeño y enriquecido (y
+    sus versiones cubiertas de moco). El resto, y las hierbas, siguen
+    con "a veces" / "raro" hasta tener sus datos.
+
+--------------------------------------------------------------
  v0.2.48
 --------------------------------------------------------------
 Cambios:
