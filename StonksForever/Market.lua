@@ -12,8 +12,14 @@ T.Market = M
 
 local DEAL_MAX_AGE = 2 * 3600   -- solo precios vistos hace poco (si no, ya se habrá vendido)
 local DEAL_RATIO = 0.6          -- chollo: el mínimo está al 60 % o menos de lo normal
-local DEAL_MIN_GAIN = 50        -- y se ganan al menos 50 cobres por unidad
+local DEAL_MIN_GAIN = 2000      -- y se ganan al menos 20 platas por unidad
+local VENDOR_MIN_GAIN = 50      -- (vender al vendedor es dinero seguro: basta con 50 cobres)
 local MIN_DAYS = 3              -- días de historial para saber cuál es el precio normal
+-- Filtros contra precios inflados o raros (ver M:DealRef)
+local DEAL_DAYS = 7             -- solo cuenta la última semana
+local DEAL_OUTLIER = 3          -- un día a más del triple de la mediana es un precio absurdo
+local DEAL_ERRATIC = 4          -- si el precio va del 1 al 4 en la semana, no hay precio "normal"
+local DEAL_SEEN_LOW = 1.25      -- si esta semana ya estuvo a este precio (+25 %), no es un chollo
 
 local function Median(t)
     if #t == 0 then return nil end
@@ -21,6 +27,44 @@ local function Median(t)
     local m = math.floor((#t + 1) / 2)
     if #t % 2 == 1 then return t[m] end
     return (t[m] + t[m + 1]) / 2
+end
+
+-- Precio de referencia para los chollos, con filtros contra precios inflados o raros:
+--   1) Solo la última semana (sin hoy) y al menos 3 días con precio.
+--   2) Fuera los días absurdos: más del triple de la mediana (alguien lo puso a 9.999 oro).
+--   3) Si el precio baila mucho (el más caro es 4 veces el más barato), no hay precio fiable.
+--   4) Si en la semana ya estuvo a este precio (o casi), no es un chollo: es su precio.
+--   5) La referencia es lo más bajo entre la mediana y los dos últimos días: si el precio
+--      lleva días bajando, se compara con lo de ahora y no con lo de hace una semana.
+-- Devuelve la referencia o nil y el motivo por el que se descarta.
+function M:DealRef(p, mn)
+    if not p or not p.hist then return nil, "nohist" end
+    local today, days = T.DayNumber(), {}
+    for day, v in pairs(p.hist) do
+        if type(day) == "number" and day < today and today - day <= DEAL_DAYS and v and v > 0 then
+            days[#days + 1] = { day, v }
+        end
+    end
+    if #days < MIN_DAYS then return nil, "nohist" end
+    table.sort(days, function(a, b) return a[1] > b[1] end)
+    local vals = {}
+    for i, d in ipairs(days) do vals[i] = d[2] end
+    local med = Median({ unpack(vals) })
+    local clean, lo, hi = {}, math.huge, 0
+    for _, v in ipairs(vals) do
+        if v <= med * DEAL_OUTLIER then
+            clean[#clean + 1] = v
+            if v < lo then lo = v end
+            if v > hi then hi = v end
+        end
+    end
+    if #clean < MIN_DAYS then return nil, "outliers" end
+    if hi > lo * DEAL_ERRATIC then return nil, "erratic" end
+    if mn and lo <= mn * DEAL_SEEN_LOW then return nil, "seenlow" end
+    local ref = Median(clean)
+    local recent = math.min(days[1][2], days[2][2])
+    if recent < ref then ref = recent end
+    return ref
 end
 
 -- Precio "normal" de un objeto: mediana de los días anteriores a hoy
@@ -48,12 +92,12 @@ function M:Deals()
         if mn and mn > 0 and p.last and now - p.last <= DEAL_MAX_AGE then
             -- 1) Comprar en la subasta y vender al vendedor: dinero seguro
             local vendor = A:Vendor(id)
-            if vendor and vendor > mn then
+            if vendor and vendor - mn >= VENDOR_MIN_GAIN then
                 list[#list + 1] = { itemID = id, min = mn, ref = vendor, gain = vendor - mn,
                                     pct = (vendor - mn) / mn, qty = p.qty or 0, vendor = true }
             else
                 -- 2) Muy por debajo de su precio normal
-                local normal = self:NormalPrice(p)
+                local normal = self:DealRef(p, mn)
                 if normal and mn <= normal * DEAL_RATIO then
                     local gain = normal * (1 - cut) - mn
                     if gain >= DEAL_MIN_GAIN then

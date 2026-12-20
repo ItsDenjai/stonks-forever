@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.8
+--------------------------------------------------------------
+- Chollos más fiables: ya no salen objetos con el precio inflado por otros jugadores ni cosas raras. Solo cuenta la última semana; se descartan los días con precios absurdos (más del triple de lo normal), los objetos cuyo precio baila mucho y los que ya estuvieron así de baratos esta semana. Si el precio lleva días bajando, se compara con el de ahora.
+- Un chollo tiene que dejarte al menos 20 platas por unidad (vender al vendedor sigue valiendo desde 50 cobres). Con tus datos actuales pasan de 551 chollos a 31.
+
+--------------------------------------------------------------
  v0.3.7
 --------------------------------------------------------------
 - Chollos tiene ahora su propia sección en el menú lateral (debajo de Consejos), a lo ancho del panel: objeto, cantidad en venta, mínimo, precio normal, descuento y lo que ganas por unidad. La pestaña Seguidos también pasa ahí, con cuándo se vio el precio por última vez.

@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.8
+--------------------------------------------------------------
+- More reliable deals: items whose price was inflated by other players, or other oddities, no longer show up. Only the last week counts; days with absurd prices (over three times normal), items whose price swings a lot and items that were already this cheap this week are left out. If the price has been falling for days, it's compared with the current one.
+- A deal must earn you at least 20 silver per unit (selling to a vendor still counts from 50 copper).
+
+--------------------------------------------------------------
  v0.3.7
 --------------------------------------------------------------
 - Deals now has its own section in the side menu (below Tips), using the full panel width: item, quantity listed, minimum, normal price, discount and profit per unit. The Watched tab moves there too, showing when the price was last seen.

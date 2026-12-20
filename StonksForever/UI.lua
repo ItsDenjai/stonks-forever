@@ -2076,7 +2076,7 @@ function UI:BuildDeals(p)
     deals.list.box:SetPoint("TOPLEFT", 0, -32); deals.list.box:SetPoint("BOTTOMRIGHT", 0, 22)
     deals.empty = Text(deals.list.box, "GameFontDisable", "CENTER")
     deals.empty:SetPoint("CENTER"); deals.empty:SetWidth(560); deals.empty:SetWordWrap(true)
-    deals.empty:SetText(Tr["Ningún chollo en el último escaneo. Se buscan objetos a menos del 60% de su precio normal (con al menos 3 días de historial) y lo que se vende por menos de lo que paga el vendedor."])
+    deals.empty:SetText(Tr["Ningún chollo en el último escaneo. Se buscan objetos a menos del 60% de su precio de la última semana y lo que se vende por menos de lo que paga el vendedor. Se descartan los precios inflados o absurdos, los que bailan mucho y los que ya estuvieron así de baratos esta semana."])
 
     deals.watch = List(p, {
         { title = Tr["Objeto"], x = 4, w = 330, icon = true },

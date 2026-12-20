@@ -297,12 +297,17 @@ try("Market", function()
     local M = T.Market
     local today = T.DayNumber()
     local p = T.realmDB.prices[2840]
-    p.hist = { [today - 3] = 1000, [today - 2] = 1100, [today - 1] = 1050 }
-    p.min, p.last, p.qty = 300, time(), 30
+    p.hist = { [today - 3] = 10000, [today - 2] = 11000, [today - 1] = 10500 }
+    p.min, p.last, p.qty = 3000, time(), 30
     T.Prices.version = T.Prices.version + 1
     local deals = M:Deals()
     assert(#deals >= 1 and deals[1].itemID == 2840, "chollo esperado: barra de cobre")
-    M:SetWatch(2840, 500)
+    -- Precios inflados, que bailan o que ya estuvieron así de baratos: fuera
+    assert(M:DealRef({ hist = { [today - 3] = 10000, [today - 2] = 99999999, [today - 1] = 10500, [today - 4] = 11000 } }, 3000) == 10500, "día absurdo descartado")
+    assert(select(2, M:DealRef({ hist = { [today - 3] = 3500, [today - 2] = 11000, [today - 1] = 10500 } }, 3000)) == "seenlow", "ya estuvo barato")
+    assert(select(2, M:DealRef({ hist = { [today - 3] = 10000, [today - 2] = 25000, [today - 1] = 50000, [today - 4] = 60000 } }, 3000)) == "erratic", "precio que baila")
+    assert(M:DealRef({ hist = { [today - 4] = 20000, [today - 3] = 20000, [today - 2] = 12000, [today - 1] = 11000 } }, 3000) == 11000, "precio que baja")
+    M:SetWatch(2840, 5000)
     assert(M:CheckWatch() == 1, "aviso de seguimiento")
     assert(#M:WatchList() == 1, "lista de seguidos")
     T.UI:Show("deals"); T.UI:Refresh()
@@ -311,7 +316,7 @@ try("Market", function()
     M:ShowItem(2840); M:RefreshWindow()
     C_AuctionHouse = {
         GetNumOwnedAuctions = function() return 1 end,
-        GetOwnedAuctionInfo = function() return { itemKey = { itemID = 2840 }, buyoutAmount = 400, quantity = 1, status = Enum.AuctionStatus.Active } end,
+        GetOwnedAuctionInfo = function() return { itemKey = { itemID = 2840 }, buyoutAmount = 4000, quantity = 1, status = Enum.AuctionStatus.Active } end,
         GetItemKeyInfo = function() return { isCommodity = true } end,
     }
     M:CheckOwned()
