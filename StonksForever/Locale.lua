@@ -643,7 +643,7 @@ local EN = {
     ["Recomendación:"] = "Recommendation:",
     ["Siguiendo: te aviso si el mínimo baja de %s (al escanear o buscarlo).  |cff40c0ffAzul|r: mínimo actual."] = "Watching: I'll alert you if the minimum drops below %s (when scanning or searching it).  |cff40c0ffBlue|r: current minimum.",
     ["Puntos: precio de cada día.  |cff40c0ffLínea azul|r: mínimo actual."] = "Dots: each day's price.  |cff40c0ffBlue line|r: current minimum.",
-    ["%d chollos (mejor: %s, +%s/u). Míralos en Consejos > Chollos."] = "%d deals (best: %s, +%s/u). See Tips > Deals.",
+    ["%d chollos (mejor: %s, +%s/u). Míralos en la sección Chollos."] = "%d deals (best: %s, +%s/u). See the Deals section.",
     ["  /sf <enlace de objeto>  - precio, gráfica de 14 días y seguimiento de un objeto"] = "  /sf <item link>  - price, 14-day chart and alerts for an item",
     ["Chollos"] = "Deals",
     ["Top"] = "Top",
@@ -698,6 +698,10 @@ local EN = {
     ["Abrir el panel"] = "Open the panel",
     ["Guía"] = "Guide",
     ["Escanear la subasta automáticamente"] = "Scan the auction house automatically",
+    ["  /sf chollos  - chollos del último escaneo y objetos que sigues"] = "  /sf deals  - deals from the last scan and the items you watch",
+    ["Descuento"] = "Discount",
+    ["%d objetos seguidos  ·  |cff4ce666%d|r por debajo de tu aviso"] = "%d watched items  ·  |cff4ce666%d|r below your alert",
+    ["%d chollos  ·  si compras uno de cada, ganas %s"] = "%d deals  ·  buying one of each earns you %s",
 }
 
 local LANGS = { es = true, en = true }

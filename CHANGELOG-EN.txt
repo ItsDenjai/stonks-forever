@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.7
+--------------------------------------------------------------
+- Deals now has its own section in the side menu (below Tips), using the full panel width: item, quantity listed, minimum, normal price, discount and profit per unit. The Watched tab moves there too, showing when the price was last seen.
+- New /sf deals command to open it directly.
+
+--------------------------------------------------------------
  v0.3.6
 --------------------------------------------------------------
 - Fixed the mail "Open all" button: it now waits for the server before continuing, empties letters with several items, fetches more letters when the inbox had over 50, and shows up even if the client has a hidden native button.

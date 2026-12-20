@@ -366,7 +366,7 @@ T:OnInit(function()
         local deals = M:Deals()
         if #deals > 0 then
             local best = deals[1]
-            T.Prices:Log((Tr["%d chollos (mejor: %s, +%s/u). Míralos en Consejos > Chollos."]):format(
+            T.Prices:Log((Tr["%d chollos (mejor: %s, +%s/u). Míralos en la sección Chollos."]):format(
                 #deals, T.ItemName(best.itemID), T.Money(best.gain)), "good")
         end
         M:CheckWatch()

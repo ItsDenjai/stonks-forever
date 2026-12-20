@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.6  -  Auction & gold for WoW Forever
+  Stonks Forever v0.3.7  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.3.6): if you get a Lua error, send a
+This is a test version (0.3.7): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -91,6 +91,10 @@ If it shows as "out of date":
        auction house (it learns what each vendor sells when you open
        their window). "Scan top" shows the most expensive items at
        the auction house: what you'd love to see drop.
+     - Deals: what the last scan found far below its normal price or
+       below what the vendor pays, with the discount and your profit
+       per unit. "Watched" lists the items you track and whether they
+       are already below your alert.
      - Statistics: your money journey. Totals earned and spent and
        records: most gold ever, best and worst day, biggest single
        income and expense, best auction sale, best farming session,

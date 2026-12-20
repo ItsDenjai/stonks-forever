@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.7
+--------------------------------------------------------------
+- Chollos tiene ahora su propia sección en el menú lateral (debajo de Consejos), a lo ancho del panel: objeto, cantidad en venta, mínimo, precio normal, descuento y lo que ganas por unidad. La pestaña Seguidos también pasa ahí, con cuándo se vio el precio por última vez.
+- Nuevo comando /sf chollos para abrirla directamente.
+
+--------------------------------------------------------------
  v0.3.6
 --------------------------------------------------------------
 - Arreglado el botón «Abrir todo» del correo: ahora espera la respuesta del servidor antes de seguir, recoge las cartas con varios objetos hasta vaciarlas, pide más cartas si la bandeja tenía más de 50 y aparece aunque el cliente tenga un botón propio oculto.

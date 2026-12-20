@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.6"
+T.version = "0.3.7"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -248,6 +248,8 @@ SlashCmdList.STONKS = function(msg)
         if T.Farm then T.Farm:TogglePause() end
     elseif msg == "consejos" or msg == "tips" then
         if T.UI then T.UI:Show("tips") end
+    elseif msg == "chollos" or msg == "deals" then
+        if T.UI then T.UI:Show("deals") end
     elseif msg == "crafteos" or msg == "conversiones" or msg == "craft" then
         if T.UI then T.UI:Show("craft") end
     elseif msg == "reset sesion" or msg == "reset session" then
@@ -301,6 +303,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
             print(Tr["  /sf consejos  - qué te renta farmear"])
+            print(Tr["  /sf chollos  - chollos del último escaneo y objetos que sigues"])
             print(Tr["  /sf sesiones  - empezar o terminar una sesión de farmeo (pausa: /sf sesiones pausa)"])
             print(Tr["  /sf <enlace de objeto>  - precio, gráfica de 14 días y seguimiento de un objeto"])
             print(Tr["  /sf auto  - activar/desactivar el escaneo automático"])

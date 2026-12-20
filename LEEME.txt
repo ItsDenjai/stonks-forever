@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.6  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.3.7  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.3.6): si sale algún error de Lua,
+Es una versión de prueba (0.3.7): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -84,6 +84,10 @@ Si sale como "desactualizado":
        (aprende lo que vende cada vendedor al abrir su ventana). En
        "Top del escaneo" ves lo más caro de la subasta: lo que ojalá
        te cayera.
+     - Chollos: lo que en el último escaneo está muy por debajo de su
+       precio normal o por menos de lo que paga el vendedor, con el
+       descuento y lo que ganas por unidad. En "Seguidos" ves los
+       objetos que vigilas y si ya están por debajo de tu aviso.
      - Estadísticas: tu viaje monetario. Totales ganados y gastados
        y récords: mayor cantidad de oro, mejor y peor día, mayor
        ingreso y gasto de golpe, mejor venta en subasta, mejor sesión

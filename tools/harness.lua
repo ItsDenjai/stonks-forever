@@ -243,7 +243,7 @@ try("QoL", function() T.QoL:Candidates() end)
 try("BagHighlight", function() T.BagHighlight:Refresh() end)
 
 -- Panel: todas las secciones (se construyen al abrirlas)
-for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "stats", "qol", "chars" }) do
+for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "stats", "qol", "chars" }) do
     try("page " .. key, function() T.UI:Show(key); T.UI:Refresh() end)
 end
 runTimers()
@@ -305,6 +305,9 @@ try("Market", function()
     M:SetWatch(2840, 500)
     assert(M:CheckWatch() == 1, "aviso de seguimiento")
     assert(#M:WatchList() == 1, "lista de seguidos")
+    T.UI:Show("deals"); T.UI:Refresh()
+    assert(T.UI.page == "deals", "sección Chollos")
+    T.UI:Show("tips"); T.UI:Refresh()
     M:ShowItem(2840); M:RefreshWindow()
     C_AuctionHouse = {
         GetNumOwnedAuctions = function() return 1 end,
