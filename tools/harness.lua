@@ -176,7 +176,7 @@ C_CurrencyInfo = { GetCoinTextureString = GetCoinTextureString }
 C_AddOns = { IsAddOnLoaded = function() return false end }
 C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end, GetItemIDs = function() return {} end }
 Enum = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __index = function() return 1 end }); rawset(t, k, v); return v end })
-TooltipDataProcessor = { AddTooltipPostCall = function() end, AllTypes = "ALL" }
+TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) if kind ~= "ALL" then _G.__itemTooltip = fn end end, AllTypes = "ALL" }
 GameTooltip = CreateFrame("GameTooltip", "GameTooltip")
 ItemRefTooltip = CreateFrame("GameTooltip", "ItemRefTooltip")
 Minimap = CreateFrame("Frame", "Minimap")
@@ -377,6 +377,60 @@ try("Extras", function()
     X:OpenAllMail(); runTimers(50)
     assert(#inbox == 2, "quedan cartas sin abrir: " .. #inbox)
     assert(calls == 4, "llamadas al correo: " .. calls)
+end)
+
+-- Tooltips al día: precios, datos de objetos que llegan tarde, bolsas y búsquedas a mano
+try("Tooltip en vivo", function()
+    local tt, A = GameTooltip, T.Analysis
+    assert(_G.__itemTooltip, "sin gancho de tooltip")
+    local draws = 0
+    local oGetItem, oRefresh = tt.GetItem, tt.RefreshData
+    tt.GetItem = function() return "x", "item:2770" end
+    tt.RefreshData = function() draws = draws + 1; _G.__itemTooltip(tt, { id = 2770 }) end
+    tt:Show(); _G.__itemTooltip(tt, { id = 2770 }); runTimers()
+    -- Precio nuevo
+    draws = 0; T:Fire("PRICES_UPDATED"); T:Fire("PRICES_UPDATED"); runTimers()
+    assert(draws == 1, "redibujado por precio: " .. draws)
+    -- Mismas bolsas: nada; cambia la cantidad: se redibuja
+    draws = 0; T:Fire("INVENTORY_UPDATED"); runTimers()
+    assert(draws == 0, "redibujado sin cambios")
+    T.charDB.inv.bags[2770] = (T.charDB.inv.bags[2770] or 0) + 7
+    T:Fire("INVENTORY_UPDATED"); runTimers()
+    assert(draws == 1, "redibujado por bolsas: " .. draws)
+    -- Datos de la barra (lo que da la mena) que aún no han llegado
+    local info, hide = C_Item.GetItemInfo, true
+    local real = T.ItemInfo
+    T.ItemReady = function(id) return not (hide and id == 2840) and info(id) ~= nil end
+    T.ItemInfo = function(id)
+        if hide and id == 2840 then T.missingItems[id] = true; T.itemMisses = T.itemMisses + 1; return nil end
+        return real(id)
+    end
+    A:Invalidate(); _G.__itemTooltip(tt, { id = 2770 })
+    draws = 0
+    fire("GET_ITEM_INFO_RECEIVED", 2840, false); runTimers()
+    assert(draws == 0, "sin datos no se redibuja (bucle)")
+    assert(A:IsPartial(2770), "informe a medias")
+    hide = false
+    fire("ITEM_DATA_LOAD_RESULT", 2840, true); fire("GET_ITEM_INFO_RECEIVED", 2840, true); runTimers()
+    assert(draws == 1, "redibujado al llegar los datos: " .. draws)
+    assert(not A:IsPartial(2770), "informe completo")
+    T.ItemInfo = real
+    -- Buscar a mano en la subasta actualiza el mínimo
+    P.scanning, P.ahOpen = false, true
+    draws = 0
+    fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", { { itemKey = { itemID = 2770 }, minPrice = 77, totalQuantity = 9 } }); runTimers()
+    assert(select(2, P:Get(2770)) == 77, "mínimo de la búsqueda")
+    assert(draws == 1, "redibujado por búsqueda: " .. draws)
+    -- Con la subasta cerrada no se apunta nada
+    local inst = P:Book().prices[2770].min
+    P.ahOpen = false
+    fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", { { itemKey = { itemID = 2770 }, minPrice = 5, totalQuantity = 1 } }); runTimers()
+    assert(P:Book().prices[2770].min == inst, "subasta cerrada")
+    tt.GetItem, tt.RefreshData = oGetItem, oRefresh
+    -- Coste de dibujar (solo la parte Lua)
+    local t0 = os.clock()
+    for _ = 1, 2000 do _G.__itemTooltip(tt, { id = 2770 }) end
+    print(("tooltip: %.3f ms por dibujado"):format((os.clock() - t0) / 2))
 end)
 
 -- Comandos

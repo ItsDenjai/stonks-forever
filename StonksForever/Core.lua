@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.8"
+T.version = "0.3.9"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -165,11 +165,20 @@ end
 local GetItemInfoFn = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local RequestItem = C_Item and C_Item.RequestLoadItemDataByID
 
+-- Objetos cuyos datos (nombre, precio de vendedor) aún no ha mandado el servidor.
+-- itemMisses sube con cada consulta sin datos: sirve para saber si un cálculo quedó a medias.
+T.missingItems, T.itemMisses = {}, 0
+function T.ItemReady(itemID) return GetItemInfoFn(itemID) ~= nil end
+
 -- Devuelve name, link, quality, icon, sellPrice (puede ser nil si no está en caché)
 function T.ItemInfo(itemID)
     if not itemID then return nil end
     local name, link, quality, _, _, _, _, _, _, icon, sellPrice = GetItemInfoFn(itemID)
-    if not name and RequestItem then RequestItem(itemID) end
+    if not name then
+        T.missingItems[itemID] = true
+        T.itemMisses = T.itemMisses + 1
+        if RequestItem then RequestItem(itemID) end
+    end
     if not icon and C_Item and C_Item.GetItemIconByID then
         icon = C_Item.GetItemIconByID(itemID)
     end

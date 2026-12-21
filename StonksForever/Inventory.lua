@@ -157,11 +157,12 @@ T:OnInit(function()
     T:On("BAG_UPDATE_DELAYED", function()
         if queued then return end
         queued = true
-        C_Timer.After(1, function()
+        C_Timer.After(0.2, function()
             queued = false
             I:ScanBags()
             CheckFull()
             if bankOpen then I:ScanBank() end
+            T:Fire("INVENTORY_UPDATED")
         end)
     end)
     local function Open() bankOpen = true; C_Timer.After(0.5, function() I:ScanBank() end) end

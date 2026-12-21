@@ -12,12 +12,22 @@ local function CheckCache()
 end
 T:Listen("RECIPES_UPDATED", function() cacheVersion = -1 end)
 function A:Invalidate() cacheVersion = -1 end
--- Cuando el cliente carga datos de un objeto (precio de vendedor) solo invalidamos ese objeto.
+-- Cuando el cliente carga datos de un objeto (nombre, precio de vendedor) solo invalidamos ese
+-- objeto y los cálculos que quedaron a medias por falta de datos.
 -- (En la subasta llegan cientos de estos eventos; tirar toda la caché hacía lentos los tooltips.)
-T:On("GET_ITEM_INFO_RECEIVED", function(itemID)
-    if itemID and cache[itemID] then cache[itemID] = nil
-    elseif not itemID then cacheVersion = -1 end
-end)
+local partial = {}
+local function OnItemData(itemID)
+    if not itemID then cacheVersion = -1; return end
+    cache[itemID] = nil
+    -- Si el objeto no existe, el dato no llega nunca: no avisamos (si no, sería un bucle)
+    if not T.missingItems[itemID] or not T.ItemReady(itemID) then return end
+    T.missingItems[itemID] = nil
+    for id in pairs(partial) do cache[id] = nil end
+    wipe(partial)
+    T:Fire("ITEM_DATA_READY", itemID)
+end
+T:On("GET_ITEM_INFO_RECEIVED", OnItemData)
+T:On("ITEM_DATA_LOAD_RESULT", OnItemData)
 
 -- Precio de venta a vendedor (cobre por unidad)
 function A:Vendor(itemID)
@@ -96,6 +106,7 @@ function A:Evaluate(itemID)
     local e = cache[itemID]
     if e then return e end
 
+    local misses = T.itemMisses
     local market, minPrice, last, qty = T.Prices:Get(itemID)
     local raw, rawSrc = self:RawValue(itemID)
     local best, path = Best(itemID, T.settings.depth, {})
@@ -133,8 +144,26 @@ function A:Evaluate(itemID)
         end
     end
     cache[itemID] = e
+    if T.itemMisses ~= misses then partial[itemID] = true end
     return e
 end
+
+-- Lo que añade el tooltip al informe: refinados que conoces y coste de fabricarlo.
+-- Se guarda con el informe porque el juego redibuja el tooltip varias veces por segundo.
+function A:Details(itemID)
+    local e = self:Evaluate(itemID)
+    if not e or e.convs then return e end
+    local misses = T.itemMisses
+    local convs = {}
+    for _, c in ipairs(self:Conversions(itemID)) do
+        if c.known then convs[#convs + 1] = c end
+    end
+    e.convs = convs
+    e.craftCost, e.craftRecipe = self:CraftCost(itemID)
+    if T.itemMisses ~= misses then partial[itemID] = true end
+    return e
+end
+function A:IsPartial(itemID) return partial[itemID] or false end
 
 -- Texto de la cadena: "Fundir cobre > Fundir bronce"
 function A:PathText(path)

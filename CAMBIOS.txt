@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.9
+--------------------------------------------------------------
+- Tooltips al día más rápido: al buscar a mano en la subasta, los precios mínimos de la lista se apuntan al momento (antes solo al entrar en cada objeto o al escanear).
+- Si al tooltip le faltaba el nombre o el precio de vendedor de algún objeto, se completa solo en cuanto llega el dato, y la recomendación se recalcula (antes podía quedarse a medias hasta el siguiente cambio de precios).
+- La línea «En tu cuenta» se actualiza unas 5 veces antes al cambiar las bolsas (0,2 s en vez de 1 s), también con el tooltip abierto.
+- Menos trabajo por tooltip: los refinados y el coste de fabricar se calculan una vez y se reutilizan.
+
+--------------------------------------------------------------
  v0.3.8
 --------------------------------------------------------------
 - Chollos más fiables: ya no salen objetos con el precio inflado por otros jugadores ni cosas raras. Solo cuenta la última semana; se descartan los días con precios absurdos (más del triple de lo normal), los objetos cuyo precio baila mucho y los que ya estuvieron así de baratos esta semana. Si el precio lleva días bajando, se compara con el de ahora.

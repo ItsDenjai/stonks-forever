@@ -582,6 +582,41 @@ end
 ----------------------------------------------------------------------
 -- Actualizaciones sueltas mientras navegas por la subasta
 ----------------------------------------------------------------------
+-- Listas que ves al buscar a mano: ya traen el mínimo de cada objeto, así que lo apuntamos
+-- (antes solo se actualizaba al entrar en cada objeto y el tooltip enseñaba el precio viejo).
+local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+local function OnUserBrowse(results)
+    if P.scanning or not P.ahOpen or type(results) ~= "table" then return end
+    local acc = {}
+    for _, r in ipairs(results) do
+        local id = r.itemKey and r.itemKey.itemID
+        if id and r.minPrice and r.minPrice > 0 then
+            local a = acc[id]
+            if not a then acc[id] = { r.minPrice, r.totalQuantity or 1 }
+            else a[1] = math.min(a[1], r.minPrice); a[2] = a[2] + (r.totalQuantity or 1) end
+        end
+    end
+    local db, changed = DB(), false
+    for id, a in pairs(acc) do
+        local p, mn, qty = db[id], a[1], math.max(1, a[2])
+        local class
+        if GetInstant then class = select(6, GetInstant(id)) end
+        -- Armas y armaduras tienen variantes, y tus filtros pueden esconder la más barata:
+        -- ahí solo nos fiamos si el precio es más bajo que el que teníamos
+        local gear = class == 2 or class == 4
+        if not (gear and p and p.min and mn >= p.min) then
+            if not p or not p.market or P:Book().lastBrowseCount then
+                P:Record(id, mn, mn, qty)
+            else
+                -- Con escaneo completo el valor de mercado es más fino: solo tocamos el mínimo
+                p.min, p.qty, p.last = mn, qty, time()
+            end
+            changed = true
+        end
+    end
+    if changed then Changed() end
+end
+
 local function OnCommodityResults(itemID)
     if not itemID or not C_AuctionHouse.GetNumCommoditySearchResults then return end
     local n = C_AuctionHouse.GetNumCommoditySearchResults(itemID) or 0
@@ -680,8 +715,12 @@ T:OnInit(function()
     T:On("REPLICATE_ITEM_LIST_UPDATE", function()
         if P.scanning then C_Timer.After(0.5, ProcessReplicate) end
     end)
-    T:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", OnBrowseResults)
-    T:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", OnBrowseResults)
+    T:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function()
+        if P.scanning then OnBrowseResults() else OnUserBrowse(C_AuctionHouse.GetBrowseResults()) end
+    end)
+    T:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function(added)
+        if P.scanning then OnBrowseResults() else OnUserBrowse(added) end
+    end)
     T:On("AUCTION_HOUSE_THROTTLED_SYSTEM_READY", function()
         if P.scanning and P.mode == "browse" and P.waitThrottle then RequestMoreBrowse() end
     end)

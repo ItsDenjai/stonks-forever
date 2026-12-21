@@ -10,14 +10,10 @@ local function Gray(s) return "|cff888888" .. s .. "|r" end
 local function AddLines(tt, itemID)
     if not T.settings or not T.settings.tooltip or not itemID then return end
     local A = T.Analysis
-    local e = A:Evaluate(itemID)
+    local e = A:Details(itemID)
     if not e then return end
-    -- Solo las recetas que conoce este personaje
-    local convs = {}
-    for _, c in ipairs(A:Conversions(itemID)) do
-        if c.known then convs[#convs + 1] = c end
-    end
-    local craftCost, craftRecipe = A:CraftCost(itemID)
+    local convs = e.convs   -- solo las recetas que conoce este personaje
+    local craftCost, craftRecipe = e.craftCost, e.craftRecipe
     if not e.market and not e.vendor and #convs == 0 and not craftCost then return end
 
     tt:AddLine(" ")
@@ -132,6 +128,24 @@ local function AddLines(tt, itemID)
     tt:Show()
 end
 
+-- Lo último que dibujamos en cada tooltip: { id, bags, partial }
+local drawn = setmetatable({}, { __mode = "k" })
+local function BagCount(id)
+    local inv = T.charDB and T.charDB.inv
+    return inv and inv.bags and inv.bags[id] or 0
+end
+local function Draw(tt, id)
+    local d = drawn[tt]
+    if not d then d = {}; drawn[tt] = d end
+    d.id = id
+    if not id then return end
+    local misses = T.itemMisses
+    AddLines(tt, id)
+    d.bags = BagCount(id)
+    -- Faltaba el nombre o el precio de vendedor de algún objeto
+    d.partial = T.itemMisses ~= misses or T.Analysis:IsPartial(id)
+end
+
 local function OnTooltip(tt, data)
     if tt ~= GameTooltip and tt ~= ItemRefTooltip then return end
     local id = data and data.id
@@ -139,11 +153,12 @@ local function OnTooltip(tt, data)
         local _, link = tt:GetItem()
         id = T.ItemIDFromLink(link)
     end
-    AddLines(tt, id)
+    Draw(tt, id)
 end
 
--- Cuando llegan precios nuevos, redibuja el tooltip que tengas abierto
--- (antes había que mover el ratón para ver el precio actualizado)
+-- Redibuja el tooltip que tengas abierto en cuanto cambia algo de lo que enseña:
+-- precios nuevos, datos de un objeto que faltaban o cuántos llevas en las bolsas.
+-- (En el siguiente fotograma, y una sola vez aunque lleguen varios avisos juntos.)
 local refreshQueued = false
 local function RefreshOpenTooltips()
     refreshQueued = false
@@ -153,10 +168,24 @@ local function RefreshOpenTooltips()
         end
     end
 end
-T:Listen("PRICES_UPDATED", function()
+local function QueueRefresh()
     if refreshQueued then return end
     refreshQueued = true
-    C_Timer.After(0.05, RefreshOpenTooltips)
+    C_Timer.After(0, RefreshOpenTooltips)
+end
+local function AnyOpen(test)
+    for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
+        local d = drawn[tt]
+        if d and d.id and tt:IsShown() and test(d) then return true end
+    end
+    return false
+end
+T:Listen("PRICES_UPDATED", QueueRefresh)
+T:Listen("ITEM_DATA_READY", function()
+    if AnyOpen(function(d) return d.partial end) then QueueRefresh() end
+end)
+T:Listen("INVENTORY_UPDATED", function()
+    if AnyOpen(function(d) return d.bags ~= BagCount(d.id) end) then QueueRefresh() end
 end)
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then
@@ -164,7 +193,7 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
 else
     local function legacy(tt)
         local _, link = tt:GetItem()
-        AddLines(tt, T.ItemIDFromLink(link))
+        Draw(tt, T.ItemIDFromLink(link))
     end
     GameTooltip:HookScript("OnTooltipSetItem", legacy)
     ItemRefTooltip:HookScript("OnTooltipSetItem", legacy)

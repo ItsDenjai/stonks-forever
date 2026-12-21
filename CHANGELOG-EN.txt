@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.9
+--------------------------------------------------------------
+- Faster tooltips: when you search the auction house by hand, the minimum prices in the list are recorded right away (before, only when opening each item or scanning).
+- If the tooltip was missing an item's name or vendor price, it now completes itself as soon as the data arrives and the recommendation is recalculated (before, it could stay incomplete until the next price change).
+- The "On your account" line updates about 5 times sooner when your bags change (0.2 s instead of 1 s), even with the tooltip open.
+- Less work per tooltip: refining options and crafting cost are calculated once and reused.
+
+--------------------------------------------------------------
  v0.3.8
 --------------------------------------------------------------
 - More reliable deals: items whose price was inflated by other players, or other oddities, no longer show up. Only the last week counts; days with absurd prices (over three times normal), items whose price swings a lot and items that were already this cheap this week are left out. If the price has been falling for days, it's compared with the current one.
