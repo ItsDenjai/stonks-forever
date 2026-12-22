@@ -125,7 +125,8 @@ function PlaySound() end
 function IsModifiedClick() return false end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 tinsert, tremove = table.insert, table.remove
-function GetItemCount() return 0 end
+_G.__stock = {}
+function GetItemCount(id) return _G.__stock[id] or 0 end
 function GetMerchantNumItems() return 0 end
 FACTION_HORDE, FACTION_ALLIANCE = "Horda", "Alianza"
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
@@ -391,9 +392,10 @@ try("Tooltip en vivo", function()
     -- Precio nuevo
     draws = 0; T:Fire("PRICES_UPDATED"); T:Fire("PRICES_UPDATED"); runTimers()
     assert(draws == 1, "redibujado por precio: " .. draws)
-    -- Mismas bolsas: nada; cambia la cantidad: se redibuja
-    draws = 0; T:Fire("INVENTORY_UPDATED"); runTimers()
-    assert(draws == 0, "redibujado sin cambios")
+    -- Un material se redibuja siempre (depende de los demás que lleves), pero una sola vez
+    draws = 0; T:Fire("INVENTORY_UPDATED"); T:Fire("INVENTORY_UPDATED"); runTimers()
+    assert(draws == 1, "redibujado por materiales: " .. draws)
+    draws = 0
     T.charDB.inv.bags[2770] = (T.charDB.inv.bags[2770] or 0) + 7
     T:Fire("INVENTORY_UPDATED"); runTimers()
     assert(draws == 1, "redibujado por bolsas: " .. draws)
@@ -455,6 +457,46 @@ try("Valor actual", function()
     assert(select(2, A:RawValue(2770)) == "subasta", "debería ir a subasta")
     db[2770].min = vendor
     assert(select(2, A:RawValue(2770)) == "vendedor", "debería ir al vendedor")
+end)
+
+-- Solo se recomiendan crafteos con los materiales que llevas
+try("Materiales", function()
+    local A, R, st = T.Analysis, T.Recipes, _G.__stock
+    local db = P:Book().prices
+    local function price(id, v) db[id] = { hist = {}, market = v, min = v, qty = 50, last = time() } end
+    -- 1 piedra + 1 tela -> pesa (300); 3 piedras -> pulir (900) ; pulir + barra -> vara (9000)
+    price(901, 100); price(902, 50); price(903, 300); price(904, 900); price(905, 500); price(906, 9000)
+    local before = R.byReagent
+    local weight = { key = "t1", name = "Pesa", source = "custom", reagents = { [901] = 1, [902] = 1 }, output = 903, yield = 1 }
+    local grind = { key = "t2", name = "Pulir", source = "custom", reagents = { [901] = 3 }, output = 904, yield = 1 }
+    local rod = { key = "t3", name = "Vara", source = "custom", reagents = { [904] = 1, [905] = 1 }, output = 906, yield = 1 }
+    R.byReagent = { [901] = { weight, grind }, [902] = { weight }, [904] = { rod }, [905] = { rod } }
+    local function rec(stock)
+        wipe(st); for k, v in pairs(stock) do st[k] = v end
+        fire("BAG_UPDATE_DELAYED")
+        local e = A:Evaluate(901)
+        return e.path and e.path.recipe.name, e.path and e.path.next and e.path.next.recipe.name, e
+    end
+    local a, b, e = rec({ [901] = 11 })
+    assert(a == "Pulir" and b == nil, "sin barra no hay vara: " .. tostring(a) .. ">" .. tostring(b))
+    assert(e.units == 9 and e.path.made == 3, "da para 3")
+    a, b, e = rec({ [901] = 11, [905] = 1 })
+    assert(a == "Pulir" and b == "Vara", "con barra sí hay vara")
+    a, b = rec({ [901] = 2 })
+    assert(a == nil, "dos piedras sueltas no dan para nada: " .. tostring(a))
+    a, b, e = rec({ [901] = 2, [902] = 5 })
+    assert(a == "Pesa" and e.units == 2, "con tela, pesa")
+    a, b = rec({})
+    assert(a == "Pulir" and b == nil, "mirándolo en la subasta: solo lo que no pide más")
+    -- El tooltip dice qué falta y no se cae
+    rec({ [901] = 11 })
+    local cs = A:Conversions(901)
+    assert(cs[1].recipe == grind and cs[2].lack == 902, "orden y material que falta")
+    _G.__itemTooltip(GameTooltip, { id = 901 })
+    assert(A:Recommendation(901):find("3"), "texto de la recomendación")
+    local list = A:BuildList({ [901] = 11 })
+    assert(math.abs(list[1].best * 11 - (e and (900 * 0.95 * 3 + 2 * 95))) < 1, "valor de las bolsas")
+    R.byReagent = before; wipe(st); fire("BAG_UPDATE_DELAYED"); runTimers()
 end)
 
 -- Comandos

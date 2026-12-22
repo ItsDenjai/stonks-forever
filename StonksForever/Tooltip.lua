@@ -85,6 +85,7 @@ local function AddLines(tt, itemID)
             local c = convs[i]
             local name = c.recipe.name and Tr[c.recipe.name] or T.ItemName(c.output)
             if c.recipe.yield ~= 1 then name = name .. (" x%g"):format(c.recipe.yield) end
+            if c.lack then name = Gray(name .. " · ") .. "|cffff6060" .. Tr["falta "] .. "|r" .. T.ItemName(c.lack) end
             local right
             if c.perUnit then
                 right = T.Money(c.perUnit) .. Tr["/u"]
@@ -98,9 +99,11 @@ local function AddLines(tt, itemID)
         -- Lo que llevas encima: tal cual vs. refinado con la mejor opción
         local count = GetCount and GetCount(itemID) or 0
         local bestConv = convs[1]
-        if count > 1 and e.raw and bestConv.perUnit then
+        if count > 1 and e.raw and bestConv.perUnit and not bestConv.lack then
+            -- Solo las que se pueden refinar con lo que llevas; el resto, tal cual
+            local units = math.min(count, bestConv.crafts * bestConv.recipe.reagents[itemID])
             tt:AddDoubleLine((Tr["  Tus %d: tal cual  /  refinadas"]):format(count),
-                T.Money(e.raw * count) .. "  /  " .. T.Money(bestConv.perUnit * count), 0.7, 0.7, 0.7, 1, 1, 1)
+                T.Money(e.raw * count) .. "  /  " .. T.Money(bestConv.perUnit * units + e.raw * (count - units)), 0.7, 0.7, 0.7, 1, 1, 1)
         end
     end
 
@@ -142,6 +145,7 @@ local function Draw(tt, id)
     local misses = T.itemMisses
     AddLines(tt, id)
     d.bags = BagCount(id)
+    d.craft = T.Recipes.byReagent[id] ~= nil   -- depende también de los demás materiales
     -- Faltaba el nombre o el precio de vendedor de algún objeto
     d.partial = T.itemMisses ~= misses or T.Analysis:IsPartial(id)
 end
@@ -185,7 +189,7 @@ T:Listen("ITEM_DATA_READY", function()
     if AnyOpen(function(d) return d.partial end) then QueueRefresh() end
 end)
 T:Listen("INVENTORY_UPDATED", function()
-    if AnyOpen(function(d) return d.bags ~= BagCount(d.id) end) then QueueRefresh() end
+    if AnyOpen(function(d) return d.craft or d.bags ~= BagCount(d.id) end) then QueueRefresh() end
 end)
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then

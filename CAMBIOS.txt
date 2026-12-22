@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.11
+--------------------------------------------------------------
+- La recomendación de craftear solo cuenta con los materiales que llevas en las bolsas, en todos los pasos de la cadena, y elige lo que más te da con lo que tienes. También dice para cuántos te da.
+- En «Si lo refinas» salen primero los crafteos que puedes hacer ahora; en el resto se indica qué material falta.
+- La recomendación se recalcula al cambiar lo que llevas, y el valor de las bolsas solo cuenta como refinado lo que de verdad puedes refinar.
+
+--------------------------------------------------------------
  v0.3.10
 --------------------------------------------------------------
 - La recomendación del tooltip va ahora a la par del precio: usa el mínimo que se acaba de ver, y no un valor mezclado con los días anteriores que podía tardar días en ponerse al día. También afecta a refinar, desencantar, coste de fabricar y valor de las bolsas.

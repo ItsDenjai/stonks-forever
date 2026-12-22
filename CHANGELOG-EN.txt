@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.11
+--------------------------------------------------------------
+- The crafting recommendation only counts materials you carry in your bags, at every step of the chain, and picks what earns you the most with what you have. It also says how many you can make.
+- "If you refine it" lists first what you can craft right now; the others show which material is missing.
+- The recommendation is recalculated when your bags change, and bag value only counts as refined what you can actually refine.
+
+--------------------------------------------------------------
  v0.3.10
 --------------------------------------------------------------
 - The tooltip's recommendation now keeps up with the price: it uses the minimum just seen instead of a value blended with previous days, which could take days to catch up. This also applies to refining, disenchanting, crafting cost and bag value.

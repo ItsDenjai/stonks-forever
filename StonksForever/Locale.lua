@@ -702,6 +702,8 @@ local EN = {
     ["Descuento"] = "Discount",
     ["%d objetos seguidos  ·  |cff4ce666%d|r por debajo de tu aviso"] = "%d watched items  ·  |cff4ce666%d|r below your alert",
     ["%d chollos  ·  si compras uno de cada, ganas %s"] = "%d deals  ·  buying one of each earns you %s",
+    ["· te da para %d"] = "· enough for %d",
+    ["falta "] = "missing ",
 }
 
 local LANGS = { es = true, en = true }

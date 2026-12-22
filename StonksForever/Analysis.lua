@@ -61,42 +61,64 @@ function A:RawValue(itemID)
 end
 
 ----------------------------------------------------------------------
--- Mejor uso de un objeto, buscando cadenas de crafteo
--- Devuelve: valorPorUnidad, ruta (nil = venderlo tal cual), fuente
--- ruta = { recipe = r, perUnit = v, next = rutaDelProducto }
+-- Mejor uso de un objeto CON LO QUE LLEVAS EN LAS BOLSAS, buscando cadenas de crafteo.
+-- Solo cuentan los crafteos para los que tienes todos los materiales, en cada paso.
+-- Si no llevas el objeto (lo miras en la subasta) se supone que lo tendrías, pero los
+-- demás materiales sí hacen falta.
 ----------------------------------------------------------------------
-local function Best(itemID, depth, visited)
-    local base, src = A:RawValue(itemID)
-    local bestV, bestPath, bestSrc = base, nil, src
-    if depth <= 0 then return bestV, nil, bestSrc end
+-- Unidades de un objeto en las bolsas (sin banco)
+function A:Stock(itemID)
+    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    return fn and fn(itemID) or 0
+end
 
+local ASSUMED = 200   -- unidades supuestas de un objeto que no llevas
+
+-- Lo mejor que se puede hacer con qty unidades: valor total y ruta (nil = venderlo tal cual)
+-- ruta = { recipe, crafts, units (las que gasta), perUnit, next, made (unidades del producto final) }
+local function Chain(itemID, qty, depth, visited, used)
+    local raw = A:RawValue(itemID)
+    local bestV, bestPath = raw and raw * qty, nil
+    if depth <= 0 then return bestV, nil end
     visited[itemID] = true
     for _, r in ipairs(T.Recipes.byReagent[itemID] or {}) do
         -- Solo recomendamos refinar con recetas que conoce este personaje
         if not visited[r.output] and T.Recipes:IsKnown(r) then
-            local outV, outPath = Best(r.output, depth - 1, visited)
-            if outV and outV > 0 then
-                local other, ok = 0, true
-                for rid, q in pairs(r.reagents) do
-                    if rid ~= itemID then
-                        local c = A:BuyCost(rid) or A:Vendor(rid)
-                        if not c then ok = false; break end
-                        other = other + c * q
-                    end
+            local crafts, other, ok = math.floor(qty / r.reagents[itemID]), 0, true
+            for rid, q in pairs(r.reagents) do
+                if rid ~= itemID then
+                    local c = A:BuyCost(rid) or A:Vendor(rid)
+                    if not c then ok = false; break end
+                    other = other + c * q
+                    crafts = math.min(crafts, math.floor((A:Stock(rid) - (used[rid] or 0)) / q))
+                    if crafts < 1 then break end
                 end
-                if ok then
-                    local per = (outV * r.yield - other) / r.reagents[itemID]
-                    if per > 0 and (not bestV or per > bestV) then
-                        bestV = per
-                        bestPath = { recipe = r, perUnit = per, next = outPath, outValue = outV }
-                        bestSrc = "crafteo"
+            end
+            if ok and crafts >= 1 then
+                -- Lo que gasta este paso ya no está para los siguientes
+                for rid, q in pairs(r.reagents) do
+                    if rid ~= itemID then used[rid] = (used[rid] or 0) + q * crafts end
+                end
+                local made = crafts * r.yield
+                local outV, outPath = Chain(r.output, made, depth - 1, visited, used)
+                for rid, q in pairs(r.reagents) do
+                    if rid ~= itemID then used[rid] = used[rid] - q * crafts end
+                end
+                if outV and outV > 0 then
+                    local units = crafts * r.reagents[itemID]
+                    local gross = outV - other * crafts
+                    local total = gross + (raw or 0) * (qty - units)
+                    if gross > 0 and (not bestV or total > bestV) then
+                        bestV = total
+                        bestPath = { recipe = r, crafts = crafts, units = units, perUnit = gross / units,
+                                     next = outPath, made = outPath and outPath.made or made }
                     end
                 end
             end
         end
     end
     visited[itemID] = nil
-    return bestV, bestPath, bestSrc
+    return bestV, bestPath
 end
 
 -- Informe completo de un objeto (cacheado)
@@ -109,13 +131,17 @@ function A:Evaluate(itemID)
     local misses = T.itemMisses
     local market, minPrice, last, qty = T.Prices:Get(itemID)
     local raw, rawSrc = self:RawValue(itemID)
-    local best, path = Best(itemID, T.settings.depth, {})
+    local have = self:Stock(itemID)
+    local start = have > 0 and have or ASSUMED
+    local _, path = Chain(itemID, start, T.settings.depth, {}, { [itemID] = start })
+    local best = path and path.perUnit or raw
     e = {
         itemID = itemID,
         market = market, min = minPrice, last = last, qty = qty,
         vendor = self:Vendor(itemID),
         raw = raw, rawSrc = rawSrc,
         best = best, path = nil,
+        have = have,
     }
     -- Sólo recomendamos craftear si la ganancia supera el umbral
     if path and raw and best and best > raw * (1 + T.settings.minGain) then
@@ -127,6 +153,8 @@ function A:Evaluate(itemID)
     else
         e.best = raw
     end
+    -- Cuántas de las que llevas se aprovechan (el resto se vende tal cual)
+    if e.path and have > 0 then e.units = e.path.units end
     -- Desencantar: ¿dan más los materiales que el objeto tal cual?
     local D = T.Disenchant
     if D and not e.path then
@@ -165,6 +193,9 @@ function A:Details(itemID)
 end
 function A:IsPartial(itemID) return partial[itemID] or false end
 
+-- Lo recomendado depende de lo que llevas: si cambian las bolsas, se recalcula
+T:On("BAG_UPDATE_DELAYED", function() cacheVersion = -1 end)
+
 -- Texto de la cadena: "Fundir cobre > Fundir bronce"
 function A:PathText(path)
     local parts = {}
@@ -191,7 +222,9 @@ function A:Recommendation(itemID)
     if not e then return "" end
     if e.path then
         local pct = e.raw and e.raw > 0 and (" (+%d%%)"):format(math.floor(e.gain / e.raw * 100 + 0.5)) or ""
-        return (Tr["|cff40ff40Craftear|r > %s: +%s/u%s"]):format(T.ItemName(self:PathFinal(e.path)), T.Money(e.gain), pct)
+        local made = ""
+        if e.units then made = " |cff888888" .. (Tr["· te da para %d"]):format(math.floor(e.path.made)) .. "|r" end
+        return (Tr["|cff40ff40Craftear|r > %s: +%s/u%s"]):format(T.ItemName(self:PathFinal(e.path)), T.Money(e.gain), pct) .. made
     end
     if e.deRec then
         return (Tr["|cffa335eeDesencantar|r > %s: ~%s"]):format(T.ItemName(T.Disenchant:MainMat(e.de.detail)), T.Money(e.de.value))
@@ -213,6 +246,7 @@ end
 -- perUnit = lo que te da CADA unidad de este material si lo refinas y
 -- vendes el producto (descontando comisión y el resto de reactivos).
 -- perUnit = nil si el producto (o otro reactivo) no tiene precio.
+-- crafts = cuántas veces puedes hacerlo con lo que llevas; lack = material que falta.
 ----------------------------------------------------------------------
 function A:Conversions(itemID)
     local out = {}
@@ -220,6 +254,13 @@ function A:Conversions(itemID)
         local e = { recipe = r, output = r.output, known = T.Recipes:IsKnown(r) }
         local outV = self:RawValue(r.output)
         local other, ok = 0, true
+        for rid, q in pairs(r.reagents) do
+            local n = self:Stock(rid)
+            if rid == itemID and n == 0 then n = ASSUMED end
+            n = math.floor(n / q)
+            if n < (e.crafts or math.huge) then e.crafts = n end
+            if n < 1 and not e.lack then e.lack = rid end
+        end
         for rid, q in pairs(r.reagents) do
             if rid ~= itemID then
                 local c = self:BuyCost(rid) or self:Vendor(rid)
@@ -235,9 +276,11 @@ function A:Conversions(itemID)
         end
         out[#out + 1] = e
     end
+    -- Primero lo que puedes hacer ahora, y dentro de eso lo que más da
     table.sort(out, function(a, b)
+        if (a.lack == nil) ~= (b.lack == nil) then return a.lack == nil end
         if a.perUnit and b.perUnit then return a.perUnit > b.perUnit end
-        return a.perUnit ~= nil
+        return a.perUnit ~= nil and b.perUnit == nil
     end)
     return out
 end
@@ -317,6 +360,8 @@ function A:BuildList(items)
         local e = self:Evaluate(itemID)
         local unit = e and e.raw or 0
         local best = e and e.best or unit
+        -- Si los materiales no dan para todas, las que sobran cuentan a su precio normal
+        if e and e.units and e.units < count then best = (best * e.units + unit * (count - e.units)) / count end
         list[#list + 1] = { itemID = itemID, count = count, unit = unit, best = best, eval = e }
         total = total + unit * count
         totalBest = totalBest + (best or 0) * count
