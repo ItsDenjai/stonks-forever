@@ -94,7 +94,7 @@
   .tip .row { display: flex; justify-content: space-between; gap: 12px; }
   .pchart { width: 100%; height: 190px; display: block; }
   .pchart text { fill: var(--text-muted); font-size: 10px; }
-  .pchart .pt:hover { r: 5; }
+  .pchart .pt:hover { r: 5; fill-opacity: 1; }
   .tip .t { font-weight: 600; margin-bottom: 4px; }
   .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); }
   .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
@@ -215,6 +215,14 @@
         <div id="priceDetail" class="muted">Elige un objeto para ver su historial de precio.</div>
       </div>
     </div>
+
+    <div class="card section">
+      <h2>Historial y copias de seguridad<span class="spacer"></span>
+        <button class="btn" id="folderBtn">Abrir carpeta</button></h2>
+      <div class="muted" id="histInfo"></div>
+      <div id="bkMsg" role="status" style="margin:8px 0"></div>
+      <div class="scroll" id="backups" style="max-height:260px"></div>
+    </div>
   </div>
 </div>
 
@@ -225,7 +233,8 @@ const EXPENSE = { repair:"Reparaciones", vendorbuy:"Compras a vendedor", ahbuy:"
   trainer:"Entrenamiento", flight:"Vuelos", mail:"Correo (envíos)", trade:"Comercio", gbank:"Banco de hermandad",
   barber:"Barbería", other:"Otros gastos" };
 
-const state = { data: null, version: null, period: "7", char: "all", itemSrc: "loot", itemSort: "total", showTable: false, priceSel: null };
+const state = { data: null, version: null, period: "7", char: "all", itemSrc: "loot", itemSort: "total", showTable: false, priceSel: null,
+  histRange: "30", histCache: {}, status: null };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
@@ -503,9 +512,18 @@ function renderPriceDetail() {
   const rk = currentRealm();
   const it = state.priceSel && state.data.realms[rk]?.items?.[state.priceSel];
   if (!it) return;
-  const hist = Object.entries(it.hist || {}).map(([d, v]) => [+d, +v]).sort((a, b) => a[0] - b[0]);
-  let spark = '<div class="muted">Sin historial todavía.</div>';
+  const key = rk + "|" + state.priceSel, long = state.histCache[key];
+  if (!long) loadHistory(rk, state.priceSel, key);
+  // Hasta que llega el historial largo, el que trae el addon (14 días)
+  const full = long?.length ? long.map(([d, v]) => [d, v])
+    : Object.entries(it.hist || {}).map(([d, v]) => [+d, +v]).sort((a, b) => a[0] - b[0]);
+  const from = state.histRange === "all" ? 0 : Date.now() / 86400000 - +state.histRange;
+  const hist = full.filter(([d]) => d >= from);
+  let spark = `<div class="muted">${full.length > 1 ? "Sin precios en este periodo." : "Sin historial todavía."}</div>`;
   if (hist.length > 1) spark = priceChart(hist, it.min);
+  const ranges = [["14", "14 días"], ["30", "30 días"], ["90", "90 días"], ["all", "Todo"]];
+  const seg = `<div class="seg" role="group" aria-label="Periodo del historial" style="margin-bottom:8px">` + ranges.map(([k, n]) =>
+    `<button data-r="${k}" aria-pressed="${k === state.histRange}">${n}</button>`).join("") + `</div>`;
   $("priceDetail").innerHTML = `<div style="font-weight:600;margin-bottom:6px">${itemCell(it, state.priceSel)}</div>
     <table><tbody>
       <tr><td>Mercado</td><td class="num">${money(it.market)}</td></tr>
@@ -514,7 +532,68 @@ function renderPriceDetail() {
       <tr><td>En venta</td><td class="num">${it.qty ?? "—"}</td></tr>
       <tr><td>Visto</td><td class="num">${ago(it.last)}</td></tr>
       ${it.action ? `<tr><td>Recomendación</td><td>${recCell(it, rk)}</td></tr>` : ""}
-    </tbody></table><div style="margin-top:10px">${spark}</div>`;
+    </tbody></table><div style="margin-top:12px">${seg}${spark}<div class="meta">${weekdayTip(full)}</div></div>`;
+  $("priceDetail").querySelectorAll("[data-r]").forEach(b => b.onclick = () => { state.histRange = b.dataset.r; renderPriceDetail(); });
+}
+
+async function loadHistory(rk, id, key) {
+  state.histCache[key] = [];     // para no pedirlo dos veces
+  try {
+    state.histCache[key] = await fetch(`/api/history?realm=${encodeURIComponent(rk)}&item=${id}`).then(r => r.json());
+  } catch (e) { delete state.histCache[key]; return; }
+  if (state.priceSel === id && currentRealm() === rk) renderPriceDetail();
+}
+
+// ¿Qué día de la semana se vende más caro? Cada día se compara con la media de su semana (±3 días),
+// para que una subida o bajada larga no cuente como "los martes está caro".
+function weekdayTip(hist) {
+  const by = new Map(hist), rel = [[], [], [], [], [], [], []];
+  for (const [d, v] of hist) {
+    const near = [-3, -2, -1, 0, 1, 2, 3].map(i => by.get(d + i)).filter(x => x > 0);
+    if (near.length >= 6) rel[(d + 4) % 7].push(v / (near.reduce((a, b) => a + b, 0) / near.length));   // el día 0 fue jueves
+  }
+  if (rel.some(r => r.length < 4)) return "Con unas 5 semanas de historial te diré qué día de la semana suele estar más caro.";
+  const med = rel.map(r => { r.sort((a, b) => a - b); return r[r.length >> 1]; });
+  const best = med.indexOf(Math.max(...med)), pct = Math.round((med[best] - 1) * 100);
+  if (pct < 3) return "El precio no cambia apenas de un día de la semana a otro.";
+  return `Suele estar más caro los <b>${["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"][best]}</b> (+${pct} %).`;
+}
+
+// ---------- historial y copias ----------
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Stonks": "1" },
+  body: JSON.stringify(body || {}) }).then(r => r.json());
+const size = b => b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+async function loadStatus() {
+  let st;
+  try { st = await fetch("/api/status").then(r => r.json()); } catch (e) { return; }
+  const now = JSON.stringify(st);
+  if (now === state.status) return;    // no redibujar si no hay cambios
+  state.status = now;
+  state.histCache = {};
+  const h = st.history;
+  const day = d => new Date(d * 86400000).toLocaleDateString("es-ES", { timeZone: "UTC" });
+  $("histInfo").innerHTML = (h.days ? `Historial de precios: <b>${h.days} días</b>, desde el ${day(h.first)} (${size(h.bytes)}). ` : "Aún no hay historial. ") +
+    "Se guarda mientras Stonks Desktop está abierto, cada vez que el juego guarda los datos." +
+    (st.error ? `<div class="err">No he podido guardar lo último: ${esc(st.error)}</div>` : "");
+  const rows = st.files.flatMap(f => f.backups.map(b => ({ ...b, file: f.index, account: f.account })));
+  $("backups").innerHTML = rows.length ? `<table><thead><tr><th>Copia</th><th>Cuenta</th><th class="num">Tamaño</th><th></th></tr></thead><tbody>` +
+    rows.map(b => `<tr><td>${new Date(b.time * 1000).toLocaleString("es-ES")} <span class="muted">${ago(b.time)}</span></td><td>${esc(b.account)}</td>
+      <td class="num">${size(b.bytes)}</td><td class="num"><button class="btn" data-f="${b.file}" data-id="${esc(b.id)}">Restaurar</button></td></tr>`).join("") +
+    `</tbody></table>` : '<div class="empty">Aún no hay copias.</div>';
+  $("backups").querySelectorAll("button").forEach(b => b.onclick = async () => {
+    // Dos clics en vez de una ventana de confirmación
+    if (b.dataset.sure !== "1") {
+      b.dataset.sure = "1"; b.textContent = "¿Seguro?";
+      $("bkMsg").textContent = "Volverás a los datos de esa fecha. Los de ahora se guardan antes como otra copia. Pulsa otra vez para confirmar.";
+      setTimeout(() => { b.dataset.sure = ""; b.textContent = "Restaurar"; }, 6000);
+      return;
+    }
+    b.disabled = true;
+    const r = await post("/api/restore", { file: +b.dataset.f, id: b.dataset.id }).catch(() => ({ ok: false, msg: "No hay conexión con Stonks Desktop." }));
+    b.disabled = false;
+    $("bkMsg").innerHTML = r.ok ? "Copia restaurada. La verás en el juego la próxima vez que entres." : `<span class="err">${esc(r.msg)}</span>`;
+    if (r.ok) { load(true); loadStatus(); }
+  });
 }
 
 // Gráfica de precio por día: rejilla con importes, fechas, puntos con su valor y la línea del mínimo actual
@@ -528,7 +607,8 @@ function priceChart(hist, curMin) {
   const Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const cs = getComputedStyle(document.documentElement);
   const cLine = cs.getPropertyValue("--pos").trim(), cGrid = cs.getPropertyValue("--grid").trim(), cMin = cs.getPropertyValue("--accent").trim() || "#c90";
-  const date = d => { const t = new Date(d * 86400000); return String(t.getUTCDate()).padStart(2, "0") + "/" + String(t.getUTCMonth() + 1).padStart(2, "0"); };
+  const date = d => { const t = new Date(d * 86400000); return String(t.getUTCDate()).padStart(2, "0") + "/" + String(t.getUTCMonth() + 1).padStart(2, "0") +
+    (x1 - x0 > 300 ? "/" + String(t.getUTCFullYear()).slice(2) : ""); };
   const plain = c => moneyShort(Math.round(c));
   let g = "";
   for (let i = 0; i <= 3; i++) {
@@ -536,11 +616,12 @@ function priceChart(hist, curMin) {
     g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${cGrid}"/><text x="${L - 6}" y="${y + 3}" text-anchor="end">${plain(v)}</text>`;
   }
   const step = Math.max(1, Math.ceil(hist.length / 7));
-  hist.forEach(([d], i) => { if (i % step === 0 || i === hist.length - 1) g += `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${date(d)}</text>`; });
+  hist.forEach(([d], i) => { if (i === hist.length - 1 || (i % step === 0 && X(x1) - X(d) > 48)) g += `<text x="${X(d)}" y="${H - 6}" text-anchor="${i === hist.length - 1 ? "end" : "middle"}">${date(d)}</text>`; });
   const pts = hist.map(([d, v]) => `${X(d)},${Y(v)}`).join(" ");
   let minLine = "";
   if (curMin) minLine = `<line x1="${L}" x2="${W - R}" y1="${Y(curMin)}" y2="${Y(curMin)}" stroke="${cMin}" stroke-dasharray="4 3"><title>Mínimo actual: ${plain(curMin)}</title></line>`;
-  const dots = hist.map(([d, v]) => `<circle class="pt" cx="${X(d)}" cy="${Y(v)}" r="3.5" fill="${cLine}"><title>${date(d)}: ${plain(v)}</title></circle>`).join("");
+  // Con muchos días los puntos taparían la línea: solo salen al pasar el ratón
+  const dots = hist.map(([d, v]) => `<circle class="pt" cx="${X(d)}" cy="${Y(v)}" r="3.5" fill="${cLine}" fill-opacity="${hist.length > 45 ? 0 : 1}"><title>${date(d)}: ${plain(v)}</title></circle>`).join("");
   const min = Math.min(...hist.map(h => h[1])), max = Math.max(...hist.map(h => h[1]));
   return `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Historial de precio por día">${g}
     <polyline points="${pts}" fill="none" stroke="${cLine}" stroke-width="2"/>${minLine}${dots}</svg>
@@ -552,6 +633,8 @@ const gold = c => c == null || isNaN(c) ? "" : (c / 10000).toFixed(4).replace(".
 function csvDownload(name, rows) {
   const cell = v => { v = v == null ? "" : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const text = rows.map(r => r.map(cell).join(";")).join("\r\n");
+  // En la app con ventana propia se pregunta dónde guardarlo; en el navegador se descarga
+  if (window.pywebview?.api?.save_text) { window.pywebview.api.save_text(name, "\ufeff" + text); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }));
   a.download = name;
@@ -644,11 +727,12 @@ $("tableToggle").addEventListener("click", () => {
 });
 window.addEventListener("resize", () => { if (state.data && !state.showTable) renderDaily(); });
 $("pathBtn").addEventListener("click", async () => {
-  const r = await fetch("/api/path", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path: $("pathInput").value }) }).then(r => r.json());
+  const r = await post("/api/path", { path: $("pathInput").value });
   $("pathMsg").textContent = r.ok ? "" : r.msg;
   if (r.ok) load(true);
 });
+
+$("folderBtn").addEventListener("click", () => post("/api/folder"));
 
 async function load(force) {
   try {
@@ -661,7 +745,8 @@ async function load(force) {
     $("meta").innerHTML = '<span class="err">No hay conexión con Stonks Desktop. ¿Cerraste la ventana del programa?</span>';
   }
 }
-load(true);
+load(true); loadStatus();
+setInterval(loadStatus, 7000);
 setInterval(load, 5000);   // se actualiza solo cuando el juego guarda (logout o /reload)
 </script>
 </body>

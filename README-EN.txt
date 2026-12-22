@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.11  -  Auction & gold for WoW Forever
+  Stonks Forever v0.3.12  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.3.11): if you get a Lua error, send a
+This is a test version (0.3.12): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -139,24 +139,35 @@ Commands:
  3. STONKS DESKTOP (your economy without opening the game)
 --------------------------------------------------------------
 
-You need Python 3 (free):  https://www.python.org/downloads/
-When installing it, tick "Add Python to PATH".
-
 1. Play at least once with the addon and log out (or type
    /reload). That's when the game saves the data.
 2. Open the  StonksDesktop  folder and double-click:
-     Abrir StonksDesktop.bat
-3. A page opens in your browser with your economy: gold of all
-   your characters, income and expenses, daily balance, items,
-   crafting and a price search.
+     StonksDesktop.exe
+   Nothing to install. The first time, Windows may warn that it
+   doesn't know the program, because it has no paid signature.
+3. You'll see the gold of all your characters, income and expenses,
+   daily balance, items, crafting and a price search (in Spanish).
+
+It also does this:
+  - Long history: keeps every day's prices with no limit (the addon
+    only remembers 14 days).
+  - Backups: saves a copy of your data every time the game writes
+    it. Restore them at the bottom of the panel, with the game
+    closed.
+  - Closing the window leaves it next to the clock so it doesn't
+    miss anything. Right-click its icon to quit or to start it with
+    Windows.
 
 Notes:
   - The program finds your data by itself. If it can't, paste the
-    path of your World of Warcraft folder into the page.
-  - Data updates when the game saves: on logout or /reload. The
-    page refreshes by itself.
-  - Everything runs on your PC: nothing is sent to the internet.
-  - To close it, close the program's black window.
+    path of your World of Warcraft folder into the panel.
+  - Data updates when the game saves: on logout, when you switch
+    characters or on /reload.
+  - Everything runs on your PC: nothing is sent to the internet. The
+    history and backups are in the folder opened by the panel's
+    "Abrir carpeta" button.
+  - Prefer the browser? With Python 3 installed you can use
+    Abrir StonksDesktop.bat, which does the same without a window.
 
 
 --------------------------------------------------------------

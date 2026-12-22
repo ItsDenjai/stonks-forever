@@ -2,7 +2,11 @@
 Stonks Desktop - mira tu economía de WoW Forever sin abrir el juego.
 
 Lee el archivo SavedVariables del addon StonksForever y lo muestra como un
-dashboard en tu navegador (servidor local en 127.0.0.1, sin internet).
+dashboard (servidor local en 127.0.0.1, sin internet). Mientras está abierto guarda
+el historial largo de precios y copias de seguridad de tus datos.
+
+Este archivo es el motor y también funciona solo, en el navegador. La app con
+ventana propia e icono en la bandeja es app.py.
 
 Uso:
     python stonks_desktop.py                  # busca el archivo automáticamente
@@ -17,15 +21,21 @@ import json
 import os
 import re
 import string
+import subprocess
 import sys
 import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
+from historial import Backups, History, data_dir, game_running, move_old_config
+
+VERSION = "0.3.12"
 HERE = os.path.dirname(os.path.abspath(__file__))
-CONFIG = os.path.join(HERE, "config.json")
+DATA = data_dir()
+CONFIG = os.path.join(DATA, "config.json")
+move_old_config(os.path.join(HERE, "config.json"), CONFIG)
 DASHBOARD = os.path.join(HERE, "dashboard.html")
 # Logo de la página (cabecera) e icono de la pestaña del navegador
 STATIC = {
@@ -261,6 +271,10 @@ class Store:
         self.cache[path] = (mtime, db)
         return db
 
+    def parsed(self, path):
+        with self.lock:
+            return self._parsed(path)
+
     def build(self):
         with self.lock:
             fs = self.files()
@@ -314,10 +328,97 @@ class Store:
 
 
 # ---------------------------------------------------------------------------
+# Vigilante: cada vez que el juego guarda, historial y copia de seguridad
+# ---------------------------------------------------------------------------
+def account_of(path):
+    return os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(path))))
+
+
+def check_data(path):
+    """Falla si el archivo no se puede leer o no tiene datos del addon."""
+    db = parse_saved_variables(path).get("StonksForeverDB")
+    if not isinstance(db, dict) or not db.get("chars"):
+        raise ValueError("El archivo no tiene datos de Stonks Forever.")
+
+
+class Keeper(threading.Thread):
+    EVERY = 5   # segundos
+
+    def __init__(self, store):
+        super().__init__(daemon=True)
+        self.store = store
+        self.history = History(os.path.join(DATA, "historial.db"))
+        self.backups = Backups(os.path.join(DATA, "copias"))
+        self.done = {}      # ruta -> (fecha, tamaño) ya guardados
+        self.pending = {}   # ruta -> (fecha, tamaño) vistos una vez: esperamos a que el juego acabe de escribir
+        self.error = None
+
+    def run(self):
+        while True:
+            self.tick()
+            time.sleep(self.EVERY)
+
+    def tick(self):
+        try:
+            for path in self.store.files():
+                st = os.stat(path)
+                sig = (st.st_mtime, st.st_size)
+                if self.done.get(path) == sig:
+                    continue
+                if self.pending.get(path) != sig:
+                    self.pending[path] = sig
+                    continue
+                self.save(path)
+                self.done[path] = sig
+            self.error = None
+        except Exception as e:  # noqa: BLE001 - se enseña en el panel y se reintenta
+            self.error = str(e)
+
+    def save(self, path):
+        db = self.store.parsed(path)
+        if not db.get("chars"):
+            return
+        self.history.ingest(db, account_of(path))
+        self.backups.make(path)
+
+    def status(self):
+        files = []
+        for i, f in enumerate(self.store.files()):
+            files.append({"index": i, "account": account_of(f), "backups": self.backups.list(f)})
+        return {"version": VERSION, "history": self.history.stats(), "files": files,
+                "folder": DATA, "error": self.error}
+
+    def restore(self, index, backup_id):
+        files = self.store.files()
+        if not isinstance(index, int) or not 0 <= index < len(files):
+            raise ValueError("No encuentro ese archivo de datos.")
+        running = game_running()
+        if running is not False:
+            raise ValueError("Cierra World of Warcraft antes de restaurar: al salir, el juego pisaría la copia."
+                             if running else "No he podido comprobar si el juego está cerrado, así que no toco nada.")
+        self.backups.restore(files[index], backup_id, check_data)
+
+
+def open_folder(path):
+    if sys.platform == "win32":
+        os.startfile(path)
+    else:
+        subprocess.Popen(["xdg-open", path])
+
+
+# ---------------------------------------------------------------------------
 # Servidor web local
 # ---------------------------------------------------------------------------
-def make_handler(store):
+def make_handler(store, keeper, on_show=None):
     class Handler(BaseHTTPRequestHandler):
+        def local(self):
+            """Solo se atiende al propio panel: otra web abierta en el navegador no puede leer ni cambiar nada."""
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            if host in ("127.0.0.1", "localhost"):
+                return True
+            self.send(403, json.dumps({"error": "no permitido"}))
+            return False
+
         def log_message(self, *args):
             pass
 
@@ -331,7 +432,10 @@ def make_handler(store):
             self.wfile.write(data)
 
         def do_GET(self):
-            route = urlparse(self.path).path
+            if not self.local():
+                return
+            url = urlparse(self.path)
+            route = url.path
             if route in ("/", "/index.html"):
                 with open(DASHBOARD, "rb") as f:
                     self.send(200, f.read(), "text/html; charset=utf-8")
@@ -346,17 +450,44 @@ def make_handler(store):
                 self.send(200, json.dumps({"version": store.version()}))
             elif route == "/api/data":
                 self.send(200, json.dumps(store.build(), ensure_ascii=False))
+            elif route == "/api/ping":
+                self.send(200, json.dumps({"app": "StonksDesktop", "version": VERSION, "window": on_show is not None}))
+            elif route == "/api/status":
+                self.send(200, json.dumps(keeper.status(), ensure_ascii=False))
+            elif route == "/api/history":
+                q = parse_qs(url.query)
+                realm, item = q.get("realm", [""])[0], q.get("item", [""])[0]
+                self.send(200, json.dumps(keeper.history.item(realm, int(item)) if item.isdigit() else []))
             else:
                 self.send(404, json.dumps({"error": "no existe"}))
 
         def do_POST(self):
-            if urlparse(self.path).path != "/api/path":
+            if not self.local():
+                return
+            # Esta cabecera no la puede poner otra página web sin permiso (CORS)
+            if self.headers.get("X-Stonks") != "1":
+                return self.send(403, json.dumps({"ok": False, "msg": "no permitido"}))
+            route = urlparse(self.path).path
+            if route not in ("/api/path", "/api/restore", "/api/folder", "/api/show"):
                 return self.send(404, "{}")
             length = int(self.headers.get("Content-Length") or 0)
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
             except ValueError:
                 return self.send(400, json.dumps({"ok": False, "msg": "JSON inválido"}))
+            if route == "/api/show":
+                if on_show:
+                    on_show()
+                return self.send(200, json.dumps({"ok": on_show is not None}))
+            if route == "/api/folder":
+                open_folder(DATA)
+                return self.send(200, json.dumps({"ok": True}))
+            if route == "/api/restore":
+                try:
+                    keeper.restore(body.get("file"), body.get("id"))
+                except (ValueError, OSError, EOFError) as e:
+                    return self.send(200, json.dumps({"ok": False, "msg": str(e)}, ensure_ascii=False))
+                return self.send(200, json.dumps({"ok": True}))
             p = (body.get("path") or "").strip().strip('"')
             cfg = load_config()
             if os.path.isfile(p):
@@ -383,6 +514,15 @@ def make_handler(store):
     return Handler
 
 
+def start_server(store, keeper, port=8765, on_show=None):
+    for n in range(port, port + 10):
+        try:
+            return ThreadingHTTPServer(("127.0.0.1", n), make_handler(store, keeper, on_show))
+        except OSError:
+            continue
+    raise OSError("No hay puertos libres entre %d y %d" % (port, port + 9))
+
+
 def main():
     ap = argparse.ArgumentParser(description="Dashboard de Stonks Forever fuera del juego")
     ap.add_argument("--file", action="append", help="ruta a StonksForever.lua (se puede repetir)")
@@ -404,15 +544,12 @@ def main():
     else:
         print("No encontré %s automáticamente. Indica la ruta desde el panel o con --file." % SV_NAME)
 
-    server = None
-    for port in range(args.port, args.port + 10):
-        try:
-            server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(store))
-            break
-        except OSError:
-            continue
-    if not server:
-        sys.exit("No hay puertos libres entre %d y %d" % (args.port, args.port + 9))
+    keeper = Keeper(store)
+    try:
+        server = start_server(store, keeper, args.port)
+    except OSError as e:
+        sys.exit(str(e))
+    keeper.start()
 
     url = "http://127.0.0.1:%d/" % server.server_address[1]
     print("\nStonks Desktop en %s  (Ctrl+C para salir)" % url)

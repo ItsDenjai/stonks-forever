@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.11  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.3.12  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.3.11): si sale algún error de Lua,
+Es una versión de prueba (0.3.12): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -132,24 +132,35 @@ Comandos:
  3. STONKSDESKTOP (ver tu economía sin abrir el juego)
 --------------------------------------------------------------
 
-Necesitas Python 3 (gratis):  https://www.python.org/downloads/
-Al instalarlo, marca la casilla "Add Python to PATH".
-
 1. Juega al menos una vez con el addon y sal del juego (o escribe
    /reload). Así el juego guarda los datos.
 2. Abre la carpeta  StonksDesktop  y haz doble clic en:
-     Abrir StonksDesktop.bat
-3. Se abre una página en tu navegador con tu economía: oro de todos
-   tus personajes, ingresos y gastos, balance diario, objetos,
-   conversiones y un buscador de precios.
+     StonksDesktop.exe
+   No hace falta instalar nada. La primera vez Windows puede avisar
+   de que no conoce el programa, porque no lleva firma de pago.
+3. Verás el oro de todos tus personajes, ingresos y gastos, balance
+   diario, objetos, conversiones y un buscador de precios.
+
+Qué hace además:
+  - Historial largo: guarda los precios de cada día sin límite (el
+    addon solo recuerda 14 días).
+  - Copias de seguridad: guarda una copia de tus datos cada vez que
+    el juego los escribe. Se restauran desde el final del panel, con
+    el juego cerrado.
+  - Al cerrar la ventana sigue junto al reloj para no perderse nada.
+    Con clic derecho en su icono puedes salir del todo o hacer que
+    se inicie con Windows.
 
 Notas:
   - El programa busca solo tus datos. Si no los encuentra, pega en
-    la página la ruta de tu carpeta de World of Warcraft.
-  - Los datos se actualizan cuando el juego guarda: al cerrar sesión
-    o al hacer /reload. La página se refresca sola.
-  - Todo funciona en tu PC: no se envía nada a internet.
-  - Para cerrarlo, cierra la ventana negra del programa.
+    el panel la ruta de tu carpeta de World of Warcraft.
+  - Los datos se actualizan cuando el juego guarda: al cerrar sesión,
+    al cambiar de personaje o al hacer /reload.
+  - Todo funciona en tu PC: no se envía nada a internet. El historial
+    y las copias están en la carpeta que abre el botón «Abrir
+    carpeta» del panel.
+  - ¿Prefieres el navegador? Con Python 3 instalado puedes usar
+    Abrir StonksDesktop.bat, que hace lo mismo sin ventana propia.
 
 
 --------------------------------------------------------------

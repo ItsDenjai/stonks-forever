@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.12
+--------------------------------------------------------------
+- Stonks Desktop es ahora una app de Windows: StonksDesktop.exe, con ventana propia y sin instalar Python. Al cerrarla sigue junto al reloj; desde su icono se sale o se activa «Iniciar con Windows».
+- Historial largo de precios: la app guarda los precios de cada día sin límite (el addon solo recuerda 14). En el buscador puedes ver 14, 30 o 90 días o todo, y con unas 5 semanas de datos te dice qué día de la semana suele estar más caro cada objeto.
+- Copias de seguridad automáticas de tus datos cada vez que el juego guarda, con botón para restaurarlas (con el juego cerrado).
+- El addon no cambia en esta versión.
+
+--------------------------------------------------------------
  v0.3.11
 --------------------------------------------------------------
 - La recomendación de craftear solo cuenta con los materiales que llevas en las bolsas, en todos los pasos de la cadena, y elige lo que más te da con lo que tienes. También dice para cuántos te da.

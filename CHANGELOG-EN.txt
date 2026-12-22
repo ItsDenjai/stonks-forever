@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.12
+--------------------------------------------------------------
+- Stonks Desktop is now a Windows app: StonksDesktop.exe, with its own window and no Python needed. Closing it leaves it next to the clock; use its icon to quit or to start it with Windows.
+- Long price history: the app keeps every day's prices with no limit (the addon only remembers 14 days). The price search can show 14, 30 or 90 days or everything, and with about 5 weeks of data it tells you which weekday each item tends to be most expensive.
+- Automatic backups of your data every time the game saves, with a button to restore them (with the game closed).
+- The addon itself doesn't change in this version.
+
+--------------------------------------------------------------
  v0.3.11
 --------------------------------------------------------------
 - The crafting recommendation only counts materials you carry in your bags, at every step of the chain, and picks what earns you the most with what you have. It also says how many you can make.

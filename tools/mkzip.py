@@ -1,6 +1,6 @@
 import os, zipfile, sys
 root = sys.argv[1]
-VERSION = "0.3.11"
+VERSION = "0.3.12"
 skip_dirs = {"__pycache__"}
 skip_files = {"config.json"}
 
@@ -18,6 +18,13 @@ def check(out, show):
             for i in z.infolist(): print(f"{i.file_size:>8}  {i.filename}")
         print(os.path.basename(out), "test:", z.testzip() or "OK", os.path.getsize(out), "bytes")
 
+# La app tiene que ser de esta versión y posterior al último cambio de su código
+desk = os.path.join(root, "StonksDesktop")
+exe = os.path.join(root, "dist", "StonksDesktop.exe")
+assert 'VERSION = "%s"' % VERSION in open(os.path.join(desk, "stonks_desktop.py"), encoding="utf-8").read(), "versión de stonks_desktop.py"
+newest = max(os.path.getmtime(os.path.join(desk, f)) for f in os.listdir(desk) if f.endswith((".py", ".html", ".png", ".ico")))
+assert os.path.getmtime(exe) >= newest, "falta crear la app: python tools/build_app.py dist"
+
 # Zip completo (GitHub): addon, Stonks Desktop e instrucciones
 full = os.path.join(root, "StonksForever-v%s.zip" % VERSION)
 with zipfile.ZipFile(full, "w", zipfile.ZIP_DEFLATED) as z:
@@ -25,6 +32,7 @@ with zipfile.ZipFile(full, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(os.path.join(root, f), f)
     for top in ("StonksForever", "StonksDesktop"):
         add_tree(z, top)
+    z.write(exe, "StonksDesktop/StonksDesktop.exe")
 check(full, True)
 
 # Zip para CurseForge: solo la carpeta del addon en la raíz

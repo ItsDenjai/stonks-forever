@@ -1,0 +1,97 @@
+# Notas de trabajo: Stonks Forever
+
+Para retomar el proyecto sin depender de la conversación. Lo mantiene Claude: se actualiza
+al publicar cada versión, al tomar una decisión y antes de compactar.
+El detalle de cada versión está en `CAMBIOS.txt`.
+
+Última actualización: 2026-12-22
+
+## Estado actual
+
+- Versión: **0.3.12**. Instalada en el juego y publicada en GitHub. Solo cambia Stonks Desktop; el addon es igual
+  que en la 0.3.11, así que no hace falta subirla a CurseForge.
+- Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
+- CurseForge (proyecto 1847397): la 0.3.11 se envió el 2026-12-22 y quedó en «Uploading». La última aprobada
+  que se vio era la 0.3.9.
+- `python tools/check.py` da `errores: 0` y `python tools/test_desktop.py` da `OK`.
+
+### Visto en el juego por Den
+- 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
+
+### Probado solo en simulación
+- Correo: «Abrir todo» (rehecho en 0.3.6 porque no funcionaba).
+- Sección Chollos (0.3.7) y sus filtros (0.3.8; con los datos reales, de 551 a 31).
+- Tooltips que se actualizan solos y búsquedas a mano en la subasta (0.3.9).
+- Protección en la venta automática de verdes (0.3.10).
+- Aviso «falta…» en los crafteos (0.3.11).
+- Avisos de subasta superada, inventario del banco y resumen de sesión (0.3.1 a 0.3.3).
+
+## Pendiente
+
+- Confirmar que CurseForge aprueba la 0.3.11.
+- Den tiene que probar en el juego lo de la lista anterior.
+- Den tiene que probar la app en su PC. Sin comprobar: «Iniciar con Windows», guardar CSV desde la ventana, el
+  aviso al cerrarla y restaurar una copia con datos reales.
+
+### Ideas habladas, sin decidir
+- Stonks Desktop en Linux, en inglés, y mandar listas de la app al addon.
+- Arreglar el changelog de la 0.3.9 en CurseForge (probablemente sale con los párrafos juntos).
+- Volver a crear el acceso directo del escritorio.
+
+## Decisiones
+
+### Forma de trabajar
+- Se habla con Den en español. El addon va en español e inglés.
+- Cada cambio sube la versión (0.3.x) y lleva entrada en `CAMBIOS.txt` y `CHANGELOG-EN.txt`.
+- Cada versión: comprobar, crear los dos zips, instalar en el juego, commit, tag, push y Release de GitHub.
+- A CurseForge se sube solo cuando Den lo dice.
+- El repositorio es privado. Nunca se usa el correo real de Den ni se escriben contraseñas o tokens;
+  los CAPTCHA los resuelve Den.
+
+### Precios y recomendaciones
+- **Valor de un objeto** (0.3.10): manda el mínimo recién visto (menos de 24 h), con límites respecto al valor
+  del historial: no baja de la mitad ni sube más del 50 %. Con 20 unidades o más a la venta, la subida no tiene
+  límite.
+- **Crafteos** (0.3.11): solo se recomiendan con los materiales de las bolsas, en todos los pasos. Se elige lo
+  que más da en total. No cuentan ni el banco ni lo que vende un NPC. Si no llevas el objeto que miras, se
+  supone que lo tendrías; los demás materiales, no.
+- **Chollos** (0.3.8): mínimo al 60 % o menos de la referencia de la última semana, con al menos 3 días de
+  precios y 20 platas de ganancia por unidad. Fuera los días a más del triple de la mediana, los precios que
+  varían más de 4 veces y los que ya estuvieron así de baratos (+25 %). Comprar para vender al vendedor vale
+  desde 50 cobres.
+- **Búsquedas a mano** (0.3.9): apuntan los mínimos de la lista. En armas y armaduras solo si bajan, porque
+  tienen variantes y los filtros pueden esconder la más barata.
+- **Venta automática de verdes** (0.3.10): no se vende uno que a su precio habitual compensaría subastar.
+- La comisión de la subasta neutral se supone del 15 %; está sin confirmar.
+
+### Stonks Desktop (0.3.12)
+- En Python: pywebview (ventana), pystray (bandeja), SQLite (historial) y PyInstaller (`.exe`). Primero Windows.
+- `stonks_desktop.py` es el motor y sigue funcionando solo en el navegador, sin librerías; `app.py` es la ventana.
+- Los datos van a `%LOCALAPPDATA%\StonksDesktop` (`historial.db`, `copias`, `config.json`, `errores.log`), no junto
+  al programa. La variable `STONKS_DATA` los cambia de sitio para hacer pruebas.
+- Copias que se conservan: las 10 últimas, una por día durante 30 días y una por mes durante 24 meses.
+- Solo se restaura con el juego cerrado, y antes se guarda una copia de lo que hay.
+- El panel solo atiende a este PC y rechaza las peticiones de otras webs.
+
+## Datos prácticos
+
+- Proyecto: `D:\Stonks Forever`. GitHub es la copia buena: si falta la carpeta, se vuelve a clonar.
+- Addon en el juego: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\StonksForever`
+- `StonksDesktop (para usar)` es la copia lista para usar; no va a git.
+- La app de CurseForge está instalada y casi seguro que el 2026-12-21 cambió la versión instalada por la suya, más
+  antigua. Si «falta» un cambio, lo primero es mirar la versión del `.toc` del juego.
+- WoW Forever: Interface 16001, Lua 5.1. Los addons no tienen acceso a internet.
+- Con `/reload` basta para cargar cambios de código; las texturas nuevas piden reiniciar el juego.
+
+### Subir a CurseForge
+- Se hace con el Brave de Den (Claude in Chrome), que tiene que estar abierto y con la sesión iniciada.
+- El campo del archivo se crea al pulsar «Choose File»: hay que interceptar `HTMLInputElement.prototype.click`
+  para engancharlo a la página y subir ahí el zip `-curseforge`.
+- Revisar que el nombre haya entrado y separar los párrafos del changelog con una línea en blanco.
+- Release, versión 1.60.1 y publicación automática. El changelog va en inglés, desde la última versión subida.
+
+### Subir de versión
+1. `python tools/rel.py VIEJA NUEVA es.txt en.txt` (cambia la versión y añade las entradas a los changelogs).
+2. `python tools/check.py` y `python tools/test_desktop.py`.
+3. `python tools/build_app.py dist` crea el `.exe` (cómo preparar el entorno: al principio de ese archivo).
+4. `python tools/mkzip.py "D:/Stonks Forever"`, copiar el addon al juego, commit, tag, push y Release.

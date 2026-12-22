@@ -12,7 +12,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 - **Ventas AH:** registro de tus operaciones en la subasta.
 - **Estadísticas:** totales y récords de tu viaje monetario (mayor cantidad de oro, mejor día, mejor venta...).
 - **Cuenta:** el oro y el progreso de todos tus personajes.
-- **Stonks Desktop:** programa para ver tu economía en el navegador sin abrir el juego.
+- **Stonks Desktop:** app de Windows para ver tu economía sin abrir el juego, con historial largo de precios y copias de seguridad.
 
 ## Descargar
 
@@ -44,10 +44,10 @@ Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt`
 | Carpeta / archivo | Qué es |
 |---|---|
 | `StonksForever/` | El addon |
-| `StonksDesktop/` | Programa de escritorio (Python 3) |
+| `StonksDesktop/` | App de escritorio (código en Python; el `.exe` va en el zip de cada versión) |
 | `CAMBIOS.txt` / `CHANGELOG-EN.txt` | Novedades de cada versión |
 | `LEEME.txt` / `README-EN.txt` | Instrucciones para jugadores |
 | `docs/` | Logo e icono |
-| `tools/` | Scripts para crear el zip y las notas de cada versión |
+| `tools/` | Scripts de comprobación y para crear el `.exe`, los zips y las notas de cada versión |
 
 Tus datos se quedan en tu PC, en la carpeta `WTF` del juego: el addon no envía nada a internet.
