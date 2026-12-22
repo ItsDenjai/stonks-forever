@@ -8,8 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.12**. Instalada en el juego y publicada en GitHub. Solo cambia Stonks Desktop; el addon es igual
-  que en la 0.3.11, así que no hace falta subirla a CurseForge.
+- Versión: **0.3.13**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.11).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.11 se envió el 2026-12-22 y quedó en «Uploading». La última aprobada
   que se vio era la 0.3.9.
@@ -19,6 +18,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
+- Saqueo rápido (0.3.13).
 - Correo: «Abrir todo» (rehecho en 0.3.6 porque no funcionaba).
 - Sección Chollos (0.3.7) y sus filtros (0.3.8; con los datos reales, de 551 a 31).
 - Tooltips que se actualizan solos y búsquedas a mano en la subasta (0.3.9).
@@ -63,6 +63,12 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   tienen variantes y los filtros pueden esconder la más barata.
 - **Venta automática de verdes** (0.3.10): no se vende uno que a su precio habitual compensaría subastar.
 - La comisión de la subasta neutral se supone del 15 %; está sin confirmar.
+
+### Saqueo rápido (0.3.13)
+- Apagado por defecto. Respeta el saqueo automático del juego y su tecla. No toca lo bloqueado.
+- Una sola vez por ventana: con las bolsas llenas el servidor reenvía el botín y repetir sería un bucle.
+- Si Leatrix Plus o EllesmereUI tienen el suyo activado, no actuamos. Den tiene activado el de Leatrix.
+- El registro y los nodos leen el botín con el aviso interno `LOOT_CONTENTS`, antes de cogerlo.
 
 ### Stonks Desktop (0.3.12)
 - En Python: pywebview (ventana), pystray (bandeja), SQLite (historial) y PyInstaller (`.exe`). Primero Windows.

@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.13
+--------------------------------------------------------------
+- Nuevo en Calidad de vida: «Saqueo rápido». Coge todo el botín de golpe en vez de objeto a objeto. Funciona con el saqueo automático del juego, y con su tecla (normalmente Mayús) se abre la ventana de siempre. Viene apagado.
+- Si Leatrix Plus o EllesmereUI ya tienen activado su saqueo rápido, Stonks se lo deja a ellos y te lo indica en la página.
+- El botín y los nodos se apuntan antes de recogerlo: así no se pierde nada en el registro aunque la ventana se vacíe al instante, también con el saqueo rápido de otros addons.
+
+--------------------------------------------------------------
  v0.3.12
 --------------------------------------------------------------
 - Stonks Desktop es ahora una app de Windows: StonksDesktop.exe, con ventana propia y sin instalar Python. Al cerrarla sigue junto al reloj; desde su icono se sale o se activa «Iniciar con Windows».

@@ -580,7 +580,7 @@ T:OnInit(function()
         N.pendingGather = { name = name, t = GetTime() }
     end)
     -- Por si el cliente no avisa del lanzamiento: el último nodo que miraste, al abrirse el botín
-    T:On("LOOT_OPENED", function()
+    T:Listen("LOOT_CONTENTS", function()
         -- Recolecta detectada por el hechizo: aprendemos del botín
         local pg = N.pendingGather
         N.pendingGather = nil

@@ -1,6 +1,6 @@
 -- StonksForever: calidad de vida
 -- Al abrir un vendedor: vender la basura (grises), vender los verdes
--- (armas y armaduras poco comunes) y reparar. Todo opcional.
+-- (armas y armaduras poco comunes) y reparar. También el saqueo rápido. Todo opcional.
 local _, T = ...
 local Tr = T.Tr
 
@@ -155,6 +155,56 @@ function Q:Repair()
     end
 end
 
+----------------------------------------------------------------------
+-- Saqueo rápido: coge todo el botín de golpe en cuanto el servidor lo envía,
+-- en vez de objeto a objeto. Solo cuando el juego ya saquearía solo.
+----------------------------------------------------------------------
+local LOOT_RETRY = 10   -- s; por si se perdiera un LOOT_CLOSED
+
+-- Otro addon que ya hace lo mismo: se lo dejamos a él
+function Q:OtherFastLoot()
+    if AddonLoaded("Leatrix_Plus") and type(LeaPlusDB) == "table" and LeaPlusDB.FasterLooting == "On" then return "Leatrix Plus" end
+    if AddonLoaded("EllesmereUIQoL") and type(EllesmereUIDB) == "table" and EllesmereUIDB.quickLoot then return "EllesmereUI" end
+    return nil
+end
+
+function Q:AutoLootOn()
+    return GetCVar("autoLootDefault") == "1"
+end
+
+-- ¿Saquearía el juego solo ahora? La tecla de saqueo automático invierte el ajuste
+local function AutoLooting()
+    local auto = Q:AutoLootOn()
+    -- Sin tecla asignada, IsModifiedClick responde siempre que sí
+    local key = not (GetModifiedClick and GetModifiedClick("AUTOLOOTTOGGLE") == "NONE") and IsModifiedClick("AUTOLOOTTOGGLE")
+    return auto ~= (key and true or false)
+end
+
+local seen, takenAt = false, nil
+local function OnLoot(opened)
+    local n = GetNumLootItems and GetNumLootItems() or 0
+    -- El botín se apunta (registro, nodos) antes de tocarlo y una sola vez: si lo saquean al
+    -- instante, este u otro addon, al abrirse la ventana ya podría estar vacía
+    if not seen and (n > 0 or opened) then
+        seen = true
+        T:Fire("LOOT_CONTENTS")
+    end
+    if n == 0 or not S().fastLoot or not AutoLooting() or Q:OtherFastLoot() then return end
+    -- Una vez por ventana: con las bolsas llenas el servidor reenvía el botín, y pedirlo
+    -- otra vez cada vez sería un bucle que puede congelar el juego
+    if takenAt and GetTime() - takenAt < LOOT_RETRY then return end
+    takenAt = GetTime()
+    for i = n, 1, -1 do
+        -- Lo bloqueado (lo reparte el grupo o el maestro despojador) no se toca
+        local _, _, _, _, _, locked = GetLootSlotInfo(i)
+        if not locked then LootSlot(i) end
+    end
+end
+
+local function OnLootClosed()
+    seen, takenAt = false, nil
+end
+
 local function OnMerchant()
     if Q.atMerchant then return end
     Q.atMerchant = true
@@ -178,6 +228,10 @@ T:OnInit(function()
     if s.greensOnlyVendor == nil then s.greensOnlyVendor = true end
     if s.autoRepair == nil then s.autoRepair = false end
     if s.repairGuild == nil then s.repairGuild = true end
+    if s.fastLoot == nil then s.fastLoot = false end
+    T:On("LOOT_READY", function() OnLoot(false) end)
+    T:On("LOOT_OPENED", function() OnLoot(true) end)
+    T:On("LOOT_CLOSED", OnLootClosed)
     T:On("MERCHANT_SHOW", OnMerchant)
     T:On("MERCHANT_CLOSED", OnMerchantClosed)
     if Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.Merchant then

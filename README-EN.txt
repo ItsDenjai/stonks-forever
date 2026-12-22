@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.12  -  Auction & gold for WoW Forever
+  Stonks Forever v0.3.13  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.3.12): if you get a Lua error, send a
+This is a test version (0.3.13): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -126,6 +126,7 @@ Commands:
   /sf minimap          show or hide the minimap button
   /sf tooltip          show or hide the info in tooltips
   /sf qol              quality of life: sell junk and greens, repair
+                       and fast loot
   /sf nodes            show or hide gathered nodes on the map
   /sf nodes clear      delete the saved nodes
   /sf nodes minimap    show or hide the nodes on the minimap

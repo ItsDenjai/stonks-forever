@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.13
+--------------------------------------------------------------
+- New in Quality of life: "Fast loot". Takes all the loot at once instead of item by item. It works with the game's auto loot, and its key (usually Shift) still opens the normal window. Off by default.
+- If Leatrix Plus or EllesmereUI already have their fast loot on, Stonks leaves it to them and says so on the page.
+- Loot and nodes are now recorded before looting, so nothing is missed in the log even if the window empties instantly, including with other addons' fast loot.
+
+--------------------------------------------------------------
  v0.3.12
 --------------------------------------------------------------
 - Stonks Desktop is now a Windows app: StonksDesktop.exe, with its own window and no Python needed. Closing it leaves it next to the clock; use its icon to quit or to start it with Windows.

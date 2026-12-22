@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.12"
+T.version = "0.3.13"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -308,7 +308,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf scan  - escanear la subasta (con la casa de subastas abierta)"])
             print(Tr["  /sf bolsas  - analizar lo que llevas en las bolsas"])
             print(Tr["  /sf resaltar  - colorear los objetos de las bolsas según la recomendación"])
-            print(Tr["  /sf qol  - calidad de vida: vender basura y verdes, reparar"])
+            print(Tr["  /sf qol  - calidad de vida: vender basura y verdes, reparar, saqueo rápido"])
             print(Tr["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])
             print(Tr["  /sf consejos  - qué te renta farmear"])

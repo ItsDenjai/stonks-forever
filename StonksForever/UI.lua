@@ -2327,6 +2327,9 @@ function UI:BuildQoL(p)
     mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -318)
     OptCheck(p, 4, -344, "bagWarn", Tr["Avisar con las bolsas casi llenas"],
         Tr["Mensaje en pantalla y sonido cuando te quedan 2 huecos o menos en las bolsas."])
+    OptCheck(p, 4, -370, "fastLoot", Tr["Saqueo rápido"],
+        Tr["Coge todo el botín de golpe, sin esperar a que el juego lo recoja objeto a objeto. Funciona con el saqueo automático del juego; si mantienes pulsada su tecla (normalmente Mayús), se abre la ventana de botín normal."])
+    qol.lootNote = Text(p, "GameFontDisableSmall"); qol.lootNote:SetPoint("TOPLEFT", 32, -394); qol.lootNote:SetWidth(266)
     mb.label = Text(mb, "GameFontHighlight"); mb.label:SetPoint("LEFT", mb, "RIGHT", 4, 0)
     mb.label:SetText(Tr["Botón de Stonks en el minimapa"])
     mb:SetScript("OnClick", function(self)
@@ -2379,6 +2382,15 @@ function UI:RefreshQoL()
         qol.euiNote:SetText((Tr["|cff0cd29fEllesmereUI|r ya se encarga de %s: no lo hacemos dos veces."]):format(what))
     else
         qol.euiNote:SetText("")
+    end
+
+    local other = T.QoL:OtherFastLoot()
+    if other then
+        qol.lootNote:SetText((Tr["%s ya tiene su saqueo rápido activado: se lo dejamos a él."]):format(other))
+    elseif s.fastLoot and not T.QoL:AutoLootOn() then
+        qol.lootNote:SetText(Tr["Activa el saqueo automático en las opciones del juego para que funcione."])
+    else
+        qol.lootNote:SetText("")
     end
 
     local list = T.QoL:Candidates()

@@ -557,7 +557,7 @@ local EN = {
     ["reparado todo por %s (banco de la hermandad)."] = "repaired everything for %s (guild bank).",
     ["reparado todo por %s."] = "repaired everything for %s.",
     ["no tienes oro para reparar (%s)."] = "not enough gold to repair (%s).",
-    ["  /sf qol  - calidad de vida: vender basura y verdes, reparar"] = "  /sf qol  - quality of life: sell junk and greens, repair",
+    ["  /sf qol  - calidad de vida: vender basura y verdes, reparar, saqueo rápido"] = "  /sf qol  - quality of life: sell junk and greens, repair, fast loot",
     ["|cffa335eeDesencantar|r > %s: ~%s"] = "|cffa335eeDisenchant|r > %s: ~%s",
     ["|cffa335eeDesencantar|r"] = "|cffa335eeDisenchant|r",
     ["Desencantar"] = "Disenchant",
@@ -704,6 +704,10 @@ local EN = {
     ["%d chollos  ·  si compras uno de cada, ganas %s"] = "%d deals  ·  buying one of each earns you %s",
     ["· te da para %d"] = "· enough for %d",
     ["falta "] = "missing ",
+    ["Saqueo rápido"] = "Fast loot",
+    ["Coge todo el botín de golpe, sin esperar a que el juego lo recoja objeto a objeto. Funciona con el saqueo automático del juego; si mantienes pulsada su tecla (normalmente Mayús), se abre la ventana de botín normal."] = "Takes all the loot at once instead of waiting for the game to pick it up item by item. It works with the game's auto loot; hold its key (usually Shift) to get the normal loot window.",
+    ["%s ya tiene su saqueo rápido activado: se lo dejamos a él."] = "%s already has its own fast loot on, so we leave it to that addon.",
+    ["Activa el saqueo automático en las opciones del juego para que funcione."] = "Turn on auto loot in the game options for this to work.",
 }
 
 local LANGS = { es = true, en = true }

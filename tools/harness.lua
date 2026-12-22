@@ -499,6 +499,57 @@ try("Materiales", function()
     R.byReagent = before; wipe(st); fire("BAG_UPDATE_DELAYED"); runTimers()
 end)
 
+-- Saqueo rápido
+try("Saqueo rápido", function()
+    local s, G = T.settings, _G
+    local old = { GetNumLootItems, GetLootSlotLink, GetLootSlotInfo, LootSlot, GetCVar, IsModifiedClick, GetLootSourceInfo, C_AddOns, T.ItemIDFromLink }
+    local slots, taken, auto, key, sends = {}, {}, "1", false, 0
+    G.GetNumLootItems = function() return #slots end
+    G.GetLootSlotLink = function(i) return slots[i] and "item:" .. slots[i].id end
+    T.ItemIDFromLink = function(l) return tonumber(l:match("item:(%d+)")) end
+    G.GetLootSlotInfo = function(i) return 1, "x", slots[i].q, nil, 1, slots[i].locked end
+    G.GetLootSourceInfo = function() return "GameObject-0-1" end
+    G.GetCVar = function(k) return k == "autoLootDefault" and auto or "0" end
+    G.IsModifiedClick = function() return key end
+    G.LootSlot = function(i) sends = sends + 1; taken[#taken + 1] = slots[i].id end
+    local seen = 0
+    T:Listen("LOOT_CONTENTS", function() seen = seen + 1; assert(#taken == 0, "se apunta antes de coger") end)
+    local function open(lateItems)
+        taken, sends, seen = {}, 0, 0
+        slots = { { id = 2770, q = 2 }, { id = 818, q = 1 }, { id = 774, q = 1, locked = true } }
+        local all = slots
+        if lateItems then slots = {} end
+        fire("LOOT_READY", true); slots = all
+        if s.fastLoot and not lateItems then slots = {} end     -- el servidor ya lo ha vaciado
+        fire("LOOT_OPENED", true); slots = all
+    end
+    local function close() slots = {}; fire("LOOT_CLOSED") end
+
+    s.fastLoot = false; open(); assert(#taken == 0 and seen == 1, "apagado"); close()
+    s.fastLoot = true
+    local st = T.db.nodeStats and T.db.nodeStats["Filón de cobre"]
+    local n0 = st and st.n or 0
+    T.Nodes.pendingGather = { name = "Filón de cobre", t = GetTime() }
+    open(); assert(table.concat(taken, ",") == "818,2770", "coge todo menos lo bloqueado: " .. table.concat(taken, ",")); assert(seen == 1, "una vez")
+    assert(T.db.nodeStats["Filón de cobre"].n == n0 + 1, "el nodo aprende aunque se vacíe al instante")
+    -- Bolsas llenas: el servidor reenvía el botín sin cerrar la ventana
+    for _ = 1, 20 do fire("LOOT_OPENED", true) end
+    assert(sends == 2, "sin bucle con las bolsas llenas: " .. sends); close()
+    open(true); assert(sends == 2, "si el botín llega tarde, al abrirse la ventana"); close()
+    key = true; open(); assert(sends == 0, "con la tecla, ventana normal"); close()
+    auto = "0"; open(); assert(sends == 2, "sin saqueo automático, la tecla lo activa"); close()
+    key = false; open(); assert(sends == 0, "sin saqueo automático no se toca"); close(); auto = "1"
+    key = true; G.GetModifiedClick = function() return "NONE" end
+    open(); assert(sends == 2, "sin tecla asignada"); close(); G.GetModifiedClick = nil; key = false
+    -- Otro addon ya lo hace
+    G.C_AddOns = { IsAddOnLoaded = function(n) return n == "Leatrix_Plus" end }
+    G.LeaPlusDB = { FasterLooting = "On" }
+    open(); assert(sends == 0 and seen == 1, "Leatrix se encarga"); close(); T.UI:Show("qol"); T.UI:RefreshQoL()
+    G.LeaPlusDB.FasterLooting = "Off"; open(); assert(sends == 2, "Leatrix apagado"); close()
+    G.LeaPlusDB = nil; s.fastLoot = false
+    GetNumLootItems, GetLootSlotLink, GetLootSlotInfo, LootSlot, GetCVar, IsModifiedClick, GetLootSourceInfo, C_AddOns, T.ItemIDFromLink = unpack(old, 1, 9)
+end)
+
 -- Comandos
 for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)

@@ -1039,7 +1039,7 @@ T:OnInit(function()
     if AutoLootMailItem then hooksecurefunc("AutoLootMailItem", OnTakeMail) end
 
     T:On("CHAT_MSG_LOOT", OnLootMsg)
-    T:On("LOOT_OPENED", OnLootOpened)
+    T:Listen("LOOT_CONTENTS", OnLootOpened)
     C_Timer.NewTicker(ZONE_TICK, ZoneTick)
 
     -- Ventas al vendedor: qué objeto vendes (para saber si era un material recolectado)
