@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.10
+--------------------------------------------------------------
+- The tooltip's recommendation now keeps up with the price: it uses the minimum just seen instead of a value blended with previous days, which could take days to catch up. This also applies to refining, disenchanting, crafting cost and bag value.
+- With limits against odd prices: a single dirt-cheap auction can't lower the value by more than half, and a few overpriced units can't raise it by more than 50%.
+- Safer automatic selling of greens: a green that would be worth auctioning at its usual price is not sold to the vendor.
+
+--------------------------------------------------------------
  v0.3.9
 --------------------------------------------------------------
 - Faster tooltips: when you search the auction house by hand, the minimum prices in the list are recorded right away (before, only when opening each item or scanning).

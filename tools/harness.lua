@@ -433,6 +433,30 @@ try("Tooltip en vivo", function()
     print(("tooltip: %.3f ms por dibujado"):format((os.clock() - t0) / 2))
 end)
 
+-- La recomendación sigue al mínimo actual, sin fiarse de trampas ni de precios inflados
+try("Valor actual", function()
+    local db = P:Book().prices
+    local function market(m, mn, qty, age)
+        db[2770] = { hist = {}, market = m, min = mn, qty = qty, last = time() - (age or 0) }
+        return (P:Get(2770))
+    end
+    assert(market(1000, 700, 50) == 700, "baja con el mínimo")
+    assert(market(1000, 1300, 5) == 1300, "sube con el mínimo")
+    assert(market(1000, 10, 50) == 500, "subasta trampa")
+    assert(market(1000, 90000, 5) == 1500, "precio inflado con pocas unidades")
+    assert(market(1000, 3000, 50) == 3000, "sube con volumen")
+    assert(market(1000, 700, 50, 3 * 86400) == 1000, "precio viejo")
+    -- El cambio llega a la recomendación sin esperar a otro día
+    local A = T.Analysis
+    local vendor = A:Vendor(2770)
+    assert(vendor and vendor > 0, "vendedor de prueba")
+    P.version = P.version + 1
+    db[2770] = { hist = {}, market = vendor * 1.6, min = vendor * 1.6, qty = 50, last = time() }
+    assert(select(2, A:RawValue(2770)) == "subasta", "debería ir a subasta")
+    db[2770].min = vendor
+    assert(select(2, A:RawValue(2770)) == "vendedor", "debería ir al vendedor")
+end)
+
 -- Comandos
 for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)

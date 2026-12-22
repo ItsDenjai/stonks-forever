@@ -194,14 +194,24 @@ function P:Record(itemID, market, minPrice, qty, direct)
     p.market = math.floor((med + market) / 2 + 0.5)
 end
 
+-- Valor al que venderías ahora. p.market pesa el historial y tarda días en seguir al precio;
+-- el mínimo que se acaba de ver manda, con límites para no tragarse una subasta trampa
+-- (muy barata) ni un precio inflado (pocas unidades y carísimas).
+local LIVE_AGE = 24 * 3600
+local LIVE_LOW, LIVE_HIGH = 0.5, 1.5
+local function LiveMarket(p)
+    local market, mn = p.market, p.min
+    if not market or not mn or mn <= 0 then return market end
+    if mn > market and (p.qty or 0) >= THIN_MARKET then return mn end   -- mucho volumen: es el precio
+    if not p.last or time() - p.last > LIVE_AGE then return market end
+    return math.floor(math.max(market * LIVE_LOW, math.min(market * LIVE_HIGH, mn)) + 0.5)
+end
+
 -- market, min, lastSeen, qty  (en cobre por unidad)
 function P:Get(itemID)
     local p = itemID and DB()[itemID]
     if not p then return nil end
-    local market = p.market
-    -- Con mucho volumen, nadie vende por debajo del mínimo actual: el mercado no puede ser menor
-    if market and p.min and (p.qty or 0) >= THIN_MARKET and p.min > market then market = p.min end
-    return market, p.min, p.last, p.qty
+    return LiveMarket(p), p.min, p.last, p.qty
 end
 
 -- Precio más alto al que ha estado el mínimo de la subasta en la última hora

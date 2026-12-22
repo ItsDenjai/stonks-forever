@@ -62,6 +62,11 @@ local function Reason(info, keep)
         if S().greensOnlyVendor and not info.isBound then
             local kind = T.Analysis.RecKind and T.Analysis:RecKind(info.itemID)
             if kind ~= "vendor" then return nil end
+            -- La recomendación sigue al precio de ahora mismo; para vender solo pedimos además
+            -- que tampoco compensara a su precio habitual (puede ser una subasta trampa)
+            local p = T.Prices:Book().prices[info.itemID]
+            local normal = p and T.Market and T.Market:NormalPrice(p)
+            if normal and normal * (1 - T.Prices:Cut()) >= sellPrice * (1 + (S().vendorMargin or 0.15)) then return nil end
         end
         return "green"
     end

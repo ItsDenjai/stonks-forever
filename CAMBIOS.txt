@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.10
+--------------------------------------------------------------
+- La recomendación del tooltip va ahora a la par del precio: usa el mínimo que se acaba de ver, y no un valor mezclado con los días anteriores que podía tardar días en ponerse al día. También afecta a refinar, desencantar, coste de fabricar y valor de las bolsas.
+- Con límites contra precios raros: una subasta suelta tirada de precio no baja el valor más de la mitad, y si hay pocas unidades carísimas no lo sube más de un 50 %.
+- Venta automática de verdes más prudente: no se vende al vendedor un verde que a su precio habitual compensaría subastar.
+
+--------------------------------------------------------------
  v0.3.9
 --------------------------------------------------------------
 - Tooltips al día más rápido: al buscar a mano en la subasta, los precios mínimos de la lista se apuntan al momento (antes solo al entrar en cada objeto o al escanear).
