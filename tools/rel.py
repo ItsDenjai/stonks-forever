@@ -4,7 +4,7 @@ import os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 old, new, es_file, en_file = sys.argv[1:5]
 for f in ["LEEME.txt", "README-EN.txt", r"StonksForever\Core.lua", r"StonksForever\StonksForever.toc", r"tools\mkzip.py", r"StonksDesktop\stonks_desktop.py",
-          r"C:\Users\rauld\.claude\projects\D--Stonks-Forever\memory\stonksforever-install.md"]:
+          os.path.expanduser(r"~\.claude\projects\D--Stonks-Forever\memory\stonksforever-install.md")]:
     p = f if os.path.isabs(f) else os.path.join(root, f); b = open(p, "rb").read()
     assert b.count(old.encode()) >= 1, f
     open(p, "wb").write(b.replace(old.encode(), new.encode()))

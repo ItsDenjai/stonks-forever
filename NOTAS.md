@@ -53,7 +53,10 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - Cada cambio sube la versión (0.3.x) y lleva entrada en `CAMBIOS.txt` y `CHANGELOG-EN.txt`.
 - Cada versión: comprobar, crear los dos zips, instalar en el juego, commit, tag, push y Release de GitHub.
 - A CurseForge se sube solo cuando Den lo dice.
-- El repositorio es privado. Nunca se usa el correo real de Den ni se escriben contraseñas o tokens;
+- El repositorio está **público** en GitHub (visto el 2026-12-24; antes se creía privado). Falta que Den diga si lo
+  quiere así. Lo que se sube lo puede ver cualquiera: nada de rutas personales ni datos de la cuenta.
+- La portada (`README.md`) lleva los últimos cambios: se actualiza con cada versión.
+- Nunca se usa el correo real de Den ni se escriben contraseñas o tokens;
   los CAPTCHA los resuelve Den.
 
 ### Precios y recomendaciones

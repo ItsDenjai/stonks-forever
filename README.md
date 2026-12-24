@@ -4,19 +4,43 @@
 
 Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en español e inglés.
 
-- **Precios en los tooltips:** precio de mercado y mínimo de la subasta, precio de vendedor y qué hacer con cada objeto.
-- **¿Vender o craftear?:** compara, por ejemplo, la mena de cobre con la barra de cobre o el bronce, descontando la comisión de la subasta.
-- **Balance de oro:** ingresos y gastos por categoría, balance neto, análisis en texto y gráficas de 14 días.
+## Qué hace
+
+**Subasta y precios**
+- **Precios en los tooltips:** precio de mercado y mínimo de la subasta, precio de vendedor y qué hacer con cada objeto. Se actualizan solos al escanear o al buscar.
+- **¿Vender o craftear?:** compara, por ejemplo, la mena de cobre con la barra de cobre o el bronce, descontando la comisión de la subasta. Solo recomienda lo que puedes hacer con los materiales que llevas y te dice para cuántos te da.
+- **Chollos:** lo que está muy por debajo de su precio normal, sin precios inflados ni raros, y avisos para los objetos que sigues.
+- **Mapa de calor:** busca un objeto y mira a qué horas de la semana suele estar más barato. Se rellena con tus escaneos y búsquedas.
+- **Ventas AH:** registro de tus operaciones en la subasta.
+
+**Tu oro**
+- **Balance:** ingresos y gastos por categoría, balance neto, análisis en texto y gráficas de 14 días.
 - **Sesiones:** sesiones de farmeo que empiezas y terminas tú, con contador en pantalla y oro por hora.
 - **Consejos:** oro por hora de cada zona y qué material te renta más recoger.
-- **Ventas AH:** registro de tus operaciones en la subasta.
-- **Estadísticas:** totales y récords de tu viaje monetario (mayor cantidad de oro, mejor día, mejor venta...).
-- **Cuenta:** el oro y el progreso de todos tus personajes.
-- **Stonks Desktop:** app de Windows para ver tu economía sin abrir el juego, con historial largo de precios y copias de seguridad.
+- **Estadísticas y Cuenta:** totales y récords de tu viaje monetario, y el oro y el progreso de todos tus personajes.
+
+**Calidad de vida** (todo opcional)
+- Vender la basura y los verdes, reparar y saqueo rápido.
+- Colores en las bolsas según lo que conviene hacer con cada objeto y aviso de bolsas casi llenas.
+- Los nodos que recolectas, marcados en el mapa y en el minimapa.
+
+**Stonks Desktop** (app de Windows, no necesita instalación)
+- Tu economía en una ventana, sin abrir el juego. Se actualiza sola cuando el juego guarda los datos.
+- Historial de precios sin límite de días y copias de seguridad automáticas de tus datos.
+
+## Últimos cambios
+
+- **0.3.15:** sección «Mapa de calor» con buscador por objeto.
+- **0.3.14:** mejores horas para comprar en la ficha de cada objeto.
+- **0.3.13:** saqueo rápido.
+- **0.3.12:** Stonks Desktop pasa a ser una app de Windows, con historial largo y copias de seguridad.
+- **0.3.11:** solo se recomiendan crafteos con los materiales que llevas.
+
+La lista completa está en [CAMBIOS.txt](CAMBIOS.txt) (español) y [CHANGELOG-EN.txt](CHANGELOG-EN.txt) (inglés).
 
 ## Descargar
 
-Descarga el zip de la última versión en la página de **Releases** de este repositorio.
+Descarga el zip de la última versión en la página de [**Releases**](https://github.com/ItsDenjai/stonks-forever/releases/latest).
 Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt` (inglés).
 
 ## Instalar
@@ -24,6 +48,9 @@ Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt`
 1. Cierra el juego.
 2. Copia la carpeta `StonksForever` en `World of Warcraft\<carpeta de WoW Forever>\Interface\AddOns\`.
 3. Abre el juego y escribe `/sf` para abrir el panel.
+4. Para la app de escritorio, abre `StonksDesktop.exe`, en la carpeta `StonksDesktop` del zip.
+
+Al actualizar, cierra el juego del todo y vuelve a entrar: con `/reload` pueden no cargarse los archivos nuevos.
 
 ## Comandos
 
@@ -35,8 +62,11 @@ Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt`
 | `/sf bolsas` | Valorar tus bolsas |
 | `/sf crafteos` | Ver qué crafteos dan beneficio |
 | `/sf consejos` | Ver qué te renta farmear |
+| `/sf chollos` | Ver los chollos y los objetos que sigues |
+| `/sf calor` | Ver a qué horas está más barato cada objeto |
+| `/sf qol` | Opciones de calidad de vida |
 | `/sf sesiones` | Empezar o terminar una sesión de farmeo (`/sf sesiones pausa` para pausar) |
-| `/sf <enlace>` | Informe de un objeto |
+| `/sf <enlace>` | Precio, gráfica, mejores horas y aviso de un objeto |
 | `/sf idioma es\|en\|auto` | Cambiar el idioma |
 
 ## Estructura
@@ -50,4 +80,4 @@ Dentro van las instrucciones completas: `LEEME.txt` (español) y `README-EN.txt`
 | `docs/` | Logo e icono |
 | `tools/` | Scripts de comprobación y para crear el `.exe`, los zips y las notas de cada versión |
 
-Tus datos se quedan en tu PC, en la carpeta `WTF` del juego: el addon no envía nada a internet.
+Tus datos se quedan en tu PC, en la carpeta `WTF` del juego: ni el addon ni la app envían nada a internet.

@@ -14,7 +14,7 @@ Si el juego marca el addon como "desactualizado", mira tu número de interfaz co
 ## Uso
 1. Abre la casa de subastas: con **Auto** activado escanea sola al abrirla y repite cada 15 min mientras siga abierta (límite del servidor). También puedes pulsar **Stonks Forever: Escanear**. Los precios también se actualizan solos cuando buscas objetos.
 2. Abre tus profesiones una vez para que el addon aprenda tus recetas.
-3. `/sf` abre el panel. En el menú lateral tienes: Balance, Botín y bolsas, Sesiones, Crafteos, Ventas AH, Consejos, Chollos, Estadísticas y, abajo, Cuenta.
+3. `/sf` abre el panel. En el menú lateral tienes: Balance, Botín y bolsas, Sesiones, Crafteos, Ventas AH, Consejos, Chollos, Mapa de calor, Estadísticas, Calidad de vida y, abajo, Cuenta.
 
 | Comando | Acción |
 |---|---|
@@ -34,8 +34,9 @@ Puedes añadir recetas propias en `StonksForeverDB.customRecipes`:
 `{ name = "Mi receta", reagents = { [2770] = 1 }, output = 2840, yield = 1 }`
 
 ## Stonks Desktop (ver tu economía sin abrir el juego)
-En la carpeta `StonksDesktop` hay un pequeño programa para el PC. Haz doble clic en
-**`Abrir StonksDesktop.bat`** (necesita Python 3). Se abre un dashboard en tu navegador con:
+En la carpeta `StonksDesktop` hay una app para Windows. Haz doble clic en
+**`StonksDesktop.exe`** (no hay que instalar nada). Guarda un historial largo de precios y copias
+de seguridad de tus datos, y enseña:
 oro de todos tus personajes, ingresos y gastos por categoría, balance diario, valor del botín,
 recomendaciones de vender o craftear, objetos en tus bolsas y un buscador de precios.
 
