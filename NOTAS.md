@@ -8,10 +8,10 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.15**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.11).
+- Versión: **0.3.15**. Instalada en el juego y publicada en GitHub. Subida a CurseForge el 2026-12-24.
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
-- CurseForge (proyecto 1847397): la 0.3.11 se envió el 2026-12-22 y quedó en «Uploading». La última aprobada
-  que se vio era la 0.3.9.
+- CurseForge (proyecto 1847397): la 0.3.15 quedó en «Processing». La última aprobada que se vio es la 0.3.11.
+  La descripción y el «Summary» están al día con la 0.3.15.
 - `python tools/check.py` da `errores: 0` y `python tools/test_desktop.py` da `OK`.
 
 ### Visto en el juego por Den
@@ -29,7 +29,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Pendiente
 
-- Confirmar que CurseForge aprueba la 0.3.11.
+- Confirmar que CurseForge aprueba la 0.3.15.
 - Den tiene que probar en el juego lo de la lista anterior.
 - Den tiene que probar la app en su PC. Sin comprobar: «Iniciar con Windows», guardar CSV desde la ventana, el
   aviso al cerrarla y restaurar una copia con datos reales.
@@ -114,6 +114,8 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   para engancharlo a la página y subir ahí el zip `-curseforge`.
 - Revisar que el nombre haya entrado y separar los párrafos del changelog con una línea en blanco.
 - Release, versión 1.60.1 y publicación automática. El changelog va en inglés, desde la última versión subida.
+- Los textos de la página están en dos sitios: pestaña Description (Markdown, con «What's new») y pestaña General
+  («Summary», la frase bajo el título, máximo 256 caracteres).
 
 ### Subir de versión
 1. `python tools/rel.py VIEJA NUEVA es.txt en.txt` (cambia la versión y añade las entradas a los changelogs).
