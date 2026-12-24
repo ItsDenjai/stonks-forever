@@ -189,6 +189,8 @@ local function List(parent, columns, rowH)
             if self.itemID and IsModifiedClick("CHATLINK") then
                 local _, link = T.ItemInfo(self.itemID)
                 if link then ChatEdit_InsertLink(link) end
+            elseif self.itemID and list.onClick then
+                list.onClick(self.itemID)
             elseif self.itemID and T.Market then
                 -- Clic normal: precio, gráfica de 14 días y seguimiento
                 T.Market:ShowItem(self.itemID)
@@ -316,6 +318,7 @@ local SECTIONS = {
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
     { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
     { "deals",   "Chollos",      "Interface\\Icons\\INV_Misc_Coin_01" },
+    { "heat",    "Mapa de calor", "Interface\\Icons\\Spell_Fire_Fire" },
     { "stats",   "Estadísticas", "Interface\\Icons\\INV_Misc_Spyglass_03" },
     { "qol",     "Calidad de vida", "Interface\\Icons\\Trade_Engineering" },
     -- bottom = abajo del todo, separado del resto por una línea
@@ -445,7 +448,7 @@ local function CreateMain()
 
     -- Las secciones se construyen la primera vez que se abren (abrir el panel es más rápido)
     pages = {}
-    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "stats", "qol", "chars" }) do
+    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do
         local p = CreateFrame("Frame", nil, frame)
         p:SetPoint("TOPLEFT", SB + 4, -42); p:SetPoint("BOTTOMRIGHT", -12, 36)
         p:Hide()
@@ -456,7 +459,7 @@ end
 local BUILDERS = {
     balance = "BuildBalance", loot = "BuildLoot", craft = "BuildCraft", ah = "BuildAH", tips = "BuildTips",
     farm = "BuildFarm", chars = "BuildChars", stats = "BuildStats", qol = "BuildQoL",
-    deals = "BuildDeals",
+    deals = "BuildDeals", heat = "BuildHeatPage",
 }
 local function EnsurePage(key)
     local p = pages and pages[key]
@@ -2135,6 +2138,95 @@ function UI:RefreshDeals()
     end)
 end
 
+----------------------------------------------------------------------
+-- Mapa de calor: buscar un objeto y ver a qué horas está más barato
+----------------------------------------------------------------------
+local heat = {}
+local HEAT_MAX = 100   -- resultados en la lista
+function UI:BuildHeatPage(p)
+    local left = 300
+    heat.edit = CreateFrame("EditBox", nil, p, "SearchBoxTemplate")
+    heat.edit:SetSize(left - 8, 22); heat.edit:SetPoint("TOPLEFT", 6, 0); heat.edit:SetAutoFocus(false)
+    if heat.edit.Instructions then heat.edit.Instructions:SetText(Tr["Busca un objeto por su nombre"]) end
+    -- Un momento después de la última tecla, para no buscar con cada letra
+    local typed = 0
+    heat.edit:HookScript("OnTextChanged", function()
+        typed = typed + 1
+        local mine = typed
+        C_Timer.After(0.15, function() if mine == typed and UI.page == "heat" then UI:RefreshHeatList() end end)
+    end)
+    heat.edit:HookScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local first = T.Hours:Search(self:GetText(), 1)[1]
+        if first then UI:SelectHeat(first.id) end
+    end)
+
+    heat.list = List(p, {
+        { title = Tr["Objeto"], x = 4, w = 196, icon = true },
+        { title = Tr["Lecturas"], x = 204, w = 58, justify = "RIGHT" },
+    })
+    heat.list.box:SetPoint("TOPLEFT", 0, -28); heat.list.box:SetPoint("BOTTOMLEFT", 0, 22); heat.list.box:SetWidth(left)
+    heat.list.onClick = function(id) UI:SelectHeat(id) end
+    heat.empty = Text(heat.list.box, "GameFontDisable", "CENTER")
+    heat.empty:SetPoint("CENTER"); heat.empty:SetWidth(left - 50); heat.empty:SetWordWrap(true)
+    heat.count = Text(p, "GameFontDisableSmall"); heat.count:SetPoint("BOTTOMLEFT", 4, 4); heat.count:SetWidth(left)
+
+    local d = CreateFrame("Frame", nil, p)
+    d:SetPoint("TOPLEFT", left + 14, 0); d:SetPoint("BOTTOMRIGHT", 0, 0)
+    heat.detail = d
+    heat.icon = d:CreateTexture(nil, "ARTWORK"); heat.icon:SetSize(28, 28); heat.icon:SetPoint("TOPLEFT", 0, 0)
+    heat.name = Text(d, "GameFontNormalLarge"); heat.name:SetPoint("LEFT", heat.icon, "RIGHT", 8, 0); heat.name:SetWidth(270)
+    heat.open = Button(d, Tr["Ver precio y avisos"], 134, function() T.Market:ShowItem(heat.id) end)
+    heat.open:SetPoint("TOPRIGHT", 0, -3)
+    heat.price = Text(d, FONT); heat.price:SetPoint("TOPLEFT", 0, -40); heat.price:SetPoint("RIGHT", 0, 0)
+    heat.map = T.Market:BuildHeat(d, 17, 24)
+    heat.map:SetPoint("TOPLEFT", 0, -68); heat.map:SetPoint("BOTTOMRIGHT", 0, 60)
+    heat.legend = Text(d, "GameFontDisableSmall"); heat.legend:SetPoint("BOTTOMLEFT", 0, 4); heat.legend:SetPoint("RIGHT", 0, 0)
+    heat.legend:SetWordWrap(true)
+    heat.legend:SetText(Tr["Verde claro: más barato de lo normal; rojo oscuro: más caro. Cuadro pequeño: estimado con otros días. Marco dorado: ahora. Pasa el ratón por un cuadro para ver el detalle."])
+    heat.pick = Text(p, "GameFontDisable", "CENTER"); heat.pick:SetPoint("CENTER", d, "CENTER"); heat.pick:SetWidth(320)
+    heat.pick:SetWordWrap(true)
+    heat.pick:SetText(Tr["Elige un objeto de la lista para ver a qué horas suele estar más barato."])
+end
+
+function UI:SelectHeat(id)
+    heat.id = id
+    self:RefreshHeatPage()
+end
+
+function UI:RefreshHeatList()
+    local text = heat.edit:GetText() or ""
+    local searching = text:find("%S") ~= nil
+    local list, total = T.Hours:Search(text, HEAT_MAX)
+    heat.empty:SetShown(total == 0)
+    heat.empty:SetText(searching and Tr["Ningún objeto con precio se llama así."]
+        or Tr["Aún no hay datos: se apunta el precio cada hora que escaneas o buscas el objeto. Solo objetos con 20 unidades o más a la venta, sin armas ni armaduras."])
+    heat.count:SetText(total > #list and (Tr["%d objetos; se muestran los %d primeros"]):format(total, #list)
+        or (Tr["%d objetos"]):format(total))
+    local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    heat.list:SetData(list, function(row, e)
+        row.itemID = e.id
+        row.icon:SetTexture(select(5, GetInstant(e.id)) or 134400)
+        row.cells[1]:SetText((e.id == heat.id and "|cffffd100>|r " or "") .. T.Hours:Name(e.id))
+        local n = T.Hours:Count(e.id)
+        row.cells[2]:SetText(n > 0 and tostring(n) or "|cff888888—|r")
+    end)
+end
+
+function UI:RefreshHeatPage()
+    self:RefreshHeatList()
+    local id = heat.id
+    heat.detail:SetShown(id ~= nil); heat.pick:SetShown(id == nil)
+    if not id then return end
+    local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    heat.icon:SetTexture(select(5, GetInstant(id)) or 134400)
+    heat.name:SetText(T.Hours:Name(id))
+    local market, mn, last, qty = T.Prices:Get(id)
+    heat.price:SetText(Tr["|cffaaaaaaMínimo:|r "] .. (mn and T.Money(mn) or "—") .. (last and ("  |cff888888" .. T.Ago(last) .. "|r") or "")
+        .. "     " .. Tr["|cffaaaaaaMercado:|r "] .. (market and T.Money(market) or "—") .. (qty and ("  |cff888888(" .. qty .. Tr[" en venta"] .. ")|r") or ""))
+    T.Market:RefreshHeat(heat.map, id)
+end
+
 function UI:RefreshTips()
     local A = T.Advice
     local lines = {}
@@ -2457,6 +2549,7 @@ function UI:Refresh()
     elseif self.page == "ah" then self:RefreshAH()
     elseif self.page == "tips" then self:RefreshTips()
     elseif self.page == "deals" then self:RefreshDeals()
+    elseif self.page == "heat" then self:RefreshHeatPage()
     elseif self.page == "farm" then self:RefreshFarm()
     elseif self.page == "chars" then self:RefreshChars()
     elseif self.page == "stats" then self:RefreshStats()

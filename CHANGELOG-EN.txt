@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.15
+--------------------------------------------------------------
+- New section in the menu: "Heatmap". Search for any item by name (accents and capitals don't matter) and see what time of the week it tends to be cheaper. With an empty search it lists the items with the most data. Also with /sf heat.
+
+--------------------------------------------------------------
  v0.3.14
 --------------------------------------------------------------
 - New: "Best time" in each item's window (click any item in the lists). A heatmap by day and hour shows when it tends to be cheaper, with the best hours to buy. It fills up with your scans and searches, so it starts almost empty.

@@ -244,7 +244,7 @@ try("QoL", function() T.QoL:Candidates() end)
 try("BagHighlight", function() T.BagHighlight:Refresh() end)
 
 -- Panel: todas las secciones (se construyen al abrirlas)
-for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "stats", "qol", "chars" }) do
+for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do
     try("page " .. key, function() T.UI:Show(key); T.UI:Refresh() end)
 end
 runTimers()
@@ -540,6 +540,25 @@ try("Mejor hora", function()
     P:Record(2770, 120, 100, 50); assert(book.hours[2770], "Record apunta la hora")
 end)
 
+-- Sección «Mapa de calor»: buscador
+try("Mapa de calor", function()
+    local X, book, names = T.Hours, T.Prices:Book(), T.realmDB.names
+    T.realmDB.names = { [778001] = "1Filón de ÑANDÚ rojo", [778002] = "2Filón azul", [778003] = "1Barra roja" }
+    for id = 778001, 778003 do book.prices[id] = { hist = {}, market = 100, min = 100, qty = 50, last = time() } end
+    X:Add(book, 778002, 100, 50)
+    local function ids(t, max) local o, n = X:Search(t, max); local r = {}; for i, e in ipairs(o) do r[i] = e.id end; return table.concat(r, ","), n end
+    assert(ids("FILON") == "778002,778001", "sin tildes, primero el que tiene datos: " .. ids("FILON"))
+    assert(ids("rojo filón") == "778001", "varias palabras")
+    assert(ids("ñandu") == "778001" and ids("nandú") == "778001", "eñes y tildes")
+    assert(ids("%") == "" and ids("(") == "", "signos raros")
+    local s, n = ids("filon", 1); assert(s == "778002" and n == 2, "tope de resultados")
+    assert((X:Search(""))[1], "sin texto, los que tienen datos")
+    assert(X:Name(778002):find("Filón azul"), "nombre")
+    T.UI:Show("heat"); T.UI:SelectHeat(778002); T.UI:SelectHeat(778001); T.UI:Refresh()
+    for id = 778001, 778003 do book.prices[id] = nil end
+    book.hours[778002] = nil; T.realmDB.names = names; T.UI:Show("balance")
+end)
+
 -- Saqueo rápido
 try("Saqueo rápido", function()
     local s, G = T.settings, _G
@@ -592,7 +611,7 @@ try("Saqueo rápido", function()
 end)
 
 -- Comandos
-for _, cmd in ipairs({ "", "ayuda", "qol", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
+for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)
 end
 runTimers()

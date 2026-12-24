@@ -308,7 +308,7 @@ end
 ----------------------------------------------------------------------
 -- Pestaña «Mejor hora»: mapa de calor por día y hora
 ----------------------------------------------------------------------
-local CELL, ROW, LEFT = 15, 16, 34
+local LEFT = 34
 local DAY_NAMES = { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" }
 local MID, SPREAD = 1, 0.15      -- ±15 % respecto a lo normal ya es el color más intenso
 
@@ -328,11 +328,11 @@ local function SlotName(c)
     return (c.day and (Tr[DAY_NAMES[c.day]] .. " ") or "") .. ("%02d:00"):format(c.hour)
 end
 
-local function BuildHeat(f)
+-- Lo usan la ficha del objeto y la sección «Mapa de calor»; quien lo crea lo coloca
+function M:BuildHeat(f, CELL, ROW)
     local H = T.UI.H
     local hm = CreateFrame("Frame", nil, f)
-    hm:SetPoint("TOPLEFT", 14, -126); hm:SetPoint("BOTTOMRIGHT", -14, 72)
-    hm.cells = {}
+    hm.cells, hm.cw, hm.ch = {}, CELL - 2, ROW - 2
     for h = 0, 23, 3 do
         local l = H.Text(hm, "GameFontDisableSmall"); l:SetPoint("TOPLEFT", LEFT + h * CELL, 0)
         l:SetText(("%02d"):format(h))
@@ -372,9 +372,8 @@ local function BuildHeat(f)
     return hm
 end
 
-local function RefreshHeat(f)
-    local hm = f.heat
-    local data = T.Hours:Heat(f.itemID)
+function M:RefreshHeat(hm, itemID)
+    local data = T.Hours:Heat(itemID)
     local nowD, nowH = T.Hours:Slot(math.floor(time() / 3600))
     for d = 1, 7 do
         for h = 0, 23 do
@@ -384,7 +383,7 @@ local function RefreshHeat(f)
             if v then
                 -- Cuadro pequeño = estimado con otros días
                 local s = v.guess and 7 or nil
-                c.tex:SetSize(s or CELL - 2, s or ROW - 2)
+                c.tex:SetSize(s or hm.cw, s or hm.ch)
                 c.tex:SetColorTexture(HeatColor(v.score))
             end
             if d == nowD and h == nowH then
@@ -433,7 +432,13 @@ function M:RefreshWindow()
     local hoursTab = T.settings.priceTab == "hours"
     f.tabPrice:SetEnabled(hoursTab); f.tabHours:SetEnabled(not hoursTab)
     f.plot:SetShown(not hoursTab)
-    if hoursTab then f.heat = f.heat or BuildHeat(f); RefreshHeat(f) end
+    if hoursTab then
+        if not f.heat then
+            f.heat = self:BuildHeat(f, 15, 16)
+            f.heat:SetPoint("TOPLEFT", 14, -126); f.heat:SetPoint("BOTTOMRIGHT", -14, 72)
+        end
+        self:RefreshHeat(f.heat, id)
+    end
     if f.heat then f.heat:SetShown(hoursTab) end
 
     -- Gráfica: los últimos 14 días

@@ -166,6 +166,81 @@ function X:Heat(itemID)
     return out
 end
 
+----------------------------------------------------------------------
+-- Buscador de objetos por nombre
+----------------------------------------------------------------------
+-- "Filón" -> "filon": sin mayúsculas ni tildes, para encontrarlo se escriba como se escriba
+local PLAIN = {}
+for plain, list in pairs({ a = "áàâäÁÀÂÄ", e = "éèêëÉÈÊË", i = "íìîïÍÌÎÏ", o = "óòôöÓÒÔÖ", u = "úùûüÚÙÛÜ", n = "ñÑ", c = "çÇ" }) do
+    for ch in list:gmatch("[\194-\244][\128-\191]*") do PLAIN[ch] = plain end
+end
+local function Fold(s) return (s:gsub("[\194-\244][\128-\191]*", PLAIN):lower()) end
+
+local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local known = {}   -- [id] = { name, quality, texto para buscar }
+local function Known(id)
+    local k = known[id]
+    if k then return k end
+    -- Nombres guardados de otras sesiones; si no, lo que ya tenga el juego (sin pedírselo al servidor)
+    local name, q
+    local s = T.realmDB.names and T.realmDB.names[id]
+    local it = T.realmDB.items and T.realmDB.items[id]
+    if type(s) == "string" and #s > 1 then name, q = s:sub(2), tonumber(s:sub(1, 1))
+    elseif it and it.n then name, q = it.n, it.q
+    else
+        local _
+        name, _, q = GetInfo(id)
+    end
+    if not name then return nil end
+    k = { name = name, q = q or 1, find = Fold(name) }
+    known[id] = k
+    return k
+end
+
+function X:Name(id)
+    local k = Known(id)
+    if not k then return T.ItemName(id) end
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[k.q]
+    return c and c.hex and (c.hex .. k.name .. "|r") or k.name
+end
+
+function X:Count(id)
+    local s = T.Prices:Book().hours
+    s = s and s[id]
+    return s and select(2, s:gsub(";", "")) or 0
+end
+
+-- Objetos con precio cuyo nombre contiene todas las palabras; sin texto, los que tienen datos.
+-- Primero los que mejor encajan y, a igualdad, los que más lecturas tienen. Devuelve la lista (hasta max) y cuántos hay en total.
+function X:Search(text, max)
+    local book, words, out = T.Prices:Book(), {}, {}
+    for w in Fold(text or ""):gmatch("%S+") do words[#words + 1] = w end
+    local hours, phrase = book.hours or {}, table.concat(words, " ")
+    for id in pairs(#words > 0 and book.prices or hours) do
+        local k = Known(id)
+        local ok = k ~= nil
+        for i = 1, #words do
+            if not ok then break end
+            ok = k.find:find(words[i], 1, true) ~= nil
+        end
+        -- El largo del texto guardado vale como número de lecturas y no hay que contarlas
+        if ok then
+            -- El nombre exacto, luego los que empiezan así y después el resto
+            local rank = k.find == phrase and 0 or k.find:sub(1, #phrase) == phrase and 1 or 2
+            out[#out + 1] = { id = id, rank = rank, size = hours[id] and #hours[id] or 0, find = k.find }
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.size ~= b.size then return a.size > b.size end
+        if a.find ~= b.find then return a.find < b.find end
+        return a.id < b.id
+    end)
+    local total = #out
+    for i = total, (max or 100) + 1, -1 do out[i] = nil end
+    return out, total
+end
+
 T:OnInit(function()
     C_Timer.After(12, function()
         for _, b in pairs(StonksForeverDB.realms) do

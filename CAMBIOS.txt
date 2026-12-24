@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.15
+--------------------------------------------------------------
+- Nueva sección en el menú: «Mapa de calor». Busca cualquier objeto por su nombre (sin importar tildes ni mayúsculas) y mira a qué horas de la semana suele estar más barato. Sin escribir nada salen los objetos con más datos. También con /sf calor.
+
+--------------------------------------------------------------
  v0.3.14
 --------------------------------------------------------------
 - Nuevo: «Mejor hora» en la ficha de cada objeto (clic en cualquier objeto de las listas). Un mapa de calor por día y hora enseña cuándo suele estar más barato, con las mejores horas para comprar. Se rellena con tus escaneos y búsquedas, así que al principio sale casi vacío.

@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.14**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.11).
+- Versión: **0.3.15**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.11).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.11 se envió el 2026-12-22 y quedó en «Uploading». La última aprobada
   que se vio era la 0.3.9.
@@ -18,7 +18,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
-- Mapa de calor «Mejor hora» (0.3.14).
+- Mapa de calor «Mejor hora» (0.3.14) y su sección con buscador (0.3.15).
 - Saqueo rápido (0.3.13).
 - Correo: «Abrir todo» (rehecho en 0.3.6 porque no funcionaba).
 - Sección Chollos (0.3.7) y sus filtros (0.3.8; con los datos reales, de 551 a 31).
@@ -77,6 +77,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - Solo objetos con 20 unidades o más y sin armas ni armaduras, para que no baile por azar ni engorde el archivo.
 - Cada lectura se compara con la mediana de su semana (±84 h). Hora local del PC.
 - Los huecos sin datos se estiman con la misma hora de otros días y se dibujan más pequeños.
+- Sección «Mapa de calor» (0.3.15): busca por nombre, sin tildes ni mayúsculas, entre los objetos con precio.
 - «Mejor para comprar» pide dos semanas distintas y al menos un 3 % de rebaja.
 
 ### Saqueo rápido (0.3.13)

@@ -727,6 +727,16 @@ local EN = {
     ["Todavía no se ve ninguna hora claramente mejor (%d lecturas)."] = "No hour is clearly better yet (%d readings).",
     ["Siguiendo: te aviso si el mínimo baja de %s (al escanear o buscarlo)."] = "Watching: you'll be told if the minimum drops below %s (when scanning or searching).",
     ["Verde: más barato de lo normal. Cuadro pequeño: estimado con otros días. Marco dorado: ahora."] = "Green: cheaper than normal. Small square: estimated from other days. Gold frame: now.",
+    ["Mapa de calor"] = "Heatmap",
+    ["Busca un objeto por su nombre"] = "Search for an item by name",
+    ["Lecturas"] = "Readings",
+    ["Ver precio y avisos"] = "Price and alerts",
+    ["Verde claro: más barato de lo normal; rojo oscuro: más caro. Cuadro pequeño: estimado con otros días. Marco dorado: ahora. Pasa el ratón por un cuadro para ver el detalle."] = "Light green: cheaper than normal; dark red: more expensive. Small square: estimated from other days. Gold frame: now. Hover a square for details.",
+    ["Elige un objeto de la lista para ver a qué horas suele estar más barato."] = "Pick an item from the list to see when it tends to be cheaper.",
+    ["Ningún objeto con precio se llama así."] = "No item with a price has that name.",
+    ["%d objetos; se muestran los %d primeros"] = "%d items; showing the first %d",
+    ["%d objetos"] = "%d items",
+    ["  /sf calor  - mapa de calor: a qué horas está más barato cada objeto"] = "  /sf heat  - heatmap: what time each item is cheapest",
 }
 
 local LANGS = { es = true, en = true }
