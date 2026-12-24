@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.14
+--------------------------------------------------------------
+- New: "Best time" in each item's window (click any item in the lists). A heatmap by day and hour shows when it tends to be cheaper, with the best hours to buy. It fills up with your scans and searches, so it starts almost empty.
+- For this, the addon keeps each hour's minimum price for 4 weeks, only for items with 20 or more for sale and not for weapons or armor.
+
+--------------------------------------------------------------
  v0.3.13
 --------------------------------------------------------------
 - New in Quality of life: "Fast loot". Takes all the loot at once instead of item by item. It works with the game's auto loot, and its key (usually Shift) still opens the normal window. Off by default.

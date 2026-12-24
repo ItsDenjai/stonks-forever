@@ -231,7 +231,7 @@ end
 local function BuildWindow()
     local H = T.UI.H
     local f = H.Panel(UIParent, 0.05, 0.05, 0.07, 0.97)
-    f:SetSize(440, 330)
+    f:SetSize(440, 366)
     f:SetPoint("CENTER", 0, 60)
     f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetMovable(true); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
@@ -246,15 +246,21 @@ local function BuildWindow()
     f.info = H.Text(f, H.FONT); f.info:SetPoint("TOPLEFT", 12, -46); f.info:SetPoint("RIGHT", -12, 0)
     f.info:SetWordWrap(true); f.info:SetJustifyV("TOP")
 
+    -- Pestañas
+    f.tabPrice = H.Button(f, Tr["Precio por día"], 120, function() M:SetTab("price") end)
+    f.tabPrice:SetPoint("TOPLEFT", 12, -98)
+    f.tabHours = H.Button(f, Tr["Mejor hora"], 120, function() M:SetTab("hours") end)
+    f.tabHours:SetPoint("LEFT", f.tabPrice, "RIGHT", 4, 0)
+
     -- Gráfica
     local plot = CreateFrame("Frame", nil, f)
-    plot:SetPoint("TOPLEFT", 60, -100); plot:SetPoint("BOTTOMRIGHT", -14, 76)
+    plot:SetPoint("TOPLEFT", 60, -130); plot:SetPoint("BOTTOMRIGHT", -14, 76)
     f.plot = plot
     local bg = plot:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.25)
     f.grid = {}
     for i = 1, 3 do
         local g = plot:CreateTexture(nil, "BORDER"); g:SetHeight(1); g:SetColorTexture(1, 1, 1, i == 1 and 0.2 or 0.08)
-        local lbl = H.Text(f, "GameFontDisableSmall", "RIGHT"); lbl:SetWidth(54)
+        local lbl = H.Text(plot, "GameFontDisableSmall", "RIGHT"); lbl:SetWidth(54)
         f.grid[i] = { tex = g, lbl = lbl }
     end
     f.lines, f.dots, f.labels = {}, {}, {}
@@ -265,7 +271,7 @@ local function BuildWindow()
         end
         local d = plot:CreateTexture(nil, "OVERLAY"); d:SetSize(5, 5); d:SetColorTexture(1, 0.82, 0, 1)
         f.dots[i] = d
-        local lbl = H.Text(f, "GameFontDisableSmall", "CENTER"); lbl:SetWidth(30)
+        local lbl = H.Text(plot, "GameFontDisableSmall", "CENTER"); lbl:SetWidth(30)
         f.labels[i] = lbl
     end
     f.minLine = plot:CreateTexture(nil, "ARTWORK"); f.minLine:SetHeight(1); f.minLine:SetColorTexture(0.25, 0.75, 1, 0.8)
@@ -299,6 +305,109 @@ local function BuildWindow()
     return f
 end
 
+----------------------------------------------------------------------
+-- Pestaña «Mejor hora»: mapa de calor por día y hora
+----------------------------------------------------------------------
+local CELL, ROW, LEFT = 15, 16, 34
+local DAY_NAMES = { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" }
+local MID, SPREAD = 1, 0.15      -- ±15 % respecto a lo normal ya es el color más intenso
+
+-- Barato = verde claro; caro = rojo oscuro. La claridad también cambia, para quien no distinga los colores
+local function HeatColor(score)
+    local k = math.max(-1, math.min(1, (MID - score) / SPREAD))
+    if k >= 0 then return 0.42 - 0.27 * k, 0.45 + 0.47 * k, 0.20 + 0.22 * k end
+    k = -k
+    return 0.42 + 0.18 * k, 0.45 - 0.35 * k, 0.20 - 0.10 * k
+end
+
+local function Percent(rel)
+    local v = math.floor((rel - 1) * 100 + 0.5)
+    return (v > 0 and "+" or "") .. v .. " %"
+end
+local function SlotName(c)
+    return (c.day and (Tr[DAY_NAMES[c.day]] .. " ") or "") .. ("%02d:00"):format(c.hour)
+end
+
+local function BuildHeat(f)
+    local H = T.UI.H
+    local hm = CreateFrame("Frame", nil, f)
+    hm:SetPoint("TOPLEFT", 14, -126); hm:SetPoint("BOTTOMRIGHT", -14, 72)
+    hm.cells = {}
+    for h = 0, 23, 3 do
+        local l = H.Text(hm, "GameFontDisableSmall"); l:SetPoint("TOPLEFT", LEFT + h * CELL, 0)
+        l:SetText(("%02d"):format(h))
+    end
+    -- Marco dorado: la hora de ahora
+    hm.now = hm:CreateTexture(nil, "BACKGROUND"); hm.now:SetSize(CELL + 2, ROW + 2)
+    hm.now:SetColorTexture(1, 0.82, 0, 1)
+    for d = 1, 7 do
+        local l = H.Text(hm, "GameFontDisableSmall"); l:SetPoint("TOPLEFT", 0, -14 - (d - 1) * ROW - 2)
+        l:SetText(Tr[DAY_NAMES[d]])
+        for h = 0, 23 do
+            local c = CreateFrame("Frame", nil, hm)
+            c:SetSize(CELL - 2, ROW - 2)
+            c:SetPoint("CENTER", hm, "TOPLEFT", LEFT + h * CELL + CELL / 2, -14 - (d - 1) * ROW - ROW / 2)
+            c:EnableMouse(true)
+            c.bg = c:CreateTexture(nil, "BORDER"); c.bg:SetAllPoints(); c.bg:SetColorTexture(0.11, 0.11, 0.13, 1)
+            c.tex = c:CreateTexture(nil, "ARTWORK"); c.tex:SetPoint("CENTER")
+            c:SetScript("OnEnter", function(self)
+                local v = self.data
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(("%s %02d:00 - %02d:00"):format(Tr[DAY_NAMES[d]], h, (h + 1) % 24))
+                if v then
+                    GameTooltip:AddDoubleLine(Tr["Precio respecto a lo normal"], Percent(v.rel), 1, 1, 1, HeatColor(v.score))
+                    GameTooltip:AddDoubleLine(Tr["Cantidad a la venta"], Percent(v.supply), 1, 1, 1, 1, 1, 1)
+                    GameTooltip:AddLine((v.guess and Tr["Estimado con otros días a esta hora (%d días)."] or Tr["Visto en %d semanas."]):format(v.n), 0.6, 0.6, 0.6, true)
+                else
+                    GameTooltip:AddLine(Tr["Sin datos suficientes a esta hora."], 0.6, 0.6, 0.6, true)
+                end
+                GameTooltip:Show()
+            end)
+            c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            hm.cells[d * 100 + h] = c
+        end
+    end
+    hm.best = H.Text(hm, H.FONT); hm.best:SetPoint("TOPLEFT", 0, -14 - 7 * ROW - 6); hm.best:SetPoint("RIGHT", 0, 0)
+    hm.best:SetWordWrap(true)
+    return hm
+end
+
+local function RefreshHeat(f)
+    local hm = f.heat
+    local data = T.Hours:Heat(f.itemID)
+    local nowD, nowH = T.Hours:Slot(math.floor(time() / 3600))
+    for d = 1, 7 do
+        for h = 0, 23 do
+            local c, v = hm.cells[d * 100 + h], data.cells[d][h]
+            c.data = v
+            c.tex:SetShown(v ~= nil)
+            if v then
+                -- Cuadro pequeño = estimado con otros días
+                local s = v.guess and 7 or nil
+                c.tex:SetSize(s or CELL - 2, s or ROW - 2)
+                c.tex:SetColorTexture(HeatColor(v.score))
+            end
+            if d == nowD and h == nowH then
+                hm.now:ClearAllPoints(); hm.now:SetPoint("CENTER", c, "CENTER")
+            end
+        end
+    end
+    if #data.best > 0 then
+        local parts = {}
+        for i, c in ipairs(data.best) do parts[i] = SlotName(c) .. " |cff40e070(" .. Percent(c.rel) .. ")|r" end
+        hm.best:SetText("|cffffd100" .. Tr["Mejor para comprar:"] .. "|r " .. table.concat(parts, "   "))
+    elseif data.obs == 0 then
+        hm.best:SetText("|cff888888" .. Tr["Aún no hay datos: se apunta el precio cada hora que escaneas o buscas el objeto. Solo objetos con 20 unidades o más a la venta, sin armas ni armaduras."] .. "|r")
+    else
+        hm.best:SetText("|cff888888" .. (Tr["Todavía no se ve ninguna hora claramente mejor (%d lecturas)."]):format(data.obs) .. "|r")
+    end
+end
+
+function M:SetTab(tab)
+    T.settings.priceTab = tab
+    self:RefreshWindow()
+end
+
 function M:RefreshWindow()
     local f = win
     if not f or not f:IsShown() or not f.itemID then return end
@@ -320,6 +429,12 @@ function M:RefreshWindow()
     }
     f.info:SetText(table.concat(parts, "     ") .. "\n" .. table.concat(parts2, "     ")
         .. "\n|cffffd100" .. Tr["Recomendación:"] .. "|r " .. T.Analysis:Recommendation(id))
+
+    local hoursTab = T.settings.priceTab == "hours"
+    f.tabPrice:SetEnabled(hoursTab); f.tabHours:SetEnabled(not hoursTab)
+    f.plot:SetShown(not hoursTab)
+    if hoursTab then f.heat = f.heat or BuildHeat(f); RefreshHeat(f) end
+    if f.heat then f.heat:SetShown(hoursTab) end
 
     -- Gráfica: los últimos 14 días
     local today = T.DayNumber()
@@ -386,9 +501,11 @@ function M:RefreshWindow()
     f.unwatch:SetEnabled(wmax ~= nil)
     f.watch:SetText(wmax and Tr["Cambiar"] or Tr["Seguir"])
     if wmax then
-        f.watchInfo:SetText((Tr["Siguiendo: te aviso si el mínimo baja de %s (al escanear o buscarlo).  |cff40c0ffAzul|r: mínimo actual."]):format(T.Money(wmax)))
+        f.watchInfo:SetText(hoursTab and (Tr["Siguiendo: te aviso si el mínimo baja de %s (al escanear o buscarlo)."]):format(T.Money(wmax))
+            or (Tr["Siguiendo: te aviso si el mínimo baja de %s (al escanear o buscarlo).  |cff40c0ffAzul|r: mínimo actual."]):format(T.Money(wmax)))
     else
-        f.watchInfo:SetText(Tr["Puntos: precio de cada día.  |cff40c0ffLínea azul|r: mínimo actual."])
+        f.watchInfo:SetText(hoursTab and Tr["Verde: más barato de lo normal. Cuadro pequeño: estimado con otros días. Marco dorado: ahora."]
+            or Tr["Puntos: precio de cada día.  |cff40c0ffLínea azul|r: mínimo actual."])
     end
 end
 

@@ -146,6 +146,7 @@ function P:Record(itemID, market, minPrice, qty, direct)
     p.qty = qty
     local now = time()
     p.last = now
+    T.Hours:Add(self:Book(), itemID, minPrice, qty)
     -- Máximo al que ha estado el mínimo en la última hora (para el tooltip).
     -- Solo vale una hora, así que vive en memoria y no se guarda en el archivo.
     if minPrice and minPrice > 0 then
@@ -620,6 +621,7 @@ local function OnUserBrowse(results)
             else
                 -- Con escaneo completo el valor de mercado es más fino: solo tocamos el mínimo
                 p.min, p.qty, p.last = mn, qty, time()
+                T.Hours:Add(P:Book(), id, mn, qty)
             end
             changed = true
         end

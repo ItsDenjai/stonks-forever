@@ -499,6 +499,47 @@ try("Materiales", function()
     R.byReagent = before; wipe(st); fire("BAG_UPDATE_DELAYED"); runTimers()
 end)
 
+-- Mejor hora para comprar
+try("Mejor hora", function()
+    local X, book = T.Hours, T.Prices:Book()
+    local realTime, clock = time, nil
+    time = function(t) if t then return realTime(t) end return clock or realTime() end
+    local start = math.floor(realTime() / 3600) * 3600 - 27 * 86400
+    local ID = 777001
+    local cheapD, cheapH
+    -- 27 días, cada 3 horas, con el precio subiendo poco a poco: los de una hora concreta salen un 20 % más baratos
+    for i = 0, 27 * 8 - 1 do
+        clock = start + i * 3 * 3600
+        local d, h = X:Slot(math.floor(clock / 3600))
+        if not cheapD and i == 20 then cheapD, cheapH = d, h end
+        local base = 1000 + i * 2
+        X:Add(book, ID, (d == cheapD and h == cheapH) and base * 0.8 or base, 100)
+    end
+    local _, n = book.hours[ID]:gsub(";", "")
+    assert(n <= 201, "tope de lecturas: " .. n)
+    local r = X:Heat(ID)
+    assert(#r.best == 1 and r.best[1].day == cheapD and r.best[1].hour == cheapH, "encuentra la hora barata y solo esa: " .. #r.best)
+    assert(math.abs(r.best[1].rel - 0.8) < 0.03, "cuánto más barata: " .. r.best[1].rel)
+    assert(r.slots == 56, "huecos con datos: " .. r.slots)
+    -- La misma hora se sustituye, no se acumula
+    local before = book.hours[ID]
+    X:Add(book, ID, 900, 100); X:Add(book, ID, 950, 100)
+    local _, n2 = book.hours[ID]:gsub(";", ""); assert(n2 == n, "misma hora: " .. n2)
+    -- Se ve aunque la pestaña cambie y con pocos datos
+    T.Market:ShowItem(ID); T.Market:SetTab("hours"); T.Market:SetTab("price"); T.Market:SetTab("hours")
+    book.hours[777002] = nil; X:Add(book, 777002, 500, 30)
+    assert(X:Heat(777002).obs == 0, "una lectura no dice nada")
+    T.Market:ShowItem(777002)
+    X:Add(book, 777003, 500, 3); assert(not book.hours[777003], "pocas unidades")
+    -- Caducidad: al añadir y al limpiar
+    clock = clock + 40 * 86400
+    X:Add(book, ID, 1000, 100); assert(#X:Read(book, ID) == 1 and select(2, book.hours[ID]:gsub(";", "")) == 1, "caduca")
+    X:Clean(book); assert(not book.hours[777002] and book.hours[ID], "limpieza")
+    book.hours[ID] = nil; time = realTime; T.settings.priceTab = nil
+    -- Un escaneo real también apunta la hora
+    P:Record(2770, 120, 100, 50); assert(book.hours[2770], "Record apunta la hora")
+end)
+
 -- Saqueo rápido
 try("Saqueo rápido", function()
     local s, G = T.settings, _G

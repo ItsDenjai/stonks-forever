@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.14
+--------------------------------------------------------------
+- Nuevo: «Mejor hora» en la ficha de cada objeto (clic en cualquier objeto de las listas). Un mapa de calor por día y hora enseña cuándo suele estar más barato, con las mejores horas para comprar. Se rellena con tus escaneos y búsquedas, así que al principio sale casi vacío.
+- El addon guarda para eso el precio mínimo de cada hora durante 4 semanas, solo de objetos con 20 unidades o más a la venta y sin armas ni armaduras.
+
+--------------------------------------------------------------
  v0.3.13
 --------------------------------------------------------------
 - Nuevo en Calidad de vida: «Saqueo rápido». Coge todo el botín de golpe en vez de objeto a objeto. Funciona con el saqueo automático del juego, y con su tecla (normalmente Mayús) se abre la ventana de siempre. Viene apagado.

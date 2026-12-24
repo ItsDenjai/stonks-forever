@@ -4,11 +4,11 @@ Para retomar el proyecto sin depender de la conversación. Lo mantiene Claude: s
 al publicar cada versión, al tomar una decisión y antes de compactar.
 El detalle de cada versión está en `CAMBIOS.txt`.
 
-Última actualización: 2026-12-22
+Última actualización: 2026-12-24
 
 ## Estado actual
 
-- Versión: **0.3.13**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.11).
+- Versión: **0.3.14**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.11).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.11 se envió el 2026-12-22 y quedó en «Uploading». La última aprobada
   que se vio era la 0.3.9.
@@ -18,6 +18,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
+- Mapa de calor «Mejor hora» (0.3.14).
 - Saqueo rápido (0.3.13).
 - Correo: «Abrir todo» (rehecho en 0.3.6 porque no funcionaba).
 - Sección Chollos (0.3.7) y sus filtros (0.3.8; con los datos reales, de 551 a 31).
@@ -34,6 +35,13 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   aviso al cerrarla y restaurar una copia con datos reales.
 
 ### Ideas habladas, sin decidir
+- Precios de Blizzard cada hora: la app los descarga, los escribe en un addon de datos y el juego los carga con
+  `/reload`. Rellenaría solo el mapa «Mejor hora». Necesita una clave gratuita de Battle.net creada por Den
+  (que no se pega en el chat). Primero para Den; para todos haría falta un repositorio público solo de precios.
+  Datos de otros proyectos, sin comprobar por nosotros: `https://eu.api.blizzard.com`, namespace
+  `dynamic-forever-eu`, `/data/wow/ruleset/2/auctions/` (índice), `.../{casa}` y `.../{casa}/commodities`.
+  Admite `If-Modified-Since`. La casa se deduce comparando con un escaneo; los precios van en cobre.
+  Fuente: `docs/ah-api/README.md` de jkc-be/goldbook.
 - Stonks Desktop en Linux, en inglés, y mandar listas de la app al addon.
 - Arreglar el changelog de la 0.3.9 en CurseForge (probablemente sale con los párrafos juntos).
 - Volver a crear el acceso directo del escritorio.
@@ -63,6 +71,13 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   tienen variantes y los filtros pueden esconder la más barata.
 - **Venta automática de verdes** (0.3.10): no se vende uno que a su precio habitual compensaría subastar.
 - La comisión de la subasta neutral se supone del 15 %; está sin confirmar.
+
+### Mejor hora para comprar (0.3.14)
+- `Hours.lua`: una lectura por objeto y hora, en texto compacto (`realms[...].hours`), 4 semanas y 150 como mucho.
+- Solo objetos con 20 unidades o más y sin armas ni armaduras, para que no baile por azar ni engorde el archivo.
+- Cada lectura se compara con la mediana de su semana (±84 h). Hora local del PC.
+- Los huecos sin datos se estiman con la misma hora de otros días y se dibujan más pequeños.
+- «Mejor para comprar» pide dos semanas distintas y al menos un 3 % de rebaja.
 
 ### Saqueo rápido (0.3.13)
 - Apagado por defecto. Respeta el saqueo automático del juego y su tecla. No toca lo bloqueado.
