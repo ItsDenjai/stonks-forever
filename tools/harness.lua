@@ -585,6 +585,42 @@ try("Lo que más vendes", function()
     T.UI:Show("balance")
 end)
 
+-- Ruta por los nodos
+try("Ruta", function()
+    local R, map, nodes = T.Route, C_Map, T.db.nodes
+    local px, py = 0.5, 0.05
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1 end, GetMapWorldSize = function() return 1000, 1000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return px, py end } end }, { __index = map })
+    -- 24 sitios en círculo, desordenados: la vuelta más corta es el propio círculo
+    local list = {}
+    for i = 0, 23 do
+        local a = (i * 7 % 24) / 24 * 2 * math.pi
+        list[#list + 1] = { x = 0.5 + 0.45 * math.sin(a), y = 0.5 - 0.45 * math.cos(a), name = "Filón de cobre", kind = i % 2 == 0 and "mine" or "herb", count = 1, last = 1 }
+    end
+    T.db.nodes = { [1] = list }
+    assert(R:Start(1), "crea la ruta")
+    local r = R.route
+    assert(#r.stops == 24, "paradas: " .. #r.stops)
+    assert(math.abs(r.length - 24 * 900 * math.sin(math.pi / 24)) < 1, "largo: " .. r.length)
+    assert(math.abs(r.stops[1].x - 0.5) < 0.01 and r.stops[1].y < 0.1, "empieza a tu lado")
+    WorldMapFrame:Show(); R:Draw(); R:RefreshMini()
+    -- Por encima del terreno explorado y del que añade OpenMap
+    local fake = { GetPinFrameLevelsManager = function() return { GetValidFrameLevel = function(_, k)
+        return k == "PIN_FRAME_LEVEL_MAP_HIGHLIGHT" and 2150 or 2001 end } end }
+    assert(T.Nodes:PinLevel(fake, { GetFrameLevel = function() return 3 end }) - 2 > 2150, "altura de la ruta")
+    assert(T.Nodes:PinLevel({}, { GetFrameLevel = function() return 3 end }) == 2013, "sin gestor de capas")
+    assert(R.route.at == 2, "la primera ya está: " .. R.route.at)
+    px, py = r.stops[4].x, r.stops[4].y; R:RefreshMini(); assert(r.at == 5, "se salta dos: " .. r.at)
+    px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 5, "lejos no avanza")
+    for _ = 1, 20 do R:Next() end; assert(r.at == 1, "da la vuelta: " .. r.at)
+    R:Draw()
+    R:CycleFilter(1); assert(R.filter == "mine" and #R.route.stops == 12, "solo filones")
+    R:CycleFilter(1); R:CycleFilter(1); assert(R.filter == "all")
+    R:Toggle(1); assert(not R.route, "se quita"); R:RefreshMini(); R:Draw()
+    T.db.nodes = { [1] = { list[1], list[2] } }; assert(not R:Start(1), "con dos no hay ruta")
+    C_Map, T.db.nodes = map, nodes
+end)
+
 -- Un solo círculo por sitio, con las veces de cada filón
 try("Grupos de nodos", function()
     local Nd = T.Nodes

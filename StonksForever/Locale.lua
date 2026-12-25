@@ -743,6 +743,15 @@ local EN = {
     ["Filones"] = "Veins",
     ["Hierbas"] = "Herbs",
     ["Grosor"] = "Line",
+    ["para hacer una ruta hacen falta al menos 3 sitios recolectados en esta zona."] = "a route needs at least 3 gathered spots in this zone.",
+    ["  /sf ruta  - hacer o quitar la ruta por tus nodos de la zona"] = "  /sf route  - make or clear the route through your nodes in the zone",
+    ["Ruta por tus nodos"] = "Route through your nodes",
+    ["Ordena los sitios donde has recolectado en esta zona para dar la vuelta más corta. Son líneas rectas: no tiene en cuenta montañas ni agua."] = "Orders the spots where you've gathered in this zone into the shortest loop. Straight lines: it doesn't account for mountains or water.",
+    ["Clic derecho: saltar a la parada siguiente."] = "Right-click: skip to the next stop.",
+    ["Qué entra en la ruta: todo, solo filones o solo hierbas."] = "What the route includes: everything, only veins or only herbs.",
+    ["Hacer ruta"] = "Make route",
+    ["Quitar ruta"] = "Clear route",
+    ["Parada %d de %d  ·  %d yardas  ·  unos %d min"] = "Stop %d of %d  ·  %d yards  ·  about %d min",
 }
 
 local LANGS = { es = true, en = true }

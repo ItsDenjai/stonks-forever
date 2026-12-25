@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.18
+--------------------------------------------------------------
+- New: "Make route", a button on the world map, next to "Stonks nodes". It joins the spots where you've gathered in that zone into the shortest loop, with numbered stops, starting with the one closest to you. Also with /sf route.
+- A yellow line goes from where you are to the next stop. On the minimap a circle marks it, or an arrow with the distance if it's far. When you arrive it moves on to the next one; right-click the button to skip a stop.
+- You can choose everything, only veins or only herbs. It needs at least 3 spots in the zone. Straight lines: it doesn't account for mountains or water.
+- Node circles are now always drawn above the explored terrain on the map.
+- Close the game completely when updating: there are new files, and /reload may not load them.
+
+--------------------------------------------------------------
  v0.3.17
 --------------------------------------------------------------
 - Gathered nodes: a single circle per spot on the map and minimap, even if different veins have appeared there. Hover it on the map to see how many times you've gathered each one and the total. Nothing you had saved is lost.

@@ -473,6 +473,20 @@ local function GetPin(canvas)
     return pin
 end
 
+-- Altura a la que se dibuja lo nuestro: por encima de las zonas exploradas, que son otra capa del mapa
+function N:PinLevel(map, canvas)
+    local level = canvas:GetFrameLevel() + 2000
+    local mgr = map.GetPinFrameLevelsManager and map:GetPinFrameLevelsManager()
+    if mgr and mgr.GetValidFrameLevel then
+        -- La de resaltado va encima de todo el terreno, también del que añade OpenMap
+        for _, key in ipairs({ "PIN_FRAME_LEVEL_MAP_EXPLORATION", "PIN_FRAME_LEVEL_MAP_HIGHLIGHT" }) do
+            local ok, l = pcall(mgr.GetValidFrameLevel, mgr, key)
+            if ok and type(l) == "number" and l > level then level = l end
+        end
+    end
+    return math.min(level + 10, 9000)
+end
+
 function N:RefreshMap()
     N.dataVersion = (N.dataVersion or 0) + 1   -- el minimapa se recoloca también
     for _, pin in ipairs(pins) do pin:Hide(); pinPool[#pinPool + 1] = pin end
@@ -486,6 +500,7 @@ function N:RefreshMap()
     if not list then return end
     local w, h = canvas:GetWidth(), canvas:GetHeight()
     local scale = map.GetCanvasScale and map:GetCanvasScale() or 1
+    local level = N:PinLevel(map, canvas)
     for _, n in ipairs(N:Groups(list, w * scale, h * scale, PIN_SIZE * 0.8)) do
         local pin = GetPin(canvas)
         pin.node = n
@@ -493,7 +508,7 @@ function N:RefreshMap()
         pin:SetScale(1 / math.max(scale, 0.01))
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", canvas, "TOPLEFT", n.x * w * scale, -n.y * h * scale)
-        pin:SetFrameLevel(canvas:GetFrameLevel() + 2000)
+        pin:SetFrameLevel(level)
         pin:Show()
         pins[#pins + 1] = pin
     end
@@ -537,6 +552,26 @@ local function HideMiniPins()
     wipe(miniPins)
 end
 
+-- Cómo se ve ahora el minimapa: escala, giro y forma
+local view = {}
+function N:MiniView()
+    local zoom = Minimap:GetZoom() or 0
+    local diam = (IsIndoors and IsIndoors() and MINI_INDOOR or MINI_OUTDOOR)[zoom] or MINI_OUTDOOR[0]
+    local radius = diam / 2
+    local pxPerYard = Minimap:GetWidth() / diam
+    local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
+    local facing = 0
+    if rotate and GetPlayerFacing then
+        local okF, f = pcall(GetPlayerFacing)
+        if okF and type(f) == "number" then facing = f else rotate = false end
+    end
+    view.cosF, view.sinF = math.cos(facing), math.sin(facing)
+    view.square = GetMinimapShape and GetMinimapShape() == "SQUARE"
+    view.indoors = IsIndoors and IsIndoors() or false
+    view.zoom, view.radius, view.pxPerYard, view.rotate, view.facing = zoom, radius, pxPerYard, rotate, facing
+    return view
+end
+
 local MINI_SAME = 30   -- yardas: más cerca que esto es siempre el mismo sitio
 local last, groups = {}, {}
 function N:RefreshMinimap()
@@ -555,19 +590,9 @@ function N:RefreshMinimap()
     if not mw or mw == 0 or not mh or mh == 0 then return HideMiniPins() end
     N.miniActive = true
 
-    local zoom = Minimap:GetZoom() or 0
-    local diam = (IsIndoors and IsIndoors() and MINI_INDOOR or MINI_OUTDOOR)[zoom] or MINI_OUTDOOR[0]
-    local radius = diam / 2
-    local pxPerYard = Minimap:GetWidth() / diam
-    local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
-    local facing = 0
-    if rotate and GetPlayerFacing then
-        local okF, f = pcall(GetPlayerFacing)
-        if okF and type(f) == "number" then facing = f else rotate = false end
-    end
-    local cosF, sinF = math.cos(facing), math.sin(facing)
-    local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
-    local indoors = IsIndoors and IsIndoors() or false
+    local v = N:MiniView()
+    local zoom, radius, pxPerYard, rotate, facing = v.zoom, v.radius, v.pxPerYard, v.rotate, v.facing
+    local cosF, sinF, square, indoors = v.cosF, v.sinF, v.square, v.indoors
     local w = Minimap:GetWidth()
     -- Si no te has movido ni has cambiado nada, los iconos ya están bien
     if last.map == mapID and last.x == px and last.y == py and last.zoom == zoom and last.f == facing

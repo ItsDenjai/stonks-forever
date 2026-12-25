@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.18
+--------------------------------------------------------------
+- Nuevo: «Hacer ruta», un botón en el mapa del mundo, junto a «Nodos Stonks». Une los sitios donde has recolectado en esa zona en la vuelta más corta, con las paradas numeradas y empezando por la más cercana a ti. También con /sf ruta.
+- Un tramo amarillo va de donde estás a la siguiente parada. En el minimapa la marca un círculo, o una flecha con la distancia si está lejos. Al llegar pasa sola a la siguiente; con clic derecho en el botón te la saltas.
+- Puedes elegir todo, solo filones o solo hierbas. Hacen falta al menos 3 sitios en la zona. Son líneas rectas: no tiene en cuenta montañas ni agua.
+- Los círculos de los nodos se dibujan ahora siempre por encima del terreno explorado del mapa.
+- Cierra el juego del todo al actualizar: hay archivos nuevos y con /reload pueden no cargarse.
+
+--------------------------------------------------------------
  v0.3.17
 --------------------------------------------------------------
 - Nodos recolectados: un solo círculo por sitio en el mapa y el minimapa, aunque en ese punto hayan salido filones distintos. Al pasar el ratón por él en el mapa ves cuántas veces has recolectado cada uno y el total. Lo que ya tenías apuntado no se pierde.
