@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.16
+--------------------------------------------------------------
+- Heatmap: it now opens with the items you sell most at auction, with the number of sales of each one and the first one's map already open. Typing searches all items as before. If you haven't sold anything yet, it lists the items with the most data. It follows the character selector.
+- Gathered nodes: the circle on the map and minimap now has a thinner line.
+- New in Quality of life: circle color, separate for veins and herbs (click to pick it, right-click to go back to the original), and line thickness from 1 to 5. The sample shows how it looks.
+- Close the game completely when updating: there are new images, and the circles don't show after just a /reload.
+
+--------------------------------------------------------------
  v0.3.15
 --------------------------------------------------------------
 - New section in the menu: "Heatmap". Search for any item by name (accents and capitals don't matter) and see what time of the week it tends to be cheaper. With an empty search it lists the items with the most data. Also with /sf heat.

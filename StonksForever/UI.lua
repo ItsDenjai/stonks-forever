@@ -2157,13 +2157,14 @@ function UI:BuildHeatPage(p)
     end)
     heat.edit:HookScript("OnEnterPressed", function(self)
         self:ClearFocus()
-        local first = T.Hours:Search(self:GetText(), 1)[1]
+        local first = UI:HeatRows()[1]
         if first then UI:SelectHeat(first.id) end
     end)
 
     heat.list = List(p, {
-        { title = Tr["Objeto"], x = 4, w = 196, icon = true },
-        { title = Tr["Lecturas"], x = 204, w = 58, justify = "RIGHT" },
+        { title = Tr["Objeto"], x = 4, w = 158, icon = true },
+        { title = Tr["Ventas"], x = 164, w = 44, justify = "RIGHT" },
+        { title = Tr["Lecturas"], x = 210, w = 54, justify = "RIGHT" },
     })
     heat.list.box:SetPoint("TOPLEFT", 0, -28); heat.list.box:SetPoint("BOTTOMLEFT", 0, 22); heat.list.box:SetWidth(left)
     heat.list.onClick = function(id) UI:SelectHeat(id) end
@@ -2190,18 +2191,39 @@ function UI:BuildHeatPage(p)
 end
 
 function UI:SelectHeat(id)
-    heat.id = id
+    heat.id, heat.auto = id, false
     self:RefreshHeatPage()
 end
 
-function UI:RefreshHeatList()
+-- Lo que toca en la lista: lo buscado; sin buscar, lo que más vendes y, si aún no has vendido nada, lo que tiene datos.
+-- Devuelve la lista, el total, las ventas por objeto y el modo.
+function UI:HeatRows()
     local text = heat.edit:GetText() or ""
-    local searching = text:find("%S") ~= nil
-    local list, total = T.Hours:Search(text, HEAT_MAX)
+    local sold, sales = T.Hours:Sold()
+    if text:find("%S") or #sold == 0 then
+        local list, total = T.Hours:Search(text, HEAT_MAX)
+        return list, total, sales, text:find("%S") and "search" or "data"
+    end
+    local total = #sold
+    for i = total, HEAT_MAX + 1, -1 do sold[i] = nil end
+    return sold, total, sales, "sold"
+end
+
+function UI:RefreshHeatList()
+    local list, total, sales, mode = self:HeatRows()
+    local searching = mode == "search"
+    -- Mientras no elijas nada, se enseña el mapa de lo que más vendes (el primero que tenga lecturas)
+    if mode == "sold" and (heat.auto or not heat.id) then
+        heat.id, heat.auto = list[1].id, true
+        for _, e in ipairs(list) do
+            if T.Hours:Count(e.id) > 0 then heat.id = e.id; break end
+        end
+    end
     heat.empty:SetShown(total == 0)
     heat.empty:SetText(searching and Tr["Ningún objeto con precio se llama así."]
         or Tr["Aún no hay datos: se apunta el precio cada hora que escaneas o buscas el objeto. Solo objetos con 20 unidades o más a la venta, sin armas ni armaduras."])
-    heat.count:SetText(total > #list and (Tr["%d objetos; se muestran los %d primeros"]):format(total, #list)
+    heat.count:SetText(mode == "sold" and (Tr["Lo que más vendes en la subasta (%d objetos)"]):format(total)
+        or total > #list and (Tr["%d objetos; se muestran los %d primeros"]):format(total, #list)
         or (Tr["%d objetos"]):format(total))
     local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     heat.list:SetData(list, function(row, e)
@@ -2209,7 +2231,8 @@ function UI:RefreshHeatList()
         row.icon:SetTexture(select(5, GetInstant(e.id)) or 134400)
         row.cells[1]:SetText((e.id == heat.id and "|cffffd100>|r " or "") .. T.Hours:Name(e.id))
         local n = T.Hours:Count(e.id)
-        row.cells[2]:SetText(n > 0 and tostring(n) or "|cff888888—|r")
+        row.cells[2]:SetText(sales[e.id] and tostring(sales[e.id]) or "|cff888888—|r")
+        row.cells[3]:SetText(n > 0 and tostring(n) or "|cff888888—|r")
     end)
 end
 
@@ -2371,6 +2394,22 @@ local function OptCheck(p, x, y, key, label, tip, onChange)
     return cb
 end
 
+-- Selector de color del juego; onChange recibe cada color mientras se elige y el de antes si se cancela
+local function PickColor(r, g, b, onChange)
+    local cp = ColorPickerFrame
+    if not cp then return end
+    local function Changed() onChange(cp:GetColorRGB()) end
+    local function Cancel() onChange(r, g, b) end
+    if cp.SetupColorPickerAndShow then
+        cp:SetupColorPickerAndShow({ r = r, g = g, b = b, hasOpacity = false, swatchFunc = Changed, cancelFunc = Cancel })
+    else
+        cp:Hide()
+        cp.func, cp.cancelFunc, cp.hasOpacity = Changed, Cancel, false
+        cp:SetColorRGB(r, g, b)
+        cp:Show()
+    end
+end
+
 function UI:BuildQoL(p)
     qol.checks = {}
     local half = 300
@@ -2394,14 +2433,48 @@ function UI:BuildQoL(p)
     OptCheck(p, 4, -186, "bagHighlight", Tr["Resaltar los objetos de las bolsas"],
         Tr["Marco de color en cada objeto según la recomendación: verde craftear, azul subasta, amarillo vendedor."],
         function() if T.BagHighlight then T.BagHighlight:Refresh() end end)
-    OptCheck(p, 4, -212, "tooltip", Tr["Información de Stonks en los tooltips"],
+    OptCheck(p, 4, -210, "tooltip", Tr["Información de Stonks en los tooltips"],
         Tr["Precio de subasta, vendedor, crafteos y recomendación al pasar el ratón por un objeto."])
-    OptCheck(p, 4, -238, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
+    OptCheck(p, 4, -234, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
         Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."],
         function(on) if T.Nodes then T.Nodes:SetMapNodes(on) end end)
-    qol.miniNodes = OptCheck(p, 28, -262, "minimapNodes", Tr["También en el minimapa"],
+    qol.miniNodes = OptCheck(p, 28, -256, "minimapNodes", Tr["También en el minimapa"],
         Tr["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."],
         function() if T.Nodes and T.Nodes.RefreshMinimap then T.Nodes:RefreshMinimap() end end)
+
+    -- Aspecto del círculo: cada muestra es el propio círculo, con su color y su grosor
+    qol.rings = {}
+    local function Ring(kind, x, label)
+        local b = CreateFrame("Button", nil, p)
+        b:SetSize(20, 20); b:SetPoint("TOPLEFT", x, -284)
+        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.6)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.2)
+        b.ring = b:CreateTexture(nil, "ARTWORK"); b.ring:SetSize(16, 16); b.ring:SetPoint("CENTER")
+        local fs = Text(b, "GameFontHighlightSmall"); fs:SetPoint("LEFT", b, "RIGHT", 4, 0); fs:SetText(label)
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnClick", function(_, btn)
+            local function Set(r, g, bl) T.Nodes:SetRingColor(kind, r, g, bl); UI:RefreshQoL() end
+            if btn == "RightButton" then return Set() end
+            local r, g, bl = T.Nodes:RingColor(kind)
+            PickColor(r, g, bl, Set)
+        end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(label)
+            GameTooltip:AddLine(Tr["Clic: elegir el color del círculo. Clic derecho: volver al color original."], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b.kind = kind
+        qol.rings[#qol.rings + 1] = b
+    end
+    Ring("mine", 32, Tr["Filones"]); Ring("herb", 106, Tr["Hierbas"])
+    local lw = Text(p, "GameFontHighlightSmall", "RIGHT"); lw:SetPoint("TOPLEFT", 178, -288); lw:SetWidth(46)
+    lw:SetText(Tr["Grosor"])
+    local function Step(d) T.Nodes:SetRingWidth(T.Nodes:RingWidth() + d); UI:RefreshQoL() end
+    qol.thin = Button(p, "-", 22, function() Step(-1) end); qol.thin:SetHeight(20); qol.thin:SetPoint("TOPLEFT", 230, -284)
+    qol.width = Text(p, "GameFontHighlightSmall", "CENTER"); qol.width:SetPoint("LEFT", qol.thin, "RIGHT", 0, 0); qol.width:SetWidth(18)
+    qol.thick = Button(p, "+", 22, function() Step(1) end); qol.thick:SetHeight(20); qol.thick:SetPoint("LEFT", qol.width, "RIGHT", 0, 0)
 
     -- Borrar los nodos apuntados (con confirmación)
     StaticPopupDialogs["STONKS_CLEAR_NODES"] = {
@@ -2411,17 +2484,17 @@ function UI:BuildQoL(p)
         timeout = 0, whileDead = true, hideOnEscape = true,
     }
     qol.clearNodes = Button(p, Tr["Borrar nodos"], 150, function() StaticPopup_Show("STONKS_CLEAR_NODES") end)
-    qol.clearNodes:SetHeight(20); qol.clearNodes:SetPoint("TOPLEFT", 32, -290)
+    qol.clearNodes:SetHeight(20); qol.clearNodes:SetPoint("TOPLEFT", 32, -310)
     qol.nodeCount = Text(p, "GameFontDisableSmall"); qol.nodeCount:SetPoint("LEFT", qol.clearNodes, "RIGHT", 8, 0)
 
     -- Botón del minimapa de Stonks (se guarda al revés: minimap.hide)
     local mb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
-    mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -318)
-    OptCheck(p, 4, -344, "bagWarn", Tr["Avisar con las bolsas casi llenas"],
+    mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -334)
+    OptCheck(p, 4, -358, "bagWarn", Tr["Avisar con las bolsas casi llenas"],
         Tr["Mensaje en pantalla y sonido cuando te quedan 2 huecos o menos en las bolsas."])
-    OptCheck(p, 4, -370, "fastLoot", Tr["Saqueo rápido"],
+    OptCheck(p, 4, -382, "fastLoot", Tr["Saqueo rápido"],
         Tr["Coge todo el botín de golpe, sin esperar a que el juego lo recoja objeto a objeto. Funciona con el saqueo automático del juego; si mantienes pulsada su tecla (normalmente Mayús), se abre la ventana de botín normal."])
-    qol.lootNote = Text(p, "GameFontDisableSmall"); qol.lootNote:SetPoint("TOPLEFT", 32, -394); qol.lootNote:SetWidth(266)
+    qol.lootNote = Text(p, "GameFontDisableSmall"); qol.lootNote:SetPoint("TOPLEFT", 32, -405); qol.lootNote:SetWidth(266)
     mb.label = Text(mb, "GameFontHighlight"); mb.label:SetPoint("LEFT", mb, "RIGHT", 4, 0)
     mb.label:SetText(Tr["Botón de Stonks en el minimapa"])
     mb:SetScript("OnClick", function(self)
@@ -2465,6 +2538,10 @@ function UI:RefreshQoL()
     local nodeN = T.Nodes and T.Nodes:Count() or 0
     qol.nodeCount:SetText((Tr["%d nodos apuntados"]):format(nodeN))
     qol.clearNodes:SetEnabled(nodeN > 0)
+    for _, b in ipairs(qol.rings) do T.Nodes:PaintRing(b.ring, b.kind) end
+    local width = T.Nodes:RingWidth()
+    qol.width:SetText(width)
+    qol.thin:SetEnabled(width > 1); qol.thick:SetEnabled(width < T.Nodes.RING_MAX)
     qol.miniNodes.label:SetTextColor(s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5)
     qol.guild.label:SetTextColor(s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5)
 

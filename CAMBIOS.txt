@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.16
+--------------------------------------------------------------
+- Mapa de calor: al abrirlo salen los objetos que más vendes en la subasta, con el número de ventas de cada uno y el mapa del primero ya abierto. Al escribir, busca entre todos como antes. Si aún no has vendido nada, salen los objetos con más datos. Sigue el selector de personaje.
+- Nodos recolectados: el círculo del mapa y del minimapa tiene ahora la línea más fina.
+- Nuevo en Calidad de vida: color del círculo, por separado para filones y hierbas (clic para elegirlo, clic derecho para volver al original), y grosor de la línea del 1 al 5. La muestra enseña cómo queda.
+- Cierra el juego del todo al actualizar: hay imágenes nuevas y con /reload no se ven los círculos.
+
+--------------------------------------------------------------
  v0.3.15
 --------------------------------------------------------------
 - Nueva sección en el menú: «Mapa de calor». Busca cualquier objeto por su nombre (sin importar tildes ni mayúsculas) y mira a qué horas de la semana suele estar más barato. Sin escribir nada salen los objetos con más datos. También con /sf calor.

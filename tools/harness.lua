@@ -559,6 +559,47 @@ try("Mapa de calor", function()
     book.hours[778002] = nil; T.realmDB.names = names; T.UI:Show("balance")
 end)
 
+-- Mapa de calor: sin buscar, lo que más vendes (aunque la venta solo traiga el nombre)
+try("Lo que más vendes", function()
+    local X, book, names, log = T.Hours, T.Prices:Book(), T.realmDB.names, T.charDB.ahlog
+    T.realmDB.names = { [779001] = "1Seda rara", [779002] = "1Bauxita rara", [779003] = "1Jade raro", [779004] = "1Seda rara" }
+    for id = 779001, 779004 do book.prices[id] = { hist = {}, market = 100, min = 100, qty = 50, last = time() } end
+    X:Add(book, 779001, 100, 50)
+    local function sale(name, item, qty) return { kind = "sale", name = name, item = item, qty = qty, total = 100, t = time() } end
+    T.charDB.ahlog = { sale("Bauxita rara", nil, 1), sale("Seda rara", nil, 1), sale("Seda rara", 779001, 1), sale("Jade raro", nil, 9),
+        sale("No existe"), { kind = "post", item = 779003, t = time() }, { kind = "expired", name = "Jade raro", t = time() } }
+    -- La lista de nombres se guarda un minuto: otro reloj para que se rehaga
+    local realGet = GetTime; GetTime = function() return realGet() + 1000 end
+    local list, sales = X:Sold()
+    local r = {}; for i, e in ipairs(list) do r[i] = e.id end
+    assert(table.concat(r, ",") == "779001,779003,779002", "orden: " .. table.concat(r, ","))
+    assert(sales[779001] == 2 and not sales[779004], "ventas: " .. tostring(sales[779001]))
+    T.UI:Show("heat")
+    local rows, total, _, mode = T.UI:HeatRows()
+    assert(mode == "sold" and total == 3 and rows[1].id == 779001, "por defecto: " .. tostring(mode) .. " " .. tostring(total))
+    T.charDB.ahlog = {}
+    local _, _, _, m2 = T.UI:HeatRows(); assert(m2 == "data", "sin ventas: " .. tostring(m2))
+    T.UI:RefreshHeatPage()
+    GetTime = realGet; T.charDB.ahlog = log; T.realmDB.names = names; book.hours[779001] = nil
+    for id = 779001, 779004 do book.prices[id] = nil end
+    T.UI:Show("balance")
+end)
+
+-- Círculos de los nodos: color y grosor
+try("Círculos", function()
+    local Nd = T.Nodes
+    assert(Nd:RingWidth() == 2, "grosor de serie"); local r0 = Nd:RingColor("herb"); assert(r0 == 0.3, "color de serie")
+    T.UI:Show("qol")
+    Nd:SetRingWidth(99); assert(Nd:RingWidth() == 5, "tope"); Nd:SetRingWidth(0); assert(Nd:RingWidth() == 1, "mínimo")
+    Nd:SetRingColor("herb", 0, 0, 1); local r, _, b = Nd:RingColor("herb"); assert(r == 0 and b == 1, "color elegido")
+    assert(Nd:RingColor("mine") == 1, "el otro no cambia")
+    local path; local tex = { SetVertexColor = function() end }
+    tex.SetTexture = function(_, p) path = p end
+    Nd:PaintRing(tex, "herb"); assert(path:find("ring1%.tga$"), "textura: " .. tostring(path))
+    T.UI:Refresh(); Nd:SetRingColor("herb"); assert(Nd:RingColor("herb") == 0.3, "vuelve al original")
+    T.settings.ringWidth, T.settings.ringColor = nil, nil; T.UI:Show("balance")
+end)
+
 -- Saqueo rápido
 try("Saqueo rápido", function()
     local s, G = T.settings, _G

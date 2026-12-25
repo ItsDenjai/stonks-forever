@@ -737,6 +737,11 @@ local EN = {
     ["%d objetos; se muestran los %d primeros"] = "%d items; showing the first %d",
     ["%d objetos"] = "%d items",
     ["  /sf calor  - mapa de calor: a qué horas está más barato cada objeto"] = "  /sf heat  - heatmap: what time each item is cheapest",
+    ["Lo que más vendes en la subasta (%d objetos)"] = "What you sell most at auction (%d items)",
+    ["Clic: elegir el color del círculo. Clic derecho: volver al color original."] = "Click: pick the circle's color. Right-click: back to the original color.",
+    ["Filones"] = "Veins",
+    ["Hierbas"] = "Herbs",
+    ["Grosor"] = "Line",
 }
 
 local LANGS = { es = true, en = true }

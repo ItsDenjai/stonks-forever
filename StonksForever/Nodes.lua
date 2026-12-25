@@ -342,11 +342,51 @@ end
 local pins, pinPool = {}, {}
 local PIN_SIZE = 14
 -- Anillo con el centro hueco: marca el sitio sin tapar el nodo que aparezca
-local RING = "Interface\\AddOns\\StonksForever\\Media\\ring.tga"
+-- (un archivo por grosor, del 1 al 5: los crea tools/make_rings.py)
+local RING = "Interface\\AddOns\\StonksForever\\Media\\ring%d.tga"
 local RING_COLOR = { mine = { 1, 0.55, 0.1 }, herb = { 0.3, 1, 0.35 } }
+local RING_WIDTH = 2
+N.RING_MAX = 5
+local look = 0   -- cambia con cada ajuste, para repintar los anillos que ya existen
+
+function N:RingWidth()
+    local w = tonumber(T.settings and T.settings.ringWidth) or RING_WIDTH
+    return math.max(1, math.min(N.RING_MAX, math.floor(w)))
+end
+
+function N:RingColor(kind)
+    if not RING_COLOR[kind] then kind = "mine" end
+    local c = T.settings and T.settings.ringColor and T.settings.ringColor[kind] or RING_COLOR[kind]
+    return c[1], c[2], c[3]
+end
+
+function N:PaintRing(tex, kind)
+    local r, g, b = N:RingColor(kind)
+    tex:SetTexture(RING:format(N:RingWidth()))
+    tex:SetVertexColor(r, g, b, 0.95)
+end
+
+local function RingChanged()
+    look = look + 1
+    N:RefreshMap()
+    if N.RefreshMinimap then N:RefreshMinimap() end
+end
+
+function N:SetRingWidth(w)
+    T.settings.ringWidth = math.max(1, math.min(N.RING_MAX, w))
+    RingChanged()
+end
+
+-- Sin color, vuelve al de siempre
+function N:SetRingColor(kind, r, g, b)
+    T.settings.ringColor = T.settings.ringColor or {}
+    T.settings.ringColor[kind] = r and { r, g, b } or nil
+    RingChanged()
+end
+
 local function PaintRing(pin, n)
-    local c = RING_COLOR[n.kind] or RING_COLOR.mine
-    pin.icon:SetVertexColor(c[1], c[2], c[3], 0.95)
+    pin.look = look
+    N:PaintRing(pin.icon, n.kind)
 end
 
 local function NodeIcon(n)
@@ -376,7 +416,7 @@ local function GetPin(canvas)
         pin = CreateFrame("Frame", nil, canvas)
         pin:SetSize(PIN_SIZE, PIN_SIZE)
         pin.icon = pin:CreateTexture(nil, "ARTWORK")
-        pin.icon:SetAllPoints(); pin.icon:SetTexture(RING)
+        pin.icon:SetAllPoints()
         pin:EnableMouse(true)
         pin:SetScript("OnEnter", PinTooltip)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -434,7 +474,7 @@ local function GetMiniPin()
         pin = CreateFrame("Frame", nil, Minimap)
         pin:SetSize(MINI_PIN, MINI_PIN)
         pin.icon = pin:CreateTexture(nil, "ARTWORK")
-        pin.icon:SetAllPoints(); pin.icon:SetTexture(RING)
+        pin.icon:SetAllPoints()
         -- Sin ratón: el ratón pasa al minimapa y se ve el tooltip del nodo del juego
         pin:EnableMouse(false)
         pin:SetScript("OnEnter", PinTooltip)
@@ -504,7 +544,7 @@ function N:RefreshMinimap()
             used = used + 1
             local pin = miniPins[used]
             if not pin then pin = GetMiniPin(); miniPins[used] = pin end
-            if pin.node ~= n then pin.node = n; PaintRing(pin, n) end
+            if pin.node ~= n or pin.look ~= look then pin.node = n; PaintRing(pin, n) end
             pin:ClearAllPoints()
             pin:SetPoint("CENTER", Minimap, "CENTER", dx * pxPerYard, dy * pxPerYard)
             pin:SetFrameLevel(Minimap:GetFrameLevel() + 5)

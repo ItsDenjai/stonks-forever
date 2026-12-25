@@ -241,6 +241,59 @@ function X:Search(text, max)
     return out, total
 end
 
+-- Las facturas del correo suelen traer solo el nombre del objeto: se busca entre los que tienen precio
+local byName, builtAt
+local function IDByName(name)
+    if type(name) ~= "string" then return nil end
+    name = Fold(name)
+    local id = byName and byName[name]
+    -- Si no está, puede que el último escaneo haya traído nombres nuevos (sin rehacer la lista a cada momento)
+    if id or (builtAt and GetTime() - builtAt < 60) then return id end
+    local book = T.Prices:Book()
+    local hours = book.hours or {}
+    byName, builtAt = {}, GetTime()
+    for i in pairs(book.prices) do
+        local k = Known(i)
+        if k then
+            -- Con el nombre repetido, el que tiene más lecturas
+            local old = byName[k.find]
+            local a, b = old and #(hours[old] or "") or -1, #(hours[i] or "")
+            if b > a or (b == a and i < old) then byName[k.find] = i end
+        end
+    end
+    return byName[name]
+end
+
+-- Lo que más vendes en la subasta: por número de ventas y, a igualdad, por unidades. Sigue el selector de
+-- personaje. Sin armas ni armaduras, que no tienen mapa. Devuelve la lista y { [id] = ventas }.
+function X:Sold()
+    local by, out, count, realm = {}, {}, {}, T.RealmKey()
+    for _, c in pairs(T.Ledger:SelectedChars()) do
+        if not c.realmKey or c.realmKey == realm then
+            for _, e in ipairs(c.ahlog or {}) do
+                local id = e.kind == "sale" and (e.item or IDByName(e.name))
+                if id then
+                    local s = by[id]
+                    if not s then
+                        local class = GetInstant and select(6, GetInstant(id))
+                        s = { id = id, sales = 0, qty = 0, skip = class == 2 or class == 4 or not Known(id) }
+                        by[id] = s
+                        if not s.skip then out[#out + 1] = s end
+                    end
+                    s.sales, s.qty = s.sales + 1, s.qty + (e.qty or 1)
+                    count[id] = s.sales
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.sales ~= b.sales then return a.sales > b.sales end
+        if a.qty ~= b.qty then return a.qty > b.qty end
+        return a.id < b.id
+    end)
+    return out, count
+end
+
 T:OnInit(function()
     C_Timer.After(12, function()
         for _, b in pairs(StonksForeverDB.realms) do

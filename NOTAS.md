@@ -4,11 +4,11 @@ Para retomar el proyecto sin depender de la conversación. Lo mantiene Claude: s
 al publicar cada versión, al tomar una decisión y antes de compactar.
 El detalle de cada versión está en `CAMBIOS.txt`.
 
-Última actualización: 2026-12-24
+Última actualización: 2026-12-25
 
 ## Estado actual
 
-- Versión: **0.3.15**. Instalada en el juego y publicada en GitHub. Subida a CurseForge el 2026-12-24.
+- Versión: **0.3.16**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.15).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.15 quedó en «Processing». La última aprobada que se vio es la 0.3.11.
   La descripción y el «Summary» están al día con la 0.3.15.
@@ -18,6 +18,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
+- Mapa de calor con lo más vendido y círculos con color y grosor (0.3.16). El selector de color del juego no está simulado.
 - Mapa de calor «Mejor hora» (0.3.14) y su sección con buscador (0.3.15).
 - Saqueo rápido (0.3.13).
 - Correo: «Abrir todo» (rehecho en 0.3.6 porque no funcionaba).
@@ -47,6 +48,11 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - Volver a crear el acceso directo del escritorio.
 
 ## Decisiones
+
+### Mapa de calor y círculos (0.3.16)
+- «Lo que más vendes» = número de ventas en la subasta, no unidades. Casi todas las facturas traen solo el nombre:
+  se emparejan por nombre con los objetos con precio (349 de 352 con los datos de Den).
+- Los anillos son `Media/ring1.tga` a `ring5.tga`, creados con `tools/make_rings.py`. El 2 es el de serie.
 
 ### Forma de trabajar
 - Se habla con Den en español. El addon va en español e inglés.

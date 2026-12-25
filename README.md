@@ -10,7 +10,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 - **Precios en los tooltips:** precio de mercado y mínimo de la subasta, precio de vendedor y qué hacer con cada objeto. Se actualizan solos al escanear o al buscar.
 - **¿Vender o craftear?:** compara, por ejemplo, la mena de cobre con la barra de cobre o el bronce, descontando la comisión de la subasta. Solo recomienda lo que puedes hacer con los materiales que llevas y te dice para cuántos te da.
 - **Chollos:** lo que está muy por debajo de su precio normal, sin precios inflados ni raros, y avisos para los objetos que sigues.
-- **Mapa de calor:** busca un objeto y mira a qué horas de la semana suele estar más barato. Se rellena con tus escaneos y búsquedas.
+- **Mapa de calor:** mira a qué horas de la semana suele estar más barato lo que más vendes, o busca cualquier objeto. Se rellena con tus escaneos y búsquedas.
 - **Ventas AH:** registro de tus operaciones en la subasta.
 
 **Tu oro**
@@ -22,7 +22,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 **Calidad de vida** (todo opcional)
 - Vender la basura y los verdes, reparar y saqueo rápido.
 - Colores en las bolsas según lo que conviene hacer con cada objeto y aviso de bolsas casi llenas.
-- Los nodos que recolectas, marcados en el mapa y en el minimapa.
+- Los nodos que recolectas, marcados en el mapa y en el minimapa, con el color y el grosor que elijas.
 
 **Stonks Desktop** (app de Windows, no necesita instalación)
 - Tu economía en una ventana, sin abrir el juego. Se actualiza sola cuando el juego guarda los datos.
@@ -30,6 +30,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.16:** el mapa de calor se abre con lo que más vendes; círculos de los nodos más finos, con color y grosor a elegir.
 - **0.3.15:** sección «Mapa de calor» con buscador por objeto.
 - **0.3.14:** mejores horas para comprar en la ficha de cada objeto.
 - **0.3.13:** saqueo rápido.
