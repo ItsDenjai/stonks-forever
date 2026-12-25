@@ -739,6 +739,7 @@ local EN = {
     ["  /sf calor  - mapa de calor: a qué horas está más barato cada objeto"] = "  /sf heat  - heatmap: what time each item is cheapest",
     ["Lo que más vendes en la subasta (%d objetos)"] = "What you sell most at auction (%d items)",
     ["Clic: elegir el color del círculo. Clic derecho: volver al color original."] = "Click: pick the circle's color. Right-click: back to the original color.",
+    ["Total en este sitio: %d veces"] = "Total at this spot: %d times",
     ["Filones"] = "Veins",
     ["Hierbas"] = "Herbs",
     ["Grosor"] = "Line",

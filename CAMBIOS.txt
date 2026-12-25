@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.17
+--------------------------------------------------------------
+- Nodos recolectados: un solo círculo por sitio en el mapa y el minimapa, aunque en ese punto hayan salido filones distintos. Al pasar el ratón por él en el mapa ves cuántas veces has recolectado cada uno y el total. Lo que ya tenías apuntado no se pierde.
+- Con el mapa alejado, los círculos que se pisarían también se juntan; al acercarlo vuelven a separarse.
+- Varios golpes seguidos al mismo filón cuentan ahora como una sola recolección. Los recuentos anteriores no se pueden corregir y pueden estar algo inflados.
+
+--------------------------------------------------------------
  v0.3.16
 --------------------------------------------------------------
 - Mapa de calor: al abrirlo salen los objetos que más vendes en la subasta, con el número de ventas de cada uno y el mapa del primero ya abierto. Al escribir, busca entre todos como antes. Si aún no has vendido nada, salen los objetos con más datos. Sigue el selector de personaje.

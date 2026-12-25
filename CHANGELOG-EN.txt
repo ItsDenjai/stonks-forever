@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.17
+--------------------------------------------------------------
+- Gathered nodes: a single circle per spot on the map and minimap, even if different veins have appeared there. Hover it on the map to see how many times you've gathered each one and the total. Nothing you had saved is lost.
+- When the map is zoomed out, circles that would overlap are also merged; zoom in and they separate again.
+- Several hits in a row on the same vein now count as one gathering. Earlier counts can't be corrected and may be a bit high.
+
+--------------------------------------------------------------
  v0.3.16
 --------------------------------------------------------------
 - Heatmap: it now opens with the items you sell most at auction, with the number of sales of each one and the first one's map already open. Typing searches all items as before. If you haven't sold anything yet, it lists the items with the most data. It follows the character selector.

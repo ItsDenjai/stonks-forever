@@ -585,6 +585,38 @@ try("Lo que más vendes", function()
     T.UI:Show("balance")
 end)
 
+-- Un solo círculo por sitio, con las veces de cada filón
+try("Grupos de nodos", function()
+    local Nd = T.Nodes
+    local list = {
+        { x = 0.5, y = 0.5, name = "Oro", kind = "mine", count = 2, last = 10 },
+        { x = 0.5001, y = 0.5, name = "Hierro", kind = "mine", count = 9, last = 5 },
+        { x = 0.503, y = 0.5, name = "Hierro", kind = "mine", count = 1, last = 20 },
+        { x = 0.5, y = 0.5, name = "Flor", kind = "herb", count = 1, last = 5 },
+        { x = 0.6, y = 0.5, name = "Hierro", kind = "mine", count = 1, last = 5 },
+    }
+    local g = Nd:Groups(list, 1000, 1000, 10)
+    assert(#g == 3, "grupos: " .. #g)
+    assert(g[1].count == 12 and g[1].x == 0.5001 and #g[1].names == 2, "junta y suma")
+    assert(g[1].names[1].name == "Hierro" and g[1].names[1].count == 10 and g[1].names[1].last == 20, "por nombre")
+    assert(#Nd:Groups(list, 1000000, 1000000, 10) == 5, "de cerca, separados")
+    assert(#list == 5 and list[1].count == 2, "lo apuntado no cambia")
+    -- Varios golpes al mismo filón son una sola recolección; al reaparecer, otra
+    local realGet, realTime, plus = GetTime, time, 0
+    local map, nodes = C_Map, T.db.nodes
+    GetTime = function() return realGet() + 5000 + plus end
+    time = function(t) if t then return realTime(t) end return realTime() + plus end
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 99 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.4, 0.4 end } end }, { __index = map })
+    T.db.nodes = {}
+    for _, t in ipairs({ 0, 10, 20 }) do plus = t; Nd:Record("Filón de cobre") end
+    local n = T.db.nodes[99][1]
+    local once = n.count
+    plus = 400; Nd:Record("Filón de cobre")
+    GetTime, time, C_Map, T.db.nodes = realGet, realTime, map, nodes
+    assert(once == 1 and n.count == 2, "golpes: " .. once .. ", luego " .. n.count)
+end)
+
 -- Círculos de los nodos: color y grosor
 try("Círculos", function()
     local Nd = T.Nodes

@@ -288,6 +288,7 @@ local function SafeAdd(tt) pcall(AddNodeLines, tt) end
 -- Nodos recolectados: se apuntan con su posición y se marcan en el mapa
 -- T.db.nodes[mapID] = { { x, y, name, kind, count, last }, ... }  (toda la cuenta)
 ----------------------------------------------------------------------
+local SAME_NODE = 60       -- segundos: antes de esto son más golpes al mismo nodo, no otra recolección
 local MERGE_DIST = 0.006   -- mismo nodo si está a menos de esto (coordenadas de mapa 0..1)
 local recent = {}          -- evita apuntar el mismo nodo dos veces seguidas
 
@@ -315,7 +316,7 @@ function N:Record(name)
     DB()[mapID] = list
     for _, n in ipairs(list) do
         if n.name == name and math.abs(n.x - x) < MERGE_DIST and math.abs(n.y - y) < MERGE_DIST then
-            n.count = (n.count or 1) + 1
+            if time() - (n.last or 0) >= SAME_NODE then n.count = (n.count or 1) + 1 end
             n.last = time()
             N:RefreshMap()
             return
@@ -396,15 +397,62 @@ local function NodeIcon(n)
     return icon or (n.kind == "mine" and 134708 or 134187)
 end
 
+-- Junta en un solo círculo los nodos de un mismo sitio (en un punto pueden salir filones distintos) y los
+-- que se pisarían en pantalla. w y h son el tamaño del mapa y dist la distancia, en la misma unidad.
+-- Solo afecta al dibujo: lo apuntado sigue por separado.
+-- Grupo = { x, y, kind, count, names = { { name, count, last }, ... } }, en el sitio del más recolectado.
+function N:Groups(list, w, h, dist)
+    local order = {}
+    for i, n in ipairs(list) do order[i] = n end
+    table.sort(order, function(a, b)
+        local ca, cb = a.count or 1, b.count or 1
+        if ca ~= cb then return ca > cb end
+        if a.x ~= b.x then return a.x < b.x end
+        if a.y ~= b.y then return a.y < b.y end
+        return a.name < b.name
+    end)
+    local out, d2 = {}, dist * dist
+    for _, n in ipairs(order) do
+        local best, bestD
+        for _, g in ipairs(out) do
+            if g.kind == n.kind then
+                local dx, dy = (g.x - n.x) * w, (g.y - n.y) * h
+                local d = dx * dx + dy * dy
+                if d <= d2 and (not bestD or d < bestD) then best, bestD = g, d end
+            end
+        end
+        if not best then
+            best = { x = n.x, y = n.y, kind = n.kind, count = 0, names = {} }
+            out[#out + 1] = best
+        end
+        best.count = best.count + (n.count or 1)
+        local e
+        for _, o in ipairs(best.names) do if o.name == n.name then e = o; break end end
+        if not e then e = { name = n.name, count = 0, last = 0 }; best.names[#best.names + 1] = e end
+        e.count, e.last = e.count + (n.count or 1), math.max(e.last, n.last or 0)
+    end
+    for _, g in ipairs(out) do
+        table.sort(g.names, function(a, b)
+            if a.count ~= b.count then return a.count > b.count end
+            return a.name < b.name
+        end)
+    end
+    return out
+end
+
 local function PinTooltip(pin)
-    local n = pin.node
+    local g = pin.node
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(n.name, 1, 0.82, 0)
-    GameTooltip:AddLine((Tr["Recolectado %d veces  ·  última %s"]):format(n.count or 1, T.Ago(n.last)), 0.8, 0.8, 0.8)
-    local drops, gathered = N:FullDrops(n.name)
+    for _, n in ipairs(g.names) do
+        GameTooltip:AddLine(n.name, 1, 0.82, 0)
+        GameTooltip:AddLine((Tr["Recolectado %d veces  ·  última %s"]):format(n.count, T.Ago(n.last)), 0.8, 0.8, 0.8)
+    end
+    if #g.names > 1 then GameTooltip:AddLine((Tr["Total en este sitio: %d veces"]):format(g.count), 1, 1, 1) end
+    -- Lo que puede dar, del que más sale
+    local drops, gathered = N:FullDrops(g.names[1].name)
     if drops then
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. Tr["puede dar:"] .. "|r")
+        GameTooltip:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. (#g.names > 1 and (g.names[1].name .. " ") or "") .. Tr["puede dar:"] .. "|r")
         N:AddDropLines(GameTooltip, drops, gathered)
     end
     GameTooltip:Show()
@@ -438,7 +486,7 @@ function N:RefreshMap()
     if not list then return end
     local w, h = canvas:GetWidth(), canvas:GetHeight()
     local scale = map.GetCanvasScale and map:GetCanvasScale() or 1
-    for _, n in ipairs(list) do
+    for _, n in ipairs(N:Groups(list, w * scale, h * scale, PIN_SIZE * 0.8)) do
         local pin = GetPin(canvas)
         pin.node = n
         PaintRing(pin, n)
@@ -489,7 +537,8 @@ local function HideMiniPins()
     wipe(miniPins)
 end
 
-local last = {}
+local MINI_SAME = 30   -- yardas: más cerca que esto es siempre el mismo sitio
+local last, groups = {}, {}
 function N:RefreshMinimap()
     N.miniActive = false
     if not Minimap or not Minimap:IsVisible() then return HideMiniPins() end
@@ -527,8 +576,14 @@ function N:RefreshMinimap()
     last.map, last.x, last.y, last.zoom, last.f = mapID, px, py, zoom, facing
     last.n, last.w, last.sq, last.inside, last.v, last.rot = #list, w, square, indoors, N.dataVersion, rotate
 
+    -- Los grupos solo cambian con los nodos, el mapa o el zoom, no al moverte
+    if groups.map ~= mapID or groups.v ~= N.dataVersion or groups.n ~= #list or groups.scale ~= pxPerYard then
+        groups.map, groups.v, groups.n, groups.scale = mapID, N.dataVersion, #list, pxPerYard
+        groups.list = N:Groups(list, mw, mh, math.max(MINI_SAME, MINI_PIN * 0.8 / pxPerYard))
+    end
+
     local used = 0
-    for _, n in ipairs(list) do
+    for _, n in ipairs(groups.list) do
         -- Distancia en yardas (x hacia el este, y hacia el norte)
         local dx = (n.x - px) * mw
         local dy = (py - n.y) * mh

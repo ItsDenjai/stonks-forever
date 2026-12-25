@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.16**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.15).
+- Versión: **0.3.17**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.15).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.15 quedó en «Processing». La última aprobada que se vio es la 0.3.11.
   La descripción y el «Summary» están al día con la 0.3.15.
@@ -18,6 +18,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
+- Un círculo por sitio y recuento de golpes (0.3.17).
 - Mapa de calor con lo más vendido y círculos con color y grosor (0.3.16). El selector de color del juego no está simulado.
 - Mapa de calor «Mejor hora» (0.3.14) y su sección con buscador (0.3.15).
 - Saqueo rápido (0.3.13).
@@ -36,6 +37,8 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   aviso al cerrarla y restaurar una copia con datos reales.
 
 ### Ideas habladas, sin decidir
+- Botón «Hacer ruta óptima» en el mapa: viable. Con los nodos de Den, rutas cerradas de 8.500 yd (Tuercespina, 47
+  puntos), 7.700 yd (36) y 9.400 yd (23); calcularla es rápido. Límite: líneas rectas, el addon no conoce montañas ni agua.
 - Precios de Blizzard cada hora: la app los descarga, los escribe en un addon de datos y el juego los carga con
   `/reload`. Rellenaría solo el mapa «Mejor hora». Necesita una clave gratuita de Battle.net creada por Den
   (que no se pega en el chat). Primero para Den; para todos haría falta un repositorio público solo de precios.
@@ -53,6 +56,10 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - «Lo que más vendes» = número de ventas en la subasta, no unidades. Casi todas las facturas traen solo el nombre:
   se emparejan por nombre con los objetos con precio (349 de 352 con los datos de Den).
 - Los anillos son `Media/ring1.tga` a `ring5.tga`, creados con `tools/make_rings.py`. El 2 es el de serie.
+
+### Círculos agrupados (0.3.17)
+- En un punto salen filones distintos: `T.db.nodes` los guarda por separado y solo se juntan al dibujar (`N:Groups`).
+- Menos de 60 s en el mismo sitio son golpes al mismo nodo y no suman. Los recuentos anteriores pueden estar inflados.
 
 ### Forma de trabajar
 - Se habla con Den en español. El addon va en español e inglés.

@@ -30,6 +30,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.17:** un solo círculo por sitio, con las veces de cada filón.
 - **0.3.16:** el mapa de calor se abre con lo que más vendes; círculos de los nodos más finos, con color y grosor a elegir.
 - **0.3.15:** sección «Mapa de calor» con buscador por objeto.
 - **0.3.14:** mejores horas para comprar en la ficha de cada objeto.
