@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.18**. Instalada en el juego y publicada en GitHub. Subida a CurseForge el 2026-12-25.
+- Versión: **0.3.19**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.18).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.18 está enviada, pendiente de aprobación. La última aprobada es la 0.3.15.
   La descripción está al día con la 0.3.18.
@@ -19,6 +19,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
+- Ruta en el minimapa, reajuste al recolectar y sección «Nodos y rutas» (0.3.19).
 - Un círculo por sitio y recuento de golpes (0.3.17).
 - Mapa de calor con lo más vendido y círculos con color y grosor (0.3.16). El selector de color del juego no está simulado.
 - Mapa de calor «Mejor hora» (0.3.14) y su sección con buscador (0.3.15).
@@ -67,6 +68,12 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   OpenMap lo tapaban.
 - `python tools/instalar.py` deja la carpeta del juego igual que el proyecto.
 - Al abrir Brave para CurseForge, en el monitor secundario (lo pidió Den).
+
+### Nodos y rutas (0.3.19)
+- Sección propia entre Sesiones y Crafteos; las opciones de los nodos ya no están en Calidad de vida.
+- Reajuste: lo hecho no se toca; lo nuevo entra como hecho y lo pendiente se reordena desde Den hasta donde empezó
+  la vuelta (`Replan`). Al acabar una vuelta cambiada se calcula entera otra vez (`NewLap`).
+- La interfaz de Den usa una fuente ancha: `Fit()` reduce la letra si un texto no cabe.
 
 ### Forma de trabajar
 - Se habla con Den en español. El addon va en español e inglés.

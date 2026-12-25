@@ -244,7 +244,7 @@ try("QoL", function() T.QoL:Candidates() end)
 try("BagHighlight", function() T.BagHighlight:Refresh() end)
 
 -- Panel: todas las secciones (se construyen al abrirlas)
-for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do
+for _, key in ipairs({ "balance", "loot", "farm", "nodes", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do
     try("page " .. key, function() T.UI:Show(key); T.UI:Refresh() end)
 end
 runTimers()
@@ -616,9 +616,60 @@ try("Ruta", function()
     R:Draw()
     R:CycleFilter(1); assert(R.filter == "mine" and #R.route.stops == 12, "solo filones")
     R:CycleFilter(1); R:CycleFilter(1); assert(R.filter == "all")
+    -- Reajuste: r2 = vuelta con todo; el punto de partida está arriba y hecho
+    local function Sum(q) local l = 0; for i, st in ipairs(q.stops) do local o = q.stops[i % #q.stops + 1]
+        l = l + math.sqrt((st.X - o.X) ^ 2 + (st.Y - o.Y) ^ 2) end return l end
+    local function Has(q, st) local k = 0; for _, z in ipairs(q.stops) do if z == st then k = k + 1 end end return k end
+    local q = R.route
+    px, py = q.stops[1].x, q.stops[1].y; R:RefreshMini(); R:Next(); R:Next(); R:Next()
+    assert(q.at == 5, "cuatro hechas: " .. q.at)
+    local done, all, before = { unpack(q.stops, 1, 4) }, { unpack(q.stops) }, q.length
+    R:Gathered(2, 0.5, 0.5, "mine", "Oro"); assert(#q.stops == 24, "otra zona no cuenta")
+    -- Uno nuevo en mitad del círculo
+    px, py = 0.5, 0.5; R:Gathered(1, px, py, "mine", "Oro")
+    assert(#q.stops == 25 and q.at == 6 and q.stops[5].X == 500, "se añade como hecho")
+    for i = 1, 4 do assert(q.stops[i] == done[i], "lo hecho no se toca") end
+    for _, st in ipairs(all) do assert(Has(q, st) == 1, "no se pierde ni se repite ninguna") end
+    assert(math.abs(q.length - Sum(q)) < 0.01 and q.length < before + 1000, "largo: " .. q.length)
+    -- Más golpes al mismo no lo repiten
+    R:Gathered(1, px, py, "mine", "Oro"); assert(#q.stops == 25 and q.at == 6, "mismo filón")
+    -- Uno que tocaba más adelante: queda hecho y se sigue desde ahí
+    local far = q.stops[16]; px, py = far.x, far.y
+    R:Gathered(1, px, py, "mine", "Oro")
+    assert(#q.stops == 25 and q.at == 7 and q.stops[6] == far and Has(q, far) == 1, "adelantada")
+    local nx = q.stops[7]; assert(math.sqrt((nx.X - far.X) ^ 2 + (nx.Y - far.Y) ^ 2) < 130, "sigue por una de al lado")
+    -- Al acabar, la vuelta siguiente se calcula entera y empieza lejos de donde estás
+    local final = q.stops[25]
+    for _ = 1, 19 do R:Next() end
+    assert(q.at == 1 and not q.changed and q.stops[25] == final and math.abs(q.length - Sum(q)) < 0.01, "vuelta nueva")
+    -- Con el ajuste quitado, no cambia
+    T.settings.routeAdapt = false; R:Gathered(1, 0.4, 0.5, "mine", "Oro"); assert(#q.stops == 25, "sin reajuste"); T.settings.routeAdapt = true
+    -- Con filtro, lo que no entra no la toca
+    R:SetFilter("herb"); local m = #R.route.stops; R:Gathered(1, 0.5, 0.5, "mine", "Oro"); assert(#R.route.stops == m, "filtro"); R:SetFilter("all")
+    -- Recorte de las líneas al minimapa
+    local function Near(a, b) return math.abs(a - b) < 1e-6 end
+    local x1, y1, x2, y2 = R:Clip(-20, 0, 20, 0, 10, false); assert(Near(x1, -10) and Near(x2, 10) and y1 == 0 and y2 == 0, "redondo")
+    x1, y1, x2, y2 = R:Clip(0, 0, 20, 20, 10, true); assert(Near(x1, 0) and Near(x2, 10) and Near(y2, 10), "cuadrado")
+    x1, y1, x2, y2 = R:Clip(0, 0, 20, 20, 10, false); assert(Near(x2, y2) and Near(x2 * x2 + y2 * y2, 100), "borde")
+    assert(not R:Clip(-20, 15, 20, 15, 10, false) and not R:Clip(-20, 15, 20, 15, 10, true), "por fuera")
+    assert(not R:Clip(12, 0, 20, 0, 10, false) and not R:Clip(12, 0, 20, 0, 10, true), "por delante")
+    assert(R:Clip(1, 1, 2, 2, 10, false) == 1, "dentro entero")
+    T.settings.routeMini = false; R:RefreshMini(); T.settings.routeMini = true; R:RefreshMini()
     R:Toggle(1); assert(not R.route, "se quita"); R:RefreshMini(); R:Draw()
     T.db.nodes = { [1] = { list[1], list[2] } }; assert(not R:Start(1), "con dos no hay ruta")
     C_Map, T.db.nodes = map, nodes
+end)
+
+-- Sección Nodos y rutas
+try("Nodos y rutas", function()
+    local saved = T.db.nodes
+    T.db.nodes = { [5] = { { x = 0, y = 0, kind = "mine", name = "a", count = 3 }, { x = 1, y = 1, kind = "herb", name = "b" } },
+        [6] = { { x = 0, y = 0, kind = "mine", name = "a", count = 9 } }, [7] = {} }
+    local z = T.UI:NodeZones()
+    assert(#z == 2 and z[1].map == 6 and z[2].mine == 1 and z[2].herb == 1 and z[2].count == 4, "zonas")
+    T.UI:Show("nodes"); T.UI:Refresh()
+    T:Fire("NODE_GATHERED", 5, 0, 0, "mine", "a"); T:Fire("QOL_UPDATED")
+    T.db.nodes = {}; T.UI:RefreshNodes(); T.db.nodes = saved; T.UI:RefreshNodes()
 end)
 
 -- Un solo círculo por sitio, con las veces de cada filón
@@ -657,7 +708,7 @@ end)
 try("Círculos", function()
     local Nd = T.Nodes
     assert(Nd:RingWidth() == 2, "grosor de serie"); local r0 = Nd:RingColor("herb"); assert(r0 == 0.3, "color de serie")
-    T.UI:Show("qol")
+    T.UI:Show("nodes")
     Nd:SetRingWidth(99); assert(Nd:RingWidth() == 5, "tope"); Nd:SetRingWidth(0); assert(Nd:RingWidth() == 1, "mínimo")
     Nd:SetRingColor("herb", 0, 0, 1); local r, _, b = Nd:RingColor("herb"); assert(r == 0 and b == 1, "color elegido")
     assert(Nd:RingColor("mine") == 1, "el otro no cambia")
@@ -720,7 +771,7 @@ try("Saqueo rápido", function()
 end)
 
 -- Comandos
-for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
+for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)
 end
 runTimers()

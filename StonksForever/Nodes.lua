@@ -319,11 +319,13 @@ function N:Record(name)
             if time() - (n.last or 0) >= SAME_NODE then n.count = (n.count or 1) + 1 end
             n.last = time()
             N:RefreshMap()
+            T:Fire("NODE_GATHERED", mapID, x, y, n.kind, name)
             return
         end
     end
     list[#list + 1] = { x = x, y = y, name = name, kind = self:Kind(name), count = 1, last = time() }
     N:RefreshMap()
+    T:Fire("NODE_GATHERED", mapID, x, y, self:Kind(name), name)
 end
 
 function N:Count()

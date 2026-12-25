@@ -232,6 +232,7 @@ local function BuildOptions()
 
     local buttons = {
         { Tr["Abrir el panel"], function() T.UI:Show() end },
+        { Tr["Nodos y rutas"], function() T.UI:Show("nodes") end },
         { Tr["Calidad de vida"], function() T.UI:Show("qol") end },
         { Tr["Guía"], function() T.UI:ShowGuide() end },
     }

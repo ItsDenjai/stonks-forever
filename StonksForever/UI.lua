@@ -19,6 +19,16 @@ local function Text(parent, template, justify)
     return fs
 end
 
+-- Si el texto no cabe en max, le baja un poco la letra (hay interfaces con fuentes más anchas)
+local function Fit(fs, max)
+    local w = fs:GetStringWidth()
+    local font, size, flags = fs:GetFont()
+    if font and type(size) == "number" and w and w > max then
+        fs:SetFont(font, math.max(8, size * max / w), flags)
+    end
+    return fs
+end
+
 local function Panel(parent, r, g, b, a)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetBackdrop({
@@ -309,11 +319,12 @@ end
 ----------------------------------------------------------------------
 -- Menú lateral: cada sección cambia todo el contenido del panel
 ----------------------------------------------------------------------
-local SB = 152   -- ancho del menú lateral
+local SB = 164   -- ancho del menú lateral
 local SECTIONS = {
     { "balance", "Balance",      "Interface\\Icons\\INV_Misc_Coin_02" },
     { "loot",    "Botín y bolsas", "Interface\\Icons\\INV_Misc_Bag_10" },
     { "farm",    "Sesiones",     "Interface\\Icons\\INV_Misc_PocketWatch_01" },
+    { "nodes",   "Nodos y rutas", "Interface\\Icons\\INV_Misc_Map_01" },
     { "craft",   "Crafteos",     "Interface\\Icons\\Trade_BlackSmithing" },
     { "ah",      "Ventas AH",    "Interface\\Icons\\INV_Misc_Note_02" },
     { "tips",    "Consejos",     "Interface\\Icons\\INV_Misc_Book_09" },
@@ -353,6 +364,7 @@ local function Sidebar(parent, onSelect)
         b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         b.label = Text(b, "GameFontNormal"); b.label:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
         b.label:SetText(Tr[s[2]])
+        Fit(b.label, SB - 12 - 46)
         b:SetScript("OnClick", function() group:Select(s[1]); onSelect(s[1]) end)
         group.buttons[#group.buttons + 1] = b
     end
@@ -448,7 +460,7 @@ local function CreateMain()
 
     -- Las secciones se construyen la primera vez que se abren (abrir el panel es más rápido)
     pages = {}
-    for _, key in ipairs({ "balance", "loot", "farm", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do
+    for _, key in ipairs({ "balance", "loot", "farm", "nodes", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do
         local p = CreateFrame("Frame", nil, frame)
         p:SetPoint("TOPLEFT", SB + 4, -42); p:SetPoint("BOTTOMRIGHT", -12, 36)
         p:Hide()
@@ -459,7 +471,7 @@ end
 local BUILDERS = {
     balance = "BuildBalance", loot = "BuildLoot", craft = "BuildCraft", ah = "BuildAH", tips = "BuildTips",
     farm = "BuildFarm", chars = "BuildChars", stats = "BuildStats", qol = "BuildQoL",
-    deals = "BuildDeals", heat = "BuildHeatPage",
+    deals = "BuildDeals", heat = "BuildHeatPage", nodes = "BuildNodes",
 }
 local function EnsurePage(key)
     local p = pages and pages[key]
@@ -2369,16 +2381,18 @@ end
 local qol = {}
 
 -- Casilla ligada a un ajuste; indent = sub-opción
+local OPT_W = 340   -- ancho de la columna de opciones
 local function OptCheck(p, x, y, key, label, tip, onChange)
     local cb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
     cb:SetSize(24, 24); cb:SetPoint("TOPLEFT", x, y)
     local fs = Text(cb, "GameFontHighlight"); fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
     fs:SetText(label)
+    Fit(fs, OPT_W - x - 28)
     cb.label = fs
     cb:SetScript("OnClick", function(self)
         T.settings[key] = self:GetChecked() and true or false
         if onChange then onChange(T.settings[key]) end
-        UI:RefreshQoL()
+        UI:Refresh()
     end)
     if tip then
         cb:SetScript("OnEnter", function(self)
@@ -2390,8 +2404,17 @@ local function OptCheck(p, x, y, key, label, tip, onChange)
         cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
     cb.key = key
-    qol.checks[#qol.checks + 1] = cb
+    p.checks = p.checks or {}
+    p.checks[#p.checks + 1] = cb
     return cb
+end
+local function SyncChecks(p)
+    for _, cb in ipairs(p.checks) do cb:SetChecked(T.settings[cb.key] and true or false) end
+end
+local function Enable(cb, on)   -- sub-opción que depende de otra
+    cb:SetEnabled(on and true or false)
+    local c = on and 1 or 0.5
+    cb.label:SetTextColor(c, c, c)
 end
 
 -- Selector de color del juego; onChange recibe cada color mientras se elige y el de antes si se cancela
@@ -2411,92 +2434,41 @@ local function PickColor(r, g, b, onChange)
 end
 
 function UI:BuildQoL(p)
-    qol.checks = {}
-    local half = 300
+    qol.page = p
+    local half = OPT_W
     local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 4, -4)
     t:SetText(Tr["Al abrir un vendedor"])
     OptCheck(p, 4, -24, "sellJunk", Tr["Vender la basura (objetos grises)"],
         Tr["Vende solo todos los objetos grises al hablar con un vendedor. Si te equivocas, puedes recomprarlos en la pestaña Recomprar del vendedor."])
     OptCheck(p, 4, -50, "sellGreens", Tr["Vender los verdes (armas y armaduras)"],
         Tr["Vende las armas y armaduras de calidad poco común (verdes). Nunca toca lo que tengas en un conjunto de equipo."])
-    qol.onlyVendor = OptCheck(p, 28, -74, "greensOnlyVendor", Tr["Solo los que valen más en el vendedor"],
+    qol.onlyVendor = OptCheck(p, 28, -76, "greensOnlyVendor", Tr["Solo los que valen más en el vendedor"],
         Tr["Los verdes sin ligar que valen más en la subasta se quedan en las bolsas (los que el addon marca en azul). Los ligados solo se pueden vender al vendedor, así que se venden siempre."])
-    OptCheck(p, 4, -102, "autoRepair", Tr["Reparar automáticamente"],
+    OptCheck(p, 4, -104, "autoRepair", Tr["Reparar automáticamente"],
         Tr["Repara todo el equipo al abrir un vendedor que repare, después de vender."])
-    qol.guild = OptCheck(p, 28, -126, "repairGuild", Tr["Usar el banco de la hermandad si se puede"],
+    qol.guild = OptCheck(p, 28, -130, "repairGuild", Tr["Usar el banco de la hermandad si se puede"],
         Tr["Si tu hermandad te deja reparar con su oro y le llega, lo usa. Si no, pagas tú."])
 
-    qol.euiNote = Text(p, "GameFontDisableSmall"); qol.euiNote:SetPoint("TOPLEFT", 8, -150); qol.euiNote:SetWidth(290)
+    qol.euiNote = Text(p, "GameFontDisableSmall"); qol.euiNote:SetPoint("TOPLEFT", 8, -158); qol.euiNote:SetWidth(OPT_W - 16); qol.euiNote:SetWordWrap(true)
 
-    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -166)
+    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -200)
     t2:SetText(Tr["Bolsas y tooltips"])
-    OptCheck(p, 4, -186, "bagHighlight", Tr["Resaltar los objetos de las bolsas"],
+    OptCheck(p, 4, -220, "bagHighlight", Tr["Resaltar los objetos de las bolsas"],
         Tr["Marco de color en cada objeto según la recomendación: verde craftear, azul subasta, amarillo vendedor."],
         function() if T.BagHighlight then T.BagHighlight:Refresh() end end)
-    OptCheck(p, 4, -210, "tooltip", Tr["Información de Stonks en los tooltips"],
+    OptCheck(p, 4, -246, "tooltip", Tr["Información de Stonks en los tooltips"],
         Tr["Precio de subasta, vendedor, crafteos y recomendación al pasar el ratón por un objeto."])
-    OptCheck(p, 4, -234, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
-        Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."],
-        function(on) if T.Nodes then T.Nodes:SetMapNodes(on) end end)
-    qol.miniNodes = OptCheck(p, 28, -256, "minimapNodes", Tr["También en el minimapa"],
-        Tr["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."],
-        function() if T.Nodes and T.Nodes.RefreshMinimap then T.Nodes:RefreshMinimap() end end)
-
-    -- Aspecto del círculo: cada muestra es el propio círculo, con su color y su grosor
-    qol.rings = {}
-    local function Ring(kind, x, label)
-        local b = CreateFrame("Button", nil, p)
-        b:SetSize(20, 20); b:SetPoint("TOPLEFT", x, -284)
-        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.6)
-        local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.2)
-        b.ring = b:CreateTexture(nil, "ARTWORK"); b.ring:SetSize(16, 16); b.ring:SetPoint("CENTER")
-        local fs = Text(b, "GameFontHighlightSmall"); fs:SetPoint("LEFT", b, "RIGHT", 4, 0); fs:SetText(label)
-        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        b:SetScript("OnClick", function(_, btn)
-            local function Set(r, g, bl) T.Nodes:SetRingColor(kind, r, g, bl); UI:RefreshQoL() end
-            if btn == "RightButton" then return Set() end
-            local r, g, bl = T.Nodes:RingColor(kind)
-            PickColor(r, g, bl, Set)
-        end)
-        b:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(label)
-            GameTooltip:AddLine(Tr["Clic: elegir el color del círculo. Clic derecho: volver al color original."], 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        b.kind = kind
-        qol.rings[#qol.rings + 1] = b
-    end
-    Ring("mine", 32, Tr["Filones"]); Ring("herb", 106, Tr["Hierbas"])
-    local lw = Text(p, "GameFontHighlightSmall", "RIGHT"); lw:SetPoint("TOPLEFT", 178, -288); lw:SetWidth(46)
-    lw:SetText(Tr["Grosor"])
-    local function Step(d) T.Nodes:SetRingWidth(T.Nodes:RingWidth() + d); UI:RefreshQoL() end
-    qol.thin = Button(p, "-", 22, function() Step(-1) end); qol.thin:SetHeight(20); qol.thin:SetPoint("TOPLEFT", 230, -284)
-    qol.width = Text(p, "GameFontHighlightSmall", "CENTER"); qol.width:SetPoint("LEFT", qol.thin, "RIGHT", 0, 0); qol.width:SetWidth(18)
-    qol.thick = Button(p, "+", 22, function() Step(1) end); qol.thick:SetHeight(20); qol.thick:SetPoint("LEFT", qol.width, "RIGHT", 0, 0)
-
-    -- Borrar los nodos apuntados (con confirmación)
-    StaticPopupDialogs["STONKS_CLEAR_NODES"] = {
-        text = Tr["¿Borrar todos los nodos apuntados en el mapa? No se puede deshacer."],
-        button1 = YES, button2 = NO,
-        OnAccept = function() if T.Nodes then T.Nodes:Clear() end; UI:RefreshQoL() end,
-        timeout = 0, whileDead = true, hideOnEscape = true,
-    }
-    qol.clearNodes = Button(p, Tr["Borrar nodos"], 150, function() StaticPopup_Show("STONKS_CLEAR_NODES") end)
-    qol.clearNodes:SetHeight(20); qol.clearNodes:SetPoint("TOPLEFT", 32, -310)
-    qol.nodeCount = Text(p, "GameFontDisableSmall"); qol.nodeCount:SetPoint("LEFT", qol.clearNodes, "RIGHT", 8, 0)
-
     -- Botón del minimapa de Stonks (se guarda al revés: minimap.hide)
     local mb = CreateFrame("CheckButton", nil, p, "UICheckButtonTemplate")
-    mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -334)
-    OptCheck(p, 4, -358, "bagWarn", Tr["Avisar con las bolsas casi llenas"],
+    mb:SetSize(24, 24); mb:SetPoint("TOPLEFT", 4, -272)
+    OptCheck(p, 4, -298, "bagWarn", Tr["Avisar con las bolsas casi llenas"],
         Tr["Mensaje en pantalla y sonido cuando te quedan 2 huecos o menos en las bolsas."])
-    OptCheck(p, 4, -382, "fastLoot", Tr["Saqueo rápido"],
+    OptCheck(p, 4, -324, "fastLoot", Tr["Saqueo rápido"],
         Tr["Coge todo el botín de golpe, sin esperar a que el juego lo recoja objeto a objeto. Funciona con el saqueo automático del juego; si mantienes pulsada su tecla (normalmente Mayús), se abre la ventana de botín normal."])
-    qol.lootNote = Text(p, "GameFontDisableSmall"); qol.lootNote:SetPoint("TOPLEFT", 32, -405); qol.lootNote:SetWidth(266)
+    qol.lootNote = Text(p, "GameFontDisableSmall"); qol.lootNote:SetPoint("TOPLEFT", 34, -350); qol.lootNote:SetWidth(OPT_W - 42); qol.lootNote:SetWordWrap(true)
     mb.label = Text(mb, "GameFontHighlight"); mb.label:SetPoint("LEFT", mb, "RIGHT", 4, 0)
     mb.label:SetText(Tr["Botón de Stonks en el minimapa"])
+    Fit(mb.label, OPT_W - 32)
     mb:SetScript("OnClick", function(self)
         T.settings.minimap.hide = not self:GetChecked()
         UI:UpdateMinimap()
@@ -2514,8 +2486,8 @@ function UI:BuildQoL(p)
     local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", half + 20, -4)
     t3:SetText(Tr["Se vendería ahora"])
     qol.list = List(p, {
-        { title = Tr["Objeto"], x = 4, w = 300, icon = true },
-        { title = Tr["Valor"], x = 320, w = 90, justify = "RIGHT" },
+        { title = Tr["Objeto"], x = 4, w = 270, icon = true },
+        { title = Tr["Valor"], x = 280, w = 90, justify = "RIGHT" },
     })
     qol.list.box:SetPoint("TOPLEFT", half + 16, -22); qol.list.box:SetPoint("BOTTOMRIGHT", 0, 64)
     qol.empty = Text(qol.list.box, "GameFontDisable", "CENTER")
@@ -2527,23 +2499,12 @@ function UI:BuildQoL(p)
 end
 
 function UI:RefreshQoL()
-    if not qol.checks then return end
+    if not qol.page then return end
     local s = T.settings
-    for _, cb in ipairs(qol.checks) do cb:SetChecked(s[cb.key] and true or false) end
-    qol.onlyVendor:SetEnabled(s.sellGreens and true or false)
-    qol.onlyVendor.label:SetTextColor(s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5, s.sellGreens and 1 or 0.5)
-    qol.guild:SetEnabled(s.autoRepair and true or false)
-    qol.miniNodes:SetEnabled(s.mapNodes and true or false)
+    SyncChecks(qol.page)
+    Enable(qol.onlyVendor, s.sellGreens)
+    Enable(qol.guild, s.autoRepair)
     qol.miniButton:SetChecked(not (s.minimap and s.minimap.hide))
-    local nodeN = T.Nodes and T.Nodes:Count() or 0
-    qol.nodeCount:SetText((Tr["%d nodos apuntados"]):format(nodeN))
-    qol.clearNodes:SetEnabled(nodeN > 0)
-    for _, b in ipairs(qol.rings) do T.Nodes:PaintRing(b.ring, b.kind) end
-    local width = T.Nodes:RingWidth()
-    qol.width:SetText(width)
-    qol.thin:SetEnabled(width > 1); qol.thick:SetEnabled(width < T.Nodes.RING_MAX)
-    qol.miniNodes.label:SetTextColor(s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5, s.mapNodes and 1 or 0.5)
-    qol.guild.label:SetTextColor(s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5, s.autoRepair and 1 or 0.5)
 
     local euiJ, euiR = T.QoL:EUIHandlesJunk(), T.QoL:EUIHandlesRepair()
     if euiJ or euiR then
@@ -2586,7 +2547,187 @@ function UI:RefreshQoL()
     qol.hint:SetText(at and "" or Tr["abre un vendedor"])
 end
 
-T:Listen("QOL_UPDATED", function() if UI.page == "qol" then UI:RefreshQoL() end end)
+----------------------------------------------------------------------
+-- Página: Nodos y rutas (lo que has recolectado, cómo se marca y la ruta para recorrerlo)
+----------------------------------------------------------------------
+local nodes = {}
+
+-- Zonas con nodos apuntados, las más recolectadas primero
+function UI:NodeZones()
+    local out = {}
+    for mapID, list in pairs(T.db.nodes or {}) do
+        local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
+        local z = { map = mapID, name = info and info.name or ("#" .. mapID), mine = 0, herb = 0, count = 0 }
+        for _, n in ipairs(list) do
+            local kind = n.kind == "mine" and "mine" or "herb"
+            z[kind] = z[kind] + 1
+            z.count = z.count + (n.count or 1)
+        end
+        if #list > 0 then out[#out + 1] = z end
+    end
+    table.sort(out, function(a, b)
+        if a.count ~= b.count then return a.count > b.count end
+        return a.name < b.name
+    end)
+    return out
+end
+
+local function OpenZone(mapID)
+    if InCombatLockdown() then T:Print(Tr["en combate no se puede abrir el mapa desde aquí."]); return end
+    frame:Hide()   -- el panel taparía el mapa
+    if OpenWorldMap then OpenWorldMap(mapID)
+    elseif WorldMapFrame then
+        if not WorldMapFrame:IsShown() then ToggleWorldMap() end
+        WorldMapFrame:SetMapID(mapID)
+    end
+end
+
+local function ZoneClick(row) OpenZone(row.zone) end
+local function ZoneTip(row)
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(row.zoneName)
+    GameTooltip:AddLine(Tr["Clic: ver la zona en el mapa."], 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
+function UI:BuildNodes(p)
+    nodes.page = p
+    local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 4, -4); t:SetText(Tr["Tus nodos"])
+    OptCheck(p, 4, -24, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
+        Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."],
+        function(on) if T.Nodes then T.Nodes:SetMapNodes(on) end end)
+    nodes.miniNodes = OptCheck(p, 28, -50, "minimapNodes", Tr["También en el minimapa"],
+        Tr["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."],
+        function() if T.Nodes and T.Nodes.RefreshMinimap then T.Nodes:RefreshMinimap() end end)
+
+    -- Aspecto del círculo: cada muestra es el propio círculo, con su color y su grosor
+    nodes.rings = {}
+    local function Ring(kind, x, label)
+        local b = CreateFrame("Button", nil, p)
+        b:SetSize(20, 20); b:SetPoint("TOPLEFT", x, -84)
+        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.6)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.2)
+        b.ring = b:CreateTexture(nil, "ARTWORK"); b.ring:SetSize(16, 16); b.ring:SetPoint("CENTER")
+        local fs = Text(b, "GameFontHighlightSmall"); fs:SetPoint("LEFT", b, "RIGHT", 4, 0); fs:SetText(label)
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnClick", function(_, btn)
+            local function Set(r, g, bl) T.Nodes:SetRingColor(kind, r, g, bl); UI:RefreshNodes() end
+            if btn == "RightButton" then return Set() end
+            local r, g, bl = T.Nodes:RingColor(kind)
+            PickColor(r, g, bl, Set)
+        end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(label)
+            GameTooltip:AddLine(Tr["Clic: elegir el color del círculo. Clic derecho: volver al color original."], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b.kind = kind
+        nodes.rings[#nodes.rings + 1] = b
+    end
+    Ring("mine", 32, Tr["Filones"]); Ring("herb", 136, Tr["Hierbas"])
+    local lw = Text(p, "GameFontHighlightSmall"); lw:SetPoint("TOPLEFT", 32, -115); lw:SetText(Tr["Grosor"])
+    local function Step(d) T.Nodes:SetRingWidth(T.Nodes:RingWidth() + d); UI:RefreshNodes() end
+    nodes.thin = Button(p, "-", 22, function() Step(-1) end); nodes.thin:SetHeight(20); nodes.thin:SetPoint("LEFT", lw, "RIGHT", 10, 0)
+    nodes.width = Text(p, "GameFontHighlightSmall", "CENTER"); nodes.width:SetPoint("LEFT", nodes.thin, "RIGHT", 0, 0); nodes.width:SetWidth(18)
+    nodes.thick = Button(p, "+", 22, function() Step(1) end); nodes.thick:SetHeight(20); nodes.thick:SetPoint("LEFT", nodes.width, "RIGHT", 0, 0)
+
+    -- Borrar los nodos apuntados (con confirmación)
+    StaticPopupDialogs["STONKS_CLEAR_NODES"] = {
+        text = Tr["¿Borrar todos los nodos apuntados en el mapa? No se puede deshacer."],
+        button1 = YES, button2 = NO,
+        OnAccept = function() if T.Nodes then T.Nodes:Clear() end; UI:RefreshNodes() end,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+    }
+    nodes.clearNodes = Button(p, Tr["Borrar nodos"], 150, function() StaticPopup_Show("STONKS_CLEAR_NODES") end)
+    nodes.clearNodes:SetHeight(20); nodes.clearNodes:SetPoint("TOPLEFT", 32, -140)
+    nodes.nodeCount = Text(p, "GameFontDisableSmall"); nodes.nodeCount:SetPoint("LEFT", nodes.clearNodes, "RIGHT", 8, 0)
+
+    -- Ruta
+    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -180); t2:SetText(Tr["Ruta"])
+    nodes.route = Button(p, "", 150, function()
+        if T.Route.route then return T.Route:Stop() end
+        local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+        if map then T.Route:Start(map) end
+    end)
+    nodes.route:SetPoint("TOPLEFT", 8, -200)
+    nodes.next = Button(p, Tr["Saltar parada"], 150, function() T.Route:Next() end)
+    nodes.next:SetPoint("LEFT", nodes.route, "RIGHT", 6, 0)
+    nodes.filter = ButtonGroup(p, { { "all", "Todo" }, { "mine", "Filones" }, { "herb", "Hierbas" } }, 99,
+        function(key) T.Route:SetFilter(key) end)
+    nodes.filter.first:SetPoint("TOPLEFT", 8, -228)
+    nodes.status = Text(p, "GameFontHighlightSmall"); nodes.status:SetPoint("TOPLEFT", 8, -258)
+    nodes.status:SetWidth(OPT_W - 16); nodes.status:SetWordWrap(true)
+    OptCheck(p, 4, -290, "routeMini", Tr["Dibujar la ruta en el minimapa"],
+        Tr["Las líneas de la ruta que tienes cerca salen también en el minimapa. La marca de la siguiente parada sale siempre."])
+    OptCheck(p, 4, -316, "routeAdapt", Tr["Reajustar la ruta al recolectar"],
+        Tr["Si recolectas algo que no estaba en la ruta, se añade y lo que queda se reordena desde donde estás. Si era una parada de más adelante, cuenta como hecha."])
+    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("TOPLEFT", 8, -350)
+    note:SetWidth(OPT_W - 16); note:SetWordWrap(true)
+    note:SetText(Tr["La ruta va en línea recta de un sitio a otro: no tiene en cuenta montañas ni agua. También puedes hacerla desde el mapa del mundo, en cualquier zona."])
+
+    -- Zonas
+    local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", OPT_W + 20, -4); t3:SetText(Tr["Zonas donde has recolectado"])
+    nodes.list = List(p, {
+        { title = Tr["Zona"], x = 4, w = 170 },
+        { title = Tr["Filones"], x = 176, w = 62, justify = "RIGHT" },
+        { title = Tr["Hierbas"], x = 240, w = 62, justify = "RIGHT" },
+        { title = Tr["Veces"], x = 304, w = 66, justify = "RIGHT" },
+    })
+    nodes.list.box:SetPoint("TOPLEFT", OPT_W + 16, -22); nodes.list.box:SetPoint("BOTTOMRIGHT", 0, 26)
+    nodes.empty = Text(nodes.list.box, "GameFontDisable", "CENTER")
+    nodes.empty:SetPoint("CENTER"); nodes.empty:SetWidth(280); nodes.empty:SetWordWrap(true)
+    nodes.empty:SetText(Tr["Aún no has recolectado nada. Pica un filón o recoge una hierba y saldrá aquí."])
+    local foot = Text(p, "GameFontDisableSmall"); foot:SetPoint("BOTTOMLEFT", OPT_W + 20, 8)
+    foot:SetText(Tr["Haz clic en una zona para verla en el mapa."])
+end
+
+function UI:RefreshNodes()
+    if not nodes.page then return end
+    local s, r = T.settings, T.Route
+    SyncChecks(nodes.page)
+    Enable(nodes.miniNodes, s.mapNodes)
+    local total = T.Nodes:Count()
+    nodes.nodeCount:SetText((Tr["%d nodos apuntados"]):format(total))
+    nodes.clearNodes:SetEnabled(total > 0)
+    for _, b in ipairs(nodes.rings) do T.Nodes:PaintRing(b.ring, b.kind) end
+    local width = T.Nodes:RingWidth()
+    nodes.width:SetText(width)
+    nodes.thin:SetEnabled(width > 1); nodes.thick:SetEnabled(width < T.Nodes.RING_MAX)
+
+    local zones = self:NodeZones()
+    local names = {}
+    for _, z in ipairs(zones) do names[z.map] = z.name end
+    nodes.route:SetText(r.route and Tr["Quitar ruta"] or Tr["Hacer ruta aquí"])
+    nodes.next:SetEnabled(r.route ~= nil)
+    nodes.filter:Select(r.filter)
+    if r.route then
+        nodes.status:SetText("|cffffd100" .. (names[r.route.map] or "") .. "|r  ·  " .. r:Status())
+        nodes.status:SetTextColor(1, 1, 1)
+    else
+        nodes.status:SetText(Tr["Une tus nodos de la zona en la vuelta más corta, empezando por el más cercano."])
+        nodes.status:SetTextColor(0.6, 0.6, 0.6)
+    end
+
+    local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    nodes.empty:SetShown(#zones == 0)
+    nodes.list:SetData(zones, function(row, z)
+        row.zone, row.zoneName = z.map, z.name
+        row:SetScript("OnClick", ZoneClick); row:SetScript("OnEnter", ZoneTip)
+        row.cells[1]:SetText(z.map == here and ("|cffffd100" .. z.name .. "|r") or z.name)
+        row.cells[2]:SetText(z.mine > 0 and z.mine or "-")
+        row.cells[3]:SetText(z.herb > 0 and z.herb or "-")
+        row.cells[4]:SetText(z.count)
+    end)
+end
+
+T:Listen("QOL_UPDATED", function()
+    if UI.page == "qol" then UI:RefreshQoL() elseif UI.page == "nodes" then UI:RefreshNodes() end
+end)
+local function NodesChanged() if UI.page == "nodes" and frame and frame:IsShown() then UI:RefreshNodes() end end
+T:Listen("ROUTE_UPDATED", NodesChanged)
+T:Listen("NODE_GATHERED", NodesChanged)
 
 ----------------------------------------------------------------------
 -- Navegación y refresco
@@ -2628,6 +2769,7 @@ function UI:Refresh()
     elseif self.page == "deals" then self:RefreshDeals()
     elseif self.page == "heat" then self:RefreshHeatPage()
     elseif self.page == "farm" then self:RefreshFarm()
+    elseif self.page == "nodes" then self:RefreshNodes()
     elseif self.page == "chars" then self:RefreshChars()
     elseif self.page == "stats" then self:RefreshStats()
     elseif self.page == "qol" then self:RefreshQoL() end

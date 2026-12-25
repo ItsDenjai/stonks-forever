@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.19
+--------------------------------------------------------------
+- Nuevo: sección «Nodos y rutas» en el menú. Reúne las opciones de los nodos (antes en Calidad de vida), los botones de la ruta y una lista de las zonas donde has recolectado; con un clic en una zona la ves en el mapa. También con /sf rutas.
+- La ruta sale también en el minimapa: en amarillo, el camino a la siguiente parada; en azul, los tramos que te quedan cerca. Se puede quitar.
+- La ruta se adapta: si recolectas algo que no estaba en ella, se añade y lo que queda se reordena desde donde estás. Si era una parada de más adelante, cuenta como hecha. Se puede quitar.
+- La ruta indica ahora las yardas y los minutos que quedan, y recuerda si has elegido todo, filones o hierbas.
+- Arreglado: textos cortados o que se salían en Calidad de vida y en el menú con fuentes anchas.
+
+--------------------------------------------------------------
  v0.3.18
 --------------------------------------------------------------
 - Nuevo: «Hacer ruta», un botón en el mapa del mundo, junto a «Nodos Stonks». Une los sitios donde has recolectado en esa zona en la vuelta más corta, con las paradas numeradas y empezando por la más cercana a ti. También con /sf ruta.

@@ -3,6 +3,15 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.19
+--------------------------------------------------------------
+- New: "Nodes and routes" section in the menu. It brings together the node options (previously in Quality of life), the route buttons and a list of the zones where you've gathered; click a zone to see it on the map. Also with /sf routes.
+- The route is also drawn on the minimap: in yellow, the way to the next stop; in blue, the remaining parts near you. You can turn it off.
+- The route adapts: if you gather something that wasn't on it, it's added and the rest is reordered from where you are. If it was a later stop, it counts as done. You can turn it off.
+- The route now shows the yards and minutes left, and remembers whether you chose everything, veins or herbs.
+- Fixed: text cut off or overflowing in Quality of life and in the menu with wide fonts.
+
+--------------------------------------------------------------
  v0.3.18
 --------------------------------------------------------------
 - New: "Make route", a button on the world map, next to "Stonks nodes". It joins the spots where you've gathered in that zone into the shortest loop, with numbered stops, starting with the one closest to you. Also with /sf route.
