@@ -445,6 +445,7 @@ end
 local function PinTooltip(pin)
     local g = pin.node
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+    GameTooltip.stonksNode = true   -- la lista la ponemos aquí: que no la repita AddNodeLines
     for _, n in ipairs(g.names) do
         GameTooltip:AddLine(n.name, 1, 0.82, 0)
         GameTooltip:AddLine((Tr["Recolectado %d veces  ·  última %s"]):format(n.count, T.Ago(n.last)), 0.8, 0.8, 0.8)

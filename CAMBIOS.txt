@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.20
+--------------------------------------------------------------
+- Arreglado: al pasar el ratón por el círculo de un nodo, en el mapa o el minimapa, la lista de lo que puede dar salía dos veces.
+
+--------------------------------------------------------------
  v0.3.19
 --------------------------------------------------------------
 - Nuevo: sección «Nodos y rutas» en el menú. Reúne las opciones de los nodos (antes en Calidad de vida), los botones de la ruta y una lista de las zonas donde has recolectado; con un clic en una zona la ves en el mapa. También con /sf rutas.

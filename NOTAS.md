@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.19**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.18).
+- Versión: **0.3.20**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.18).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.18 está enviada, pendiente de aprobación. La última aprobada es la 0.3.15.
   La descripción está al día con la 0.3.18.

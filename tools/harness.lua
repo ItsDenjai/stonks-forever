@@ -672,6 +672,32 @@ try("Nodos y rutas", function()
     T.db.nodes = {}; T.UI:RefreshNodes(); T.db.nodes = saved; T.UI:RefreshNodes()
 end)
 
+-- El tooltip de un círculo lleva la lista una sola vez y no cuenta como mirar un filón de verdad
+try("Tooltip del círculo", function()
+    local saved, create, G, canvas = T.db.nodes, CreateFrame, GameTooltip, WorldMapFrame:GetCanvas()
+    local list, made, w, h = {}, {}, canvas._w, canvas._h
+    for i = 0, 99 do list[#list + 1] = { x = (i % 10) / 10, y = math.floor(i / 10) / 10, name = "Depósito de hierro", kind = "mine", count = 2, last = 1 } end
+    T.db.nodes = { [1] = list }; canvas._w, canvas._h = 10000, 10000
+    CreateFrame = function(...) local f = create(...); made[#made + 1] = f; return f end
+    WorldMapFrame:Show(); T.Nodes:RefreshMap()
+    CreateFrame = create
+    local pin; for _, f in ipairs(made) do if f._scripts.OnEnter and f.group or f._scripts.OnEnter and f.node then pin = f end end
+    assert(pin, "hay un círculo")
+    local times = 0
+    local left = _G.GameTooltipTextLeft1
+    _G.GameTooltipTextLeft1 = { GetText = function() return "Depósito de hierro" end }
+    rawset(G, "AddLine", function(_, t) if type(t) == "string" and t:find("puede dar", 1, true) then times = times + 1 end end)
+    G.stonksNode = nil; T.Nodes.lastHover = nil
+    pin._scripts.OnEnter(pin)
+    local once, hover = times, T.Nodes.lastHover
+    -- Un filón de verdad sí la lleva
+    G.stonksNode = nil; G:Show()
+    rawset(G, "AddLine", nil); _G.GameTooltipTextLeft1 = left; G.stonksNode = nil
+    T.db.nodes = saved; canvas._w, canvas._h = w, h; T.Nodes:RefreshMap()
+    assert(once == 1, "lista repetida: " .. once); assert(not hover, "no es un filón de verdad")
+    assert(times == 2, "el filón de verdad: " .. times)
+end)
+
 -- Un solo círculo por sitio, con las veces de cada filón
 try("Grupos de nodos", function()
     local Nd = T.Nodes

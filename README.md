@@ -31,6 +31,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.20:** corregido el tooltip de los círculos, que salía con la información repetida.
 - **0.3.19:** sección «Nodos y rutas»; la ruta sale en el minimapa y se reajusta al recolectar algo nuevo.
 - **0.3.18:** botón «Hacer ruta» en el mapa, para recorrer tus nodos por el camino más corto.
 - **0.3.17:** un solo círculo por sitio, con las veces de cada filón.

@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.20
+--------------------------------------------------------------
+- Fixed: hovering a node circle, on the map or minimap, showed the list of what it can give twice.
+
+--------------------------------------------------------------
  v0.3.19
 --------------------------------------------------------------
 - New: "Nodes and routes" section in the menu. It brings together the node options (previously in Quality of life), the route buttons and a list of the zones where you've gathered; click a zone to see it on the map. Also with /sf routes.
