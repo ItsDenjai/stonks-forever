@@ -67,7 +67,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - Lo que se dibuja en el mapa va por encima de la capa `MAP_HIGHLIGHT` (`N:PinLevel`): el terreno explorado y el de
   OpenMap lo tapaban.
 - `python tools/instalar.py` deja la carpeta del juego igual que el proyecto.
-- Al abrir Brave para CurseForge, en el monitor secundario (lo pidió Den).
+- Al abrir Brave para CurseForge, en el monitor secundario, y cerrarlo al acabar (lo pidió Den).
 
 ### Nodos y rutas (0.3.19)
 - Sección propia entre Sesiones y Crafteos; las opciones de los nodos ya no están en Calidad de vida.
