@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.23
+--------------------------------------------------------------
+- En el minimapa, las líneas de la ruta se cortan al llegar a cada círculo y ya no tapan el punto del nodo ni tu flecha.
+
+--------------------------------------------------------------
  v0.3.22
 --------------------------------------------------------------
 - Los círculos de los nodos se ven mejor: llevan un borde oscuro que los separa de cualquier fondo, en el mapa y en el minimapa. El centro sigue vacío para no tapar los nodos que aparezcan.

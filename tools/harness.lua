@@ -669,6 +669,12 @@ try("Ruta", function()
     assert(not R:Clip(-20, 15, 20, 15, 10, false) and not R:Clip(-20, 15, 20, 15, 10, true), "por fuera")
     assert(not R:Clip(12, 0, 20, 0, 10, false) and not R:Clip(12, 0, 20, 0, 10, true), "por delante")
     assert(R:Clip(1, 1, 2, 2, 10, false) == 1, "dentro entero")
+    -- Las líneas no entran en los círculos
+    local c = R:Cut(0, 0, 100, 0, { { 0, 0, 10 }, { 50, 0, 5 }, { 100, 0, 10 }, { 30, 40, 5 } })
+    assert(#c == 2 and Near(c[1][1], 0.1) and Near(c[1][2], 0.45) and Near(c[2][1], 0.55) and Near(c[2][2], 0.9), "corte")
+    assert(#R:Cut(0, 0, 8, 0, { { 0, 0, 10 } }) == 0 and #R:Cut(0, 0, 8, 0, {}) == 1 and #R:Cut(1, 1, 1, 1, {}) == 0, "corte entero")
+    local t0 = os.clock(); for i = 1, 500 do px = 0.4 + i / 5000; R:RefreshMini() end
+    local ms = (os.clock() - t0) * 2; assert(ms < 1, "refresco: " .. ms .. " ms")
     T.settings.routeMini = false; R:RefreshMini(); T.settings.routeMini = true; R:RefreshMini()
     R:Toggle(1); assert(not R.route, "se quita"); R:RefreshMini(); R:Draw()
     T.db.nodes = { [1] = { list[1], list[2] } }; assert(not R:Start(1), "con dos no hay ruta")

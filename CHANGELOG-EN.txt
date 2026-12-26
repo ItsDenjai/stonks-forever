@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.23
+--------------------------------------------------------------
+- On the minimap, the route lines stop at the edge of each circle and no longer cover the node's dot or your arrow.
+
+--------------------------------------------------------------
  v0.3.22
 --------------------------------------------------------------
 - Node circles are easier to see: they have a dark outline that sets them apart from any background, on the map and minimap. The center stays empty so it doesn't cover nodes that appear.

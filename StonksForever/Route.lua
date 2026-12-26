@@ -460,6 +460,33 @@ function R:Clip(x1, y1, x2, y2, rad, square)
     return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
 end
 
+-- Trozos del segmento que quedan fuera de unos círculos { x, y, radio }: lista de { t0, t1 }, de 0 a 1
+function R:Cut(x1, y1, x2, y2, discs)
+    local dx, dy = x2 - x1, y2 - y1
+    local a = dx * dx + dy * dy
+    if a == 0 then return {} end
+    local parts = { { 0, 1 } }
+    for _, d in ipairs(discs) do
+        local ox, oy = x1 - d[1], y1 - d[2]
+        local b, c = ox * dx + oy * dy, ox * ox + oy * oy - d[3] * d[3]
+        local disc = b * b - a * c
+        if disc > 0 then
+            local s = math.sqrt(disc)
+            local t0, t1 = (-b - s) / a, (-b + s) / a
+            local out = {}
+            for _, p in ipairs(parts) do
+                if t1 <= p[1] or t0 >= p[2] then out[#out + 1] = p
+                else
+                    if t0 > p[1] then out[#out + 1] = { p[1], t0 } end
+                    if t1 < p[2] then out[#out + 1] = { t1, p[2] } end
+                end
+            end
+            parts = out
+        end
+    end
+    return parts
+end
+
 local function HideMiniLines(from)
     for i = from or 1, #miniLines do HideLine(miniLines[i]) end
 end
@@ -475,15 +502,30 @@ local function DrawMiniLines(r, px, py, v)
         if v.rotate then return dx * v.cosF + dy * v.sinF, -dx * v.sinF + dy * v.cosF end
         return dx, dy
     end
+    local n = #r.stops
+    -- Dentro de los círculos (y encima de tu flecha) no hay línea: el punto del nodo lo pinta el propio
+    -- minimapa, por debajo de todo lo nuestro, y lo taparía
+    local size = N:MiniSize()
+    local discs = { { 0, 0, 7 / k } }
+    local function Hole(s, px2)
+        local hx, hy = At(s)
+        local d = px2 / 2 / k
+        if math.abs(hx) <= rad + d and math.abs(hy) <= rad + d then discs[#discs + 1] = { hx, hy, d } end
+    end
+    for i, s in ipairs(r.stops) do Hole(s, i == r.at and size + 4 or size - 1) end
+    for _, pin in ipairs(N:MiniPins()) do if pin.node then Hole(pin.node, size - 1) end end
     local function Seg(x1, y1, x2, y2, thick, cr, cg, cb, a)
         x1, y1, x2, y2 = R:Clip(x1, y1, x2, y2, rad, v.square)
         if not x1 then return end
-        used = used + 1
-        local l = miniLines[used]
-        if not l then l = NewLine(miniLayer, 0); miniLines[used] = l end
-        PutLine(l, miniLayer, "CENTER", x1 * k, y1 * k, x2 * k, y2 * k, thick, cr, cg, cb, a)
+        local dx, dy = x2 - x1, y2 - y1
+        for _, p in ipairs(R:Cut(x1, y1, x2, y2, discs)) do
+            used = used + 1
+            local l = miniLines[used]
+            if not l then l = NewLine(miniLayer, 0); miniLines[used] = l end
+            PutLine(l, miniLayer, "CENTER", (x1 + dx * p[1]) * k, (y1 + dy * p[1]) * k,
+                (x1 + dx * p[2]) * k, (y1 + dy * p[2]) * k, thick, cr, cg, cb, a)
+        end
     end
-    local n = #r.stops
     local x1, y1 = At(r.stops[r.at])
     local gx, gy = x1, y1
     for i = r.at, n do

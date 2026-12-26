@@ -559,6 +559,9 @@ local function GetMiniPin()
     return pin
 end
 
+-- Círculos que se ven ahora en el minimapa (cada uno con su node)
+function N:MiniPins() return miniPins end
+
 local function HideMiniPins()
     N.dataVersion = (N.dataVersion or 0) + 1   -- la próxima vez se vuelven a colocar
     for _, pin in ipairs(miniPins) do pin:Hide(); miniPool[#miniPool + 1] = pin end
