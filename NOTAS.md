@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.28**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
+- Versión: **0.3.29**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.22 está enviada, pendiente de aprobación. La última aprobada es la 0.3.20.
   La descripción y el «Summary» están al día con la 0.3.22 y presentan el addon también como ayuda para farmear (lo pidió Den).
@@ -102,8 +102,8 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - Se quedan como las del juego: cruces de cerrar, cajas de texto, barras de desplazamiento y botones del mapa del mundo.
 - Texturas: `tools/make_skins.py`.
 
-### Alejarse de la ruta (0.3.28)
-- `R:Strayed`: si te alejas 150 yardas de lo más cerca que has estado de la parada que toca, y hay otra pendiente
+### Alejarse de la ruta (0.3.28 y 0.3.29)
+- `R:Strayed`: si llegas a 60 yardas de cualquier otra pendiente, pasa a ser la que toca. También si te alejas 60 yardas de lo más cerca que has estado de la parada que toca, y hay otra pendiente
   al 60 % de esa distancia o menos, pasa a la más cercana y reordena el resto. No en vuelo ni muerto. Ajuste `routeAdapt`.
 
 ### Forma de trabajar

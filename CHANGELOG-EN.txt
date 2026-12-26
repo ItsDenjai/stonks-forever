@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.29
+--------------------------------------------------------------
+- Route: if you go to a stop other than the current one, whichever it is (for example, from 1 to 39), passing by it counts it as done and the rest is recalculated from there. The ones in between stay pending; before, if you jumped a few ahead, they were counted as done.
+- When you move away from the current stop, the route switches to the nearest one sooner: at 60 yards instead of 150.
+
+--------------------------------------------------------------
  v0.3.28
 --------------------------------------------------------------
 - If you move away from the current stop and another pending one is much closer, the route switches to the nearest one and reorders the rest from there, without losing any. It doesn't change while you're on a flight path. Turn it off with the "Adjust the route as you go" checkbox in "Nodes and routes".

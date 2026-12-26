@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.29
+--------------------------------------------------------------
+- Ruta: si vas a otra parada que no es la que toca, sea la que sea (por ejemplo, del 1 al 39), al pasar por ella cuenta como hecha y el resto se recalcula desde ahí. Las de en medio siguen pendientes; antes, si te adelantabas unas pocas, se daban por hechas.
+- Al alejarte de la parada que toca, la ruta cambia antes a la más cercana: con 60 yardas en vez de 150.
+
+--------------------------------------------------------------
  v0.3.28
 --------------------------------------------------------------
 - Si te alejas de la parada que toca y tienes otra pendiente bastante más cerca, la ruta pasa a la más cercana y reordena el resto desde ella, sin perder ninguna. En vuelo no cambia. Se apaga con la casilla «Reajustar la ruta sobre la marcha», en «Nodos y rutas».

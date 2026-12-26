@@ -32,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.29:** si vas a otra parada de la ruta, sea la que sea, cuenta como hecha y se recalcula desde ahí.
 - **0.3.28:** si te alejas de la parada que toca, la ruta se recalcula desde el nodo pendiente más cercano.
 - **0.3.27:** 8 skins para cambiar el aspecto de todas las ventanas, con el botón «Skin» del panel.
 - **0.3.26:** al marcar una ruta se abre solo el contador de farmeo, y ahora tiene una X para cerrarlo.

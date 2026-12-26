@@ -13,7 +13,7 @@ local ARRIVE = 35      -- yardas para dar por visitada una parada de más adelan
 local PASS = 60        -- yardas: pasar así de cerca de la que toca cuenta como haber ido a mirar
 local AWAY = 25        -- yardas que te tienes que alejar para dar por hecho que sigues camino
 local LOOK_AHEAD = 4   -- si te saltas alguna, cuenta la que alcances de las siguientes
-local STRAY = 150      -- yardas: alejarte esto de la que toca es que vas a otro sitio
+local STRAY = 60       -- yardas: alejarte esto de la que toca es que vas a otro sitio
 local CLOSER = 0.6     -- y se cambia a otra si está, como mucho, a esta parte de la distancia
 local JUST = 120       -- segundos: parada en la que acabas de estar
 local SPEED = 11.2     -- yardas por segundo con montura del 60 %
@@ -302,7 +302,9 @@ end)
 -- siguiente; si te alejas sin recolectar (no estaba, o no la querías), se pasa aquí.
 function R:Arrived(px, py)
     local r = self.route
-    for k = 0, math.min(LOOK_AHEAD, #r.stops - 1) - 1 do
+    -- Con el reajuste, llegar a otra parada lo lleva Strayed, que no se salta las de en medio
+    local ahead = T.settings.routeAdapt == false and math.min(LOOK_AHEAD, #r.stops - 1) - 1 or 0
+    for k = 0, ahead do
         local s = r.stops[(r.at + k - 1) % #r.stops + 1]
         local dx, dy = s.X - px * r.w, s.Y - py * r.h
         local d = math.sqrt(dx * dx + dy * dy)
@@ -317,8 +319,9 @@ function R:Arrived(px, py)
     return false
 end
 
--- ¿Te has ido hacia otro lado? Si te alejas de la que toca y hay otra pendiente bastante más cerca,
--- se va a la más cercana y lo que queda se reordena desde ella. No se pierde ninguna parada.
+-- ¿Te has ido hacia otro lado? Si llegas a otra parada pendiente, sea la que sea, o te alejas de la que
+-- toca y hay otra bastante más cerca, se va a la más cercana y lo que queda se reordena desde ella.
+-- No se pierde ninguna parada.
 function R:Strayed(px, py)
     local r = self.route
     if T.settings.routeAdapt == false then return false end
@@ -327,16 +330,19 @@ function R:Strayed(px, py)
     local d = Dist(goal, me)
     if r.goal ~= goal then r.goal, r.nearest = goal, d end
     if d < r.nearest then r.nearest = d end
-    if d < r.nearest + STRAY then return false end
     local near, nd
     for i = r.at + 1, #r.stops do
         local k = Dist(r.stops[i], me)
         if not nd or k < nd then near, nd = i, k end
     end
-    if not near or nd > d * CLOSER then return false end
+    if not near then return false end
+    local there = nd <= PASS and d > PASS
+    if not there and (d < r.nearest + STRAY or nd > d * CLOSER) then return false end
+    if goal.close then goal.seen = GetTime(); r.at = r.at + 1 end   -- en la que tocaba ya has estado
     local s = table.remove(r.stops, near)
     table.insert(r.stops, r.at, s)
     for _, q in ipairs(r.stops) do q.close = nil end
+    if nd <= PASS then s.close = nd end
     r.at = r.at + 1
     Replan(r, s.X, s.Y)
     r.at, r.changed = r.at - 1, true

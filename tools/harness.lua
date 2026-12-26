@@ -611,7 +611,7 @@ try("Ruta", function()
     assert(T.Nodes:PinLevel({}, { GetFrameLevel = function() return 3 end }) == 2013, "sin gestor de capas")
     assert(r.at == 1, "se mantiene mientras estás en ella: " .. r.at)
     px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 2, "te vas sin recolectar: pasa a la siguiente")
-    px, py = r.stops[4].x, r.stops[4].y; R:RefreshMini(); px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 5, "se salta dos: " .. r.at)
+    px, py = r.stops[4].x, r.stops[4].y; R:RefreshMini(); px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 3 and #r.stops == 24, "la adelantada, hecha; las de en medio, pendientes: " .. r.at); R:Next(2)
     R:RefreshMini(); assert(r.at == 5, "lejos no avanza")
     -- Pasar de largo: cuenta a 50 yardas, no a 70 (el mapa mide 1000)
     local s5, s6 = r.stops[5], r.stops[6]
@@ -774,7 +774,7 @@ try("Ruta: alejarse", function()
     Go(goal.x, goal.y); assert(r.at == 2 and r.stops[2] == goal, "de camino no cambia")
     px, py = 0.1, 0.1; R:Next(-1); R:Next(); r.goal = nil; R:RefreshMini()
     -- Hacia la esquina contraria
-    Go(0.17, 0.17); assert(r.stops[r.at] == goal, "un rodeo corto no cambia")
+    Go(0.115, 0.115); assert(r.stops[r.at] == goal, "un rodeo corto no cambia")
     UnitOnTaxi = function() return true end; Go(0.8, 0.8); assert(r.stops[r.at] == goal, "volando no cambia"); UnitOnTaxi = nil
     T.settings.routeAdapt = false; R:RefreshMini(); assert(r.stops[r.at] == goal, "apagado no cambia"); T.settings.routeAdapt = true
     R:RefreshMini(); local s = r.stops[r.at]
@@ -783,6 +783,15 @@ try("Ruta: alejarse", function()
     for _, a in ipairs(all) do local k = 0; for _, b in ipairs(r.stops) do if a == b then k = k + 1 end end; assert(k == 1, "ninguna se pierde ni se repite") end
     local q = r.stops[3]; assert(math.abs(q.x - s.x) + math.abs(q.y - s.y) < 0.41, "sigue por una de al lado")
     R:RefreshMini(); assert(r.stops[r.at] == s, "no salta de una a otra")
+    -- De la primera a la última, que está al lado: cuenta y sigue desde ahí
+    px, py = 0.1, 0.1; R:Stop(); R:Start(1); r = R.route; Go(0.1, 0.1)
+    R:Gathered(1, 0.1, 0.1, "mine", "Oro"); assert(r.at == 2)
+    local two, last = r.stops[2], r.stops[8]
+    Go(last.x, last.y); assert(r.at == 2 and r.stops[2] == last, "la última es la que toca al llegar")
+    local bx, by = (last.x > 0.3) and 0.6 or 0.1, (last.x > 0.3) and 0.1 or 0.6
+    Go(bx, by); assert(r.at == 3 and #r.stops == 8, "y hecha al irte: " .. r.at)
+    local q3 = r.stops[3]; assert(math.abs(q3.x - last.x) + math.abs(q3.y - last.y) < 0.41 and q3 ~= two, "sigue por ese lado")
+    local k = 0; for i = 3, 8 do if r.stops[i] == two then k = k + 1 end end; assert(k == 1, "la 2 sigue pendiente")
     r.at = 8; r.goal = nil; Go(0.5, 0.5); Go(0.1, 0.9); assert(#r.stops == 8, "con una sola pendiente no falla")
     R:Stop(); T.charDB.farm = nil
     C_Map, T.db.nodes, UnitOnTaxi = map, nodes, taxi
