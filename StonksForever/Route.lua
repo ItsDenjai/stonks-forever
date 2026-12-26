@@ -251,6 +251,19 @@ function R:Gathered(mapID, x, y, kind, name)
 end
 T:Listen("NODE_GATHERED", function(...) R:Gathered(...) end)
 
+-- ¿Te queda por visitar este sitio? nil = no hay ruta en esa zona
+function R:Pending(mapID, node)
+    local r = self.route
+    if not r or r.map ~= mapID then return nil end
+    local X, Y = node.x * r.w, node.y * r.h
+    for i = r.at, #r.stops do
+        local s = r.stops[i]
+        local dx, dy = s.X - X, s.Y - Y
+        if dx * dx + dy * dy <= SAME * SAME then return true end
+    end
+    return false
+end
+
 function R:SetFilter(filter)
     self.filter = filter
     T.settings.routeFilter = filter
@@ -504,11 +517,13 @@ function R:RefreshMini()
     local edge = v.radius * 0.88
     if reach > edge then
         mark.icon:SetTexture("Interface\\AddOns\\StonksForever\\Media\\arrow.tga")
+        mark:SetSize(22, 22)
         mark.icon:SetRotation(math.atan2(dy, dx) - math.pi / 2)
         dx, dy = dx * edge / reach, dy * edge / reach
     else
         mark.icon:SetTexture("Interface\\AddOns\\StonksForever\\Media\\ring3.tga")
         mark.icon:SetRotation(0)
+        mark:SetSize(N:MiniSize() + 6, N:MiniSize() + 6)   -- por fuera del círculo del nodo
     end
     mark.icon:SetVertexColor(1, 0.85, 0.1, 1)
     mark.dist:SetText(math.floor(dist + 0.5))
@@ -518,6 +533,7 @@ function R:RefreshMini()
 end
 
 function R:Changed()
+    N.routeVersion = (N.routeVersion or 0) + 1   -- para repintar los círculos del minimapa
     if self.route and not ticker then
         local acc = 0
         ticker = CreateFrame("Frame")

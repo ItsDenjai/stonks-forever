@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.22
+--------------------------------------------------------------
+- Los círculos de los nodos se ven mejor: llevan un borde oscuro que los separa de cualquier fondo, en el mapa y en el minimapa. El centro sigue vacío para no tapar los nodos que aparezcan.
+- En el minimapa son más grandes, y en «Nodos y rutas» puedes elegir su tamaño aparte del mapa del mundo.
+- Con una ruta en marcha, en el minimapa se ven con toda su intensidad los sitios que te quedan; los ya hechos y los que no entran en la ruta salen apagados.
+- Arreglado: al cambiar el color o el grosor, el minimapa no se actualizaba hasta que te movías.
+
+--------------------------------------------------------------
  v0.3.21
 --------------------------------------------------------------
 - La ruta ya no se queda atascada en una parada: si pasas por ella (a menos de 60 yardas) y sigues camino sin recolectar, te lleva a la siguiente. Mientras te acercas o estás en ella, se mantiene; si la recolectas, cambia al momento.

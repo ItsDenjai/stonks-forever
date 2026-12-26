@@ -343,18 +343,24 @@ end
 -- Iconos en el mapa del mundo
 ----------------------------------------------------------------------
 local pins, pinPool = {}, {}
-local PIN_SIZE = 14
+local PIN_SIZE = 16
 -- Anillo con el centro hueco: marca el sitio sin tapar el nodo que aparezca
 -- (un archivo por grosor, del 1 al 5: los crea tools/make_rings.py)
 local RING = "Interface\\AddOns\\StonksForever\\Media\\ring%d.tga"
 local RING_COLOR = { mine = { 1, 0.55, 0.1 }, herb = { 0.3, 1, 0.35 } }
 local RING_WIDTH = 2
-N.RING_MAX = 5
+local MINI_SIZE = 20   -- tamaño en el minimapa, aparte del mapa del mundo
+N.RING_MAX, N.MINI_MIN, N.MINI_MAX = 5, 14, 32
 local look = 0   -- cambia con cada ajuste, para repintar los anillos que ya existen
 
 function N:RingWidth()
     local w = tonumber(T.settings and T.settings.ringWidth) or RING_WIDTH
     return math.max(1, math.min(N.RING_MAX, math.floor(w)))
+end
+
+function N:MiniSize()
+    local s = tonumber(T.settings and T.settings.miniRingSize) or MINI_SIZE
+    return math.max(N.MINI_MIN, math.min(N.MINI_MAX, s))
 end
 
 function N:RingColor(kind)
@@ -377,6 +383,11 @@ end
 
 function N:SetRingWidth(w)
     T.settings.ringWidth = math.max(1, math.min(N.RING_MAX, w))
+    RingChanged()
+end
+
+function N:SetMiniSize(s)
+    T.settings.miniRingSize = math.max(N.MINI_MIN, math.min(N.MINI_MAX, s))
     RingChanged()
 end
 
@@ -531,14 +542,13 @@ end
 -- Diámetro en yardas que abarca el minimapa en cada nivel de zoom (0..5)
 local MINI_OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
 local MINI_INDOOR  = { [0] = 300, 240, 180, 120, 80, 50 }
-local MINI_PIN = 16
+local DIM = 0.4   -- con una ruta en marcha, lo que no te queda por visitar se ve apagado
 local miniPins, miniPool = {}, {}
 
 local function GetMiniPin()
     local pin = table.remove(miniPool)
     if not pin then
         pin = CreateFrame("Frame", nil, Minimap)
-        pin:SetSize(MINI_PIN, MINI_PIN)
         pin.icon = pin:CreateTexture(nil, "ARTWORK")
         pin.icon:SetAllPoints()
         -- Sin ratón: el ratón pasa al minimapa y se ve el tooltip del nodo del juego
@@ -600,14 +610,17 @@ function N:RefreshMinimap()
     -- Si no te has movido ni has cambiado nada, los iconos ya están bien
     if last.map == mapID and last.x == px and last.y == py and last.zoom == zoom and last.f == facing
         and last.n == #list and last.w == w and last.sq == square and last.inside == indoors
-        and last.v == N.dataVersion and last.rot == rotate then return end
+        and last.v == N.dataVersion and last.rot == rotate and last.look == look and last.route == N.routeVersion then return end
     last.map, last.x, last.y, last.zoom, last.f = mapID, px, py, zoom, facing
     last.n, last.w, last.sq, last.inside, last.v, last.rot = #list, w, square, indoors, N.dataVersion, rotate
+    last.look, last.route = look, N.routeVersion
+    local size = N:MiniSize()
 
     -- Los grupos solo cambian con los nodos, el mapa o el zoom, no al moverte
-    if groups.map ~= mapID or groups.v ~= N.dataVersion or groups.n ~= #list or groups.scale ~= pxPerYard then
+    if groups.map ~= mapID or groups.v ~= N.dataVersion or groups.n ~= #list or groups.scale ~= pxPerYard or groups.size ~= size then
+        groups.size = size
         groups.map, groups.v, groups.n, groups.scale = mapID, N.dataVersion, #list, pxPerYard
-        groups.list = N:Groups(list, mw, mh, math.max(MINI_SAME, MINI_PIN * 0.8 / pxPerYard))
+        groups.list = N:Groups(list, mw, mh, math.max(MINI_SAME, size * 0.8 / pxPerYard))
     end
 
     local used = 0
@@ -627,7 +640,8 @@ function N:RefreshMinimap()
             used = used + 1
             local pin = miniPins[used]
             if not pin then pin = GetMiniPin(); miniPins[used] = pin end
-            if pin.node ~= n or pin.look ~= look then pin.node = n; PaintRing(pin, n) end
+            if pin.node ~= n or pin.look ~= look then pin.node = n; PaintRing(pin, n); pin:SetSize(size, size) end
+            pin:SetAlpha(T.Route and T.Route:Pending(mapID, n) == false and DIM or 1)
             pin:ClearAllPoints()
             pin:SetPoint("CENTER", Minimap, "CENTER", dx * pxPerYard, dy * pxPerYard)
             pin:SetFrameLevel(Minimap:GetFrameLevel() + 5)

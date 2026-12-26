@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.21**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.20).
+- Versión: **0.3.22**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.20).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.20 está enviada, pendiente de aprobación. La última aprobada es la 0.3.18.
   La descripción está al día con la 0.3.20.
@@ -75,6 +75,10 @@ El detalle de cada versión está en `CAMBIOS.txt`.
   la vuelta (`Replan`). Al acabar una vuelta cambiada se calcula entera otra vez (`NewLap`).
 - Una parada se mantiene hasta recolectarla o pasar de largo: a menos de 60 yardas y luego alejarse 25 (`Arrived`).
 - La interfaz de Den usa una fuente ancha: `Fit()` reduce la letra si un texto no cabe.
+
+### Círculos en el minimapa (0.3.22)
+- El borde negro va dentro de la propia textura (el color multiplica, así que el negro sigue negro).
+- Den eligió el rojo para los filones; de serie son naranja y verde lima. No rellenar los círculos: tapan los nodos nuevos.
 
 ### Forma de trabajar
 - Se habla con Den en español. El addon va en español e inglés.

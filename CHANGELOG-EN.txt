@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.22
+--------------------------------------------------------------
+- Node circles are easier to see: they have a dark outline that sets them apart from any background, on the map and minimap. The center stays empty so it doesn't cover nodes that appear.
+- They're bigger on the minimap, and in "Nodes and routes" you can choose their size separately from the world map.
+- With a route running, the minimap shows the spots you have left at full intensity; the ones already done and those not on the route are dimmed.
+- Fixed: after changing the color or thickness, the minimap didn't update until you moved.
+
+--------------------------------------------------------------
  v0.3.21
 --------------------------------------------------------------
 - The route no longer gets stuck on a stop: if you pass by it (within 60 yards) and carry on without gathering, it takes you to the next one. It stays while you're approaching or at the stop; if you gather it, it changes right away.

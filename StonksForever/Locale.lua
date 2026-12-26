@@ -771,6 +771,7 @@ local EN = {
     ["Une tus nodos de la zona en la vuelta más corta, empezando por el más cercano."] = "Joins your nodes in the zone into the shortest loop, starting with the closest one.",
     ["ruta reajustada: %s se añade a la vuelta."] = "route adjusted: %s added to the loop.",
     ["  /sf rutas  - abrir la sección Nodos y rutas"] = "  /sf routes  - open the Nodes and routes section",
+    ["Tamaño en el minimapa"] = "Size on the minimap",
 }
 
 local LANGS = { es = true, en = true }

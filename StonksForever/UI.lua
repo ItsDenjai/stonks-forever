@@ -2633,6 +2633,13 @@ function UI:BuildNodes(p)
     nodes.width = Text(p, "GameFontHighlightSmall", "CENTER"); nodes.width:SetPoint("LEFT", nodes.thin, "RIGHT", 0, 0); nodes.width:SetWidth(18)
     nodes.thick = Button(p, "+", 22, function() Step(1) end); nodes.thick:SetHeight(20); nodes.thick:SetPoint("LEFT", nodes.width, "RIGHT", 0, 0)
 
+    -- Tamaño en el minimapa
+    local ls = Text(p, "GameFontHighlightSmall"); ls:SetPoint("TOPLEFT", 32, -140); ls:SetText(Tr["Tamaño en el minimapa"])
+    local function Size(d) T.Nodes:SetMiniSize(T.Nodes:MiniSize() + d); UI:RefreshNodes() end
+    nodes.smaller = Button(p, "-", 22, function() Size(-2) end); nodes.smaller:SetHeight(20); nodes.smaller:SetPoint("LEFT", ls, "RIGHT", 10, 0)
+    nodes.size = Text(p, "GameFontHighlightSmall", "CENTER"); nodes.size:SetPoint("LEFT", nodes.smaller, "RIGHT", 0, 0); nodes.size:SetWidth(24)
+    nodes.bigger = Button(p, "+", 22, function() Size(2) end); nodes.bigger:SetHeight(20); nodes.bigger:SetPoint("LEFT", nodes.size, "RIGHT", 0, 0)
+
     -- Borrar los nodos apuntados (con confirmación)
     StaticPopupDialogs["STONKS_CLEAR_NODES"] = {
         text = Tr["¿Borrar todos los nodos apuntados en el mapa? No se puede deshacer."],
@@ -2641,29 +2648,29 @@ function UI:BuildNodes(p)
         timeout = 0, whileDead = true, hideOnEscape = true,
     }
     nodes.clearNodes = Button(p, Tr["Borrar nodos"], 150, function() StaticPopup_Show("STONKS_CLEAR_NODES") end)
-    nodes.clearNodes:SetHeight(20); nodes.clearNodes:SetPoint("TOPLEFT", 32, -140)
+    nodes.clearNodes:SetHeight(20); nodes.clearNodes:SetPoint("TOPLEFT", 32, -164)
     nodes.nodeCount = Text(p, "GameFontDisableSmall"); nodes.nodeCount:SetPoint("LEFT", nodes.clearNodes, "RIGHT", 8, 0)
 
     -- Ruta
-    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -180); t2:SetText(Tr["Ruta"])
+    local t2 = Text(p, "GameFontNormal"); t2:SetPoint("TOPLEFT", 4, -204); t2:SetText(Tr["Ruta"])
     nodes.route = Button(p, "", 150, function()
         if T.Route.route then return T.Route:Stop() end
         local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
         if map then T.Route:Start(map) end
     end)
-    nodes.route:SetPoint("TOPLEFT", 8, -200)
+    nodes.route:SetPoint("TOPLEFT", 8, -224)
     nodes.next = Button(p, Tr["Saltar parada"], 150, function() T.Route:Next() end)
     nodes.next:SetPoint("LEFT", nodes.route, "RIGHT", 6, 0)
     nodes.filter = ButtonGroup(p, { { "all", "Todo" }, { "mine", "Filones" }, { "herb", "Hierbas" } }, 99,
         function(key) T.Route:SetFilter(key) end)
-    nodes.filter.first:SetPoint("TOPLEFT", 8, -228)
-    nodes.status = Text(p, "GameFontHighlightSmall"); nodes.status:SetPoint("TOPLEFT", 8, -258)
+    nodes.filter.first:SetPoint("TOPLEFT", 8, -252)
+    nodes.status = Text(p, "GameFontHighlightSmall"); nodes.status:SetPoint("TOPLEFT", 8, -282)
     nodes.status:SetWidth(OPT_W - 16); nodes.status:SetWordWrap(true)
-    OptCheck(p, 4, -290, "routeMini", Tr["Dibujar la ruta en el minimapa"],
+    OptCheck(p, 4, -314, "routeMini", Tr["Dibujar la ruta en el minimapa"],
         Tr["Las líneas de la ruta que tienes cerca salen también en el minimapa. La marca de la siguiente parada sale siempre."])
-    OptCheck(p, 4, -316, "routeAdapt", Tr["Reajustar la ruta al recolectar"],
+    OptCheck(p, 4, -340, "routeAdapt", Tr["Reajustar la ruta al recolectar"],
         Tr["Si recolectas algo que no estaba en la ruta, se añade y lo que queda se reordena desde donde estás. Si era una parada de más adelante, cuenta como hecha."])
-    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("TOPLEFT", 8, -350)
+    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("TOPLEFT", 8, -374)
     note:SetWidth(OPT_W - 16); note:SetWordWrap(true)
     note:SetText(Tr["La ruta va en línea recta de un sitio a otro: no tiene en cuenta montañas ni agua. También puedes hacerla desde el mapa del mundo, en cualquier zona."])
 
@@ -2695,6 +2702,9 @@ function UI:RefreshNodes()
     local width = T.Nodes:RingWidth()
     nodes.width:SetText(width)
     nodes.thin:SetEnabled(width > 1); nodes.thick:SetEnabled(width < T.Nodes.RING_MAX)
+    local size = T.Nodes:MiniSize()
+    nodes.size:SetText(size)
+    nodes.smaller:SetEnabled(size > T.Nodes.MINI_MIN); nodes.bigger:SetEnabled(size < T.Nodes.MINI_MAX)
 
     local zones = self:NodeZones()
     local names = {}

@@ -627,6 +627,10 @@ try("Ruta", function()
     R:Draw()
     R:CycleFilter(1); assert(R.filter == "mine" and #R.route.stops == 12, "solo filones")
     R:CycleFilter(1); R:CycleFilter(1); assert(R.filter == "all")
+    -- Lo que queda se ve normal; lo hecho y lo de fuera, apagado
+    do local q = R.route; local keep = q.at; q.at = 3
+        assert(R:Pending(1, q.stops[3]) == true and R:Pending(1, q.stops[1]) == false, "pendiente")
+        assert(R:Pending(1, { x = 0.5, y = 0.5 }) == false and R:Pending(2, q.stops[3]) == nil, "fuera de la ruta"); q.at = keep end
     -- Reajuste: r2 = vuelta con todo; el punto de partida está arriba y hecho
     local function Sum(q) local l = 0; for i, st in ipairs(q.stops) do local o = q.stops[i % #q.stops + 1]
         l = l + math.sqrt((st.X - o.X) ^ 2 + (st.Y - o.Y) ^ 2) end return l end
@@ -753,6 +757,8 @@ try("Círculos", function()
     tex.SetTexture = function(_, p) path = p end
     Nd:PaintRing(tex, "herb"); assert(path:find("ring1%.tga$"), "textura: " .. tostring(path))
     T.UI:Refresh(); Nd:SetRingColor("herb"); assert(Nd:RingColor("herb") == 0.3, "vuelve al original")
+    assert(Nd:MiniSize() == 20, "tamaño de serie"); Nd:SetMiniSize(99); assert(Nd:MiniSize() == 32); Nd:SetMiniSize(1); assert(Nd:MiniSize() == 14)
+    T.UI:RefreshNodes(); T.settings.miniRingSize = nil
     T.settings.ringWidth, T.settings.ringColor = nil, nil; T.UI:Show("balance")
 end)
 
