@@ -32,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.26:** al marcar una ruta se abre solo el contador de farmeo, y ahora tiene una X para cerrarlo.
 - **0.3.25:** buscador en «Nodos y rutas»: en qué zonas sale más cada mineral o planta.
 - **0.3.24:** pasa el ratón por un nodo del minimapa y su círculo se pone verde.
 - **0.3.23:** las líneas de la ruta ya no tapan los nodos en el minimapa.

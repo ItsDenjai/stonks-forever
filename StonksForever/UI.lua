@@ -1549,7 +1549,20 @@ local function BuildTracker()
     if pos then tracker:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else tracker:SetPoint("TOP", 0, -120) end
 
     tracker.title = Text(tracker, "GameFontNormalSmall"); tracker.title:SetPoint("TOPLEFT", 8, -7)
-    tracker.clock = Text(tracker, "GameFontHighlight", "RIGHT"); tracker.clock:SetPoint("TOPRIGHT", -8, -6)
+    tracker.clock = Text(tracker, "GameFontHighlight", "RIGHT"); tracker.clock:SetPoint("TOPRIGHT", -26, -6)
+    local close = CreateFrame("Button", nil, tracker, "UIPanelCloseButton")
+    close:SetSize(20, 20); close:SetPoint("TOPRIGHT", -3, -3)
+    close:SetScript("OnClick", function() GameTooltip:Hide(); T.Farm:Close() end)
+    close:SetScript("OnEnter", function(self)
+        local f = T.Farm:Current()
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(Tr["Cerrar"])
+        GameTooltip:AddLine(f and f.auto and Tr["Termina y guarda la sesión, y las rutas dejan de abrir el contador."]
+            or Tr["Quita el contador de la pantalla. La sesión sigue en marcha."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    close:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    tracker.close = close
     -- Cobrado (oro de verdad) y Estimado (lo que vale lo que llevas por vender)
     tracker.cashL = Text(tracker, FONT); tracker.cashL:SetPoint("TOPLEFT", 8, -24)
     tracker.cashV = Text(tracker, FONT, "RIGHT"); tracker.cashV:SetPoint("TOPRIGHT", -8, -24)
@@ -1618,7 +1631,7 @@ end
 
 function UI:UpdateTracker()
     local F = T.Farm
-    if not F or not F:IsActive() or T.settings.farmTrackerHidden then
+    if not F or not F:IsActive() or T.settings.farmTrackerHidden or F:Current().hidden then
         if tracker then tracker:Hide() end
         return
     end
@@ -2666,11 +2679,13 @@ function UI:BuildNodes(p)
     nodes.filter.first:SetPoint("TOPLEFT", 8, -252)
     nodes.status = Text(p, "GameFontHighlightSmall"); nodes.status:SetPoint("TOPLEFT", 8, -282)
     nodes.status:SetWidth(OPT_W - 16); nodes.status:SetWordWrap(true)
-    OptCheck(p, 4, -314, "routeMini", Tr["Dibujar la ruta en el minimapa"],
+    OptCheck(p, 4, -308, "routeMini", Tr["Dibujar la ruta en el minimapa"],
         Tr["Las líneas de la ruta que tienes cerca salen también en el minimapa. La marca de la siguiente parada sale siempre."])
-    OptCheck(p, 4, -340, "routeAdapt", Tr["Reajustar la ruta al recolectar"],
+    OptCheck(p, 4, -332, "routeAdapt", Tr["Reajustar la ruta al recolectar"],
         Tr["Si recolectas algo que no estaba en la ruta, se añade y lo que queda se reordena desde donde estás. Si era una parada de más adelante, cuenta como hecha."])
-    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("TOPLEFT", 8, -374)
+    OptCheck(p, 4, -356, "routeFarm", Tr["Abrir el contador de farmeo con la ruta"],
+        Tr["Al marcar una ruta empieza una sesión de farmeo, o sigue la que tengas en pausa. Quitar la ruta no la termina."])
+    local note = Text(p, "GameFontDisableSmall"); note:SetPoint("TOPLEFT", 8, -384)
     note:SetWidth(OPT_W - 16); note:SetWordWrap(true)
     note:SetText(Tr["La ruta va en línea recta de un sitio a otro: no tiene en cuenta montañas ni agua. También puedes hacerla desde el mapa del mundo, en cualquier zona."])
 
@@ -3322,8 +3337,10 @@ function UI:OpenLauncherMenu(owner)
         if F:IsRunning() then add(Tr["|cffffd100Pausar sesión de farmeo|r"], function() F:Pause() end)
         else add(Tr["|cff4ce666Reanudar sesión de farmeo|r"], function() F:Resume() end) end
         add(Tr["|cfff25959Terminar sesión de farmeo|r"], function() F:Stop() end)
-        add(T.settings.farmTrackerHidden and Tr["Mostrar contador en pantalla"] or Tr["Ocultar contador en pantalla"], function()
-            T.settings.farmTrackerHidden = not T.settings.farmTrackerHidden or nil
+        local hidden = T.settings.farmTrackerHidden or F:Current().hidden
+        add(hidden and Tr["Mostrar contador en pantalla"] or Tr["Ocultar contador en pantalla"], function()
+            T.settings.farmTrackerHidden = not hidden or nil
+            if F:Current() then F:Current().hidden = nil end
             UI:UpdateTracker()
         end)
     else

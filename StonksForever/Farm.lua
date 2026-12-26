@@ -67,13 +67,18 @@ function F:MainZone(f)
     return best or f.startZone or "?"
 end
 
-function F:Stop()
+-- quiet = sin resumen en pantalla (y si no llegó al minuto, no se guarda)
+function F:Stop(quiet)
     local f = Cur()
     if not f then return end
     f.secs = self:Elapsed(f)
     f.stop = time()
     f.acc, f.runningSince = nil, nil
     f.zone = self:MainZone(f)
+    if quiet and f.secs < 60 then
+        T.charDB.farm = nil
+        return Fire()
+    end
     T.charDB.farms = T.charDB.farms or {}
     table.insert(T.charDB.farms, 1, f)
     while #T.charDB.farms > MAX_HISTORY do table.remove(T.charDB.farms) end
@@ -82,7 +87,31 @@ function F:Stop()
     T:Print((Tr["sesión de farmeo terminada: %s en %s (%s por hora)."]):format(
         T.Money(v.total, true), T.Duration(f.secs), T.Money(v.perHour or 0, true)))
     Fire()
-    T:Fire("FARM_STOPPED", f)
+    if not quiet then T:Fire("FARM_STOPPED", f) end
+end
+
+-- Al marcar una ruta se empieza (o se sigue) sola, salvo que no quieras o tengas el contador oculto
+function F:OnRoute()
+    if T.settings.routeFarm == false or T.settings.farmTrackerHidden or self:IsRunning() then return end
+    local new = not Cur()
+    self:Start()
+    if new then Cur().auto = true end
+end
+
+-- La X del contador. Si la sesión la abrió una ruta, se acaba y las rutas ya no la abren más;
+-- si la empezaste tú, solo se quita de la pantalla y sigue contando.
+function F:Close()
+    local f = Cur()
+    if not f then return end
+    if f.auto then
+        T.settings.routeFarm = false
+        self:Stop(true)
+        T:Print(Tr["las rutas ya no abrirán el contador de farmeo. Puedes volver a activarlo en Nodos y rutas."])
+    else
+        f.hidden = true
+        T:Print(Tr["contador oculto; la sesión sigue en marcha. Para volver a verlo, usa el menú del botón del minimapa."])
+        Fire()
+    end
 end
 
 -- Objetivo de oro por hora (en cobre), o nil
@@ -221,6 +250,7 @@ end
 ----------------------------------------------------------------------
 T:OnInit(function()
     T.charDB.farms = T.charDB.farms or {}
+    if T.settings.routeFarm == nil then T.settings.routeFarm = true end
     local f = Cur()
     if f and f.loggedOutAt then
         if f.wasRunning and time() - f.loggedOutAt < RESUME_WINDOW then

@@ -757,6 +757,32 @@ try("Nodos vistos", function()
     Nd:RefreshMinimap()
 end)
 
+-- La ruta abre el contador de farmeo; la X lo cierra
+try("Ruta y farmeo", function()
+    local R, F, map, nodes, farm, farms = T.Route, T.Farm, C_Map, T.db.nodes, T.charDB.farm, T.charDB.farms
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1 end, GetMapWorldSize = function() return 1000, 1000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.5 end } end }, { __index = map })
+    local list = {}
+    for i = 1, 5 do list[i] = { x = i / 10, y = (i % 2) / 2 + 0.2, name = "Filón de cobre", kind = "mine", count = 1, last = 1 } end
+    T.db.nodes, T.charDB.farm, T.charDB.farms = { [1] = list, [2] = {} }, nil, {}
+    R:Stop(); assert(T.settings.routeFarm == true, "encendido de serie")
+    R:Start(2); assert(not F:IsActive(), "sin ruta no empieza")
+    R:Start(1); assert(F:IsRunning() and F:Current().auto, "empieza sola")
+    F:Pause(); R:SetFilter("mine"); assert(not F:IsRunning(), "cambiar el filtro no la reanuda")
+    R:Stop(); assert(F:IsActive(), "quitar la ruta no la termina")
+    R:Start(1); assert(F:IsRunning(), "otra ruta la reanuda")
+    F:Current().acc = 600; F:Close()
+    assert(not F:IsActive() and #T.charDB.farms == 1 and T.settings.routeFarm == false, "la X la guarda y lo apaga")
+    R:Stop(); R:Start(1); assert(not F:IsActive(), "ya no se abre")
+    F:Start(); F:Close(); assert(F:IsRunning() and F:Current().hidden, "la tuya sigue contando")
+    T.UI:UpdateTracker(); F:Stop(); assert(#T.charDB.farms == 2, "se guarda")
+    T.settings.routeFarm = true; R:Stop(); R:Start(1); F:Close(); assert(not F:IsActive() and #T.charDB.farms == 2, "menos de un minuto no se guarda")
+    T.settings.routeFarm = true; T.settings.farmTrackerHidden = true
+    R:Stop(); R:Start(1); assert(not F:IsActive(), "con el contador oculto no empieza"); T.settings.farmTrackerHidden = nil
+    R:Stop(); R:SetFilter("all")
+    C_Map, T.db.nodes, T.charDB.farm, T.charDB.farms = map, nodes, farm, farms
+end)
+
 -- Buscador: en qué zonas sale más un nodo
 try("Dónde sale", function()
     local S, saved, map = T.Spawns, T.db.nodes, C_Map

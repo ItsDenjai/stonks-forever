@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.26
+--------------------------------------------------------------
+- Marking a route now opens the farming counter by itself: it starts a session, or resumes the one you have paused. Removing the route doesn't finish it. You can turn this off in "Nodes and routes".
+- The counter has an X to close it. If a route opened it, the session is saved and routes stop opening it. If you started the session yourself, it only leaves the screen and keeps counting.
+
+--------------------------------------------------------------
  v0.3.25
 --------------------------------------------------------------
 - New: search in "Nodes and routes". Type an ore or a herb and you'll see which zones have the most of it, with the percentage of its spawn points in each one, how many there are and how many times you've gathered it. Click to see the zone on the map. Also with /sf where iron.

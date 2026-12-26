@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.26
+--------------------------------------------------------------
+- Al marcar una ruta se abre solo el contador de farmeo: empieza una sesión, o sigue la que tengas en pausa. Quitar la ruta no la termina. Se puede apagar en «Nodos y rutas».
+- El contador tiene una X para cerrarlo. Si lo abrió una ruta, guarda la sesión y las rutas dejan de abrirlo. Si empezaste tú la sesión, solo lo quita de la pantalla y sigue contando.
+
+--------------------------------------------------------------
  v0.3.25
 --------------------------------------------------------------
 - Nuevo: buscador en «Nodos y rutas». Escribe un mineral o una planta y verás en qué zonas sale más, con el porcentaje de sus puntos de aparición que hay en cada una, cuántos son y cuántas veces lo has recolectado tú. Con un clic ves la zona en el mapa. También con /sf donde hierro.

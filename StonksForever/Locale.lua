@@ -786,6 +786,12 @@ local EN = {
     ["Solo con tus recolectas: no hay datos generales."] = "Only from what you've gathered: no general data.",
     ["%d puntos conocidos, según Wowhead."] = "%d known spots, from Wowhead.",
     ["  /sf donde <mineral o planta>  - en qué zonas sale más"] = "  /sf where <ore or herb>  - which zones have the most",
+    ["las rutas ya no abrirán el contador de farmeo. Puedes volver a activarlo en Nodos y rutas."] = "routes won't open the farming counter any more. You can turn it back on in Nodes and routes.",
+    ["contador oculto; la sesión sigue en marcha. Para volver a verlo, usa el menú del botón del minimapa."] = "counter hidden; the session is still running. To see it again, use the minimap button menu.",
+    ["Termina y guarda la sesión, y las rutas dejan de abrir el contador."] = "Finishes and saves the session, and routes stop opening the counter.",
+    ["Quita el contador de la pantalla. La sesión sigue en marcha."] = "Takes the counter off the screen. The session keeps running.",
+    ["Abrir el contador de farmeo con la ruta"] = "Open the farming counter with the route",
+    ["Al marcar una ruta empieza una sesión de farmeo, o sigue la que tengas en pausa. Quitar la ruta no la termina."] = "Marking a route starts a farming session, or resumes the one you have paused. Removing the route doesn't finish it.",
 }
 
 local LANGS = { es = true, en = true }

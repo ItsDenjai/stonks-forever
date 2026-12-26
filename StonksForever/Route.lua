@@ -144,8 +144,10 @@ function R:Start(mapID)
     end
     local stops = {}
     for i = 1, #order do stops[i] = pts[order[(first + i - 2) % #order + 1]] end
+    local new = not self.route   -- cambiar el filtro rehace la ruta, pero no es una nueva
     self.route = { map = mapID, w = w, h = h, stops = stops, at = 1, length = length }
     self:Changed()
+    if new and T.Farm then T.Farm:OnRoute() end
     return true
 end
 
