@@ -719,6 +719,44 @@ try("Tooltip del círculo", function()
     assert(times == 2, "el filón de verdad: " .. times)
 end)
 
+-- Al pasar el ratón por un nodo, su círculo se pone verde hasta recolectarlo o pasar de largo
+try("Nodos vistos", function()
+    local Nd, map, saved, G, left = T.Nodes, C_Map, T.db.nodes, GameTooltip, _G.GameTooltipTextLeft1
+    local realGet, cursor, plus = GetTime, GetCursorPosition, 0
+    local over, text, mx, my, px, py = true, nil, 0, 0, 0.5, 0.5
+    GetTime = function() return realGet() + plus end
+    GetCursorPosition = function() return 50 + mx, 50 + my end   -- el centro del minimapa simulado es 50, 50
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1 end, GetMapWorldSize = function() return 1000, 1000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return px, py end } end }, { __index = map })
+    rawset(Minimap, "IsMouseOver", function() return over end)
+    _G.GameTooltipTextLeft1 = { GetText = function() return text end }
+    G:Show()
+    local wasW = Minimap._w; Minimap._w = 466
+    -- Filón a 100 yardas al este y otro a 100 al norte; en el minimapa simulado, 1 punto = 1 yarda más o menos
+    T.db.nodes = { [1] = { { x = 0.6, y = 0.5, name = "Depósito de hierro", kind = "mine", count = 1, last = 1 },
+        { x = 0.5, y = 0.4, name = "Filón de cobre", kind = "mine", count = 1, last = 1 } } }
+    local function Go() Nd:RefreshMinimap(); Nd:SpotMinimap(); Nd:CheckSpots(); Nd:RefreshMinimap() end
+    local function Green() local out = {}; for _, p in ipairs(Nd:MiniPins()) do if p.spot then out[#out + 1] = p.node.names[1].name end end return table.concat(out, ",") end
+    Nd:RefreshMinimap(); Go(); assert(#Nd:MiniPins() == 2 and Green() == "", "sin ratón, nada: " .. #Nd:MiniPins())
+    mx, my, text = 100, 0, "Otra cosa"; Go(); assert(Green() == "", "no es un nodo")
+    text = "Orco cualquiera\n|cffffd100Depósito de hierro|r"; mx = 60; Go(); assert(Green() == "", "ratón en otro sitio")
+    mx = 104; Go(); assert(Green() == "Depósito de hierro", "verde: " .. Green())
+    text = nil; Go(); assert(Green() == "Depósito de hierro", "sigue verde al quitar el ratón")
+    px = 0.52; Go(); assert(Green() ~= "", "acercarse no lo quita")
+    px = 0.59; Go(); assert(Green() ~= ""); px = 0.55; Go(); assert(Green() == "", "de largo se quita")
+    -- Recolectado
+    px = 0.5; mx, my, text = 0, 100, "Filón de cobre"; Go(); assert(Green() == "Filón de cobre")
+    text = nil; T:Fire("NODE_GATHERED", 1, 0.5, 0.41, "mine", "Filón de cobre"); Go(); assert(Green() == "", "recolectado")
+    -- En el mundo: solo el cercano y del mismo nombre
+    over = false; Nd:SpotWorld("Filón de cobre"); Go(); assert(Green() == "", "a 100 yardas no se sabe cuál es")
+    py = 0.44; Go(); Nd:SpotWorld("Depósito de hierro"); Go(); assert(Green() == "", "otro nombre")
+    Nd:SpotWorld("Filón de cobre"); Go(); assert(Green() == "Filón de cobre", "en el mundo")
+    plus = 700; Go(); assert(Green() == "", "caduca")
+    rawset(Minimap, "IsMouseOver", nil); Minimap._w = wasW
+    GetTime, GetCursorPosition, C_Map, T.db.nodes, _G.GameTooltipTextLeft1 = realGet, cursor, map, saved, left
+    Nd:RefreshMinimap()
+end)
+
 -- Un solo círculo por sitio, con las veces de cada filón
 try("Grupos de nodos", function()
     local Nd = T.Nodes

@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.24
+--------------------------------------------------------------
+- New: hover a node, on the minimap or in the world, and that spot's circle turns green and a bit bigger on the minimap. It goes back to its color when you gather it, if you pass it by, or after 10 minutes.
+
+--------------------------------------------------------------
  v0.3.23
 --------------------------------------------------------------
 - On the minimap, the route lines stop at the edge of each circle and no longer cover the node's dot or your arrow.

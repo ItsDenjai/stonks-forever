@@ -242,6 +242,7 @@ local function AddNodeLines(tt)
     if not drops then return end
     tt.stonksNode = true
     N.lastHover = { name = text, t = GetTime() }
+    pcall(N.SpotWorld, N, text)
     tt:AddLine(" ")
     tt:AddLine("|cffffd100Stonks|r |cff40c0ffForever|r  |cff888888" .. Tr["puede dar:"] .. "|r")
     local full, n = N:FullDrops(text)
@@ -613,10 +614,10 @@ function N:RefreshMinimap()
     -- Si no te has movido ni has cambiado nada, los iconos ya están bien
     if last.map == mapID and last.x == px and last.y == py and last.zoom == zoom and last.f == facing
         and last.n == #list and last.w == w and last.sq == square and last.inside == indoors
-        and last.v == N.dataVersion and last.rot == rotate and last.look == look and last.route == N.routeVersion then return end
+        and last.v == N.dataVersion and last.rot == rotate and last.look == look and last.route == N.routeVersion and last.spots == N.spotVersion then return end
     last.map, last.x, last.y, last.zoom, last.f = mapID, px, py, zoom, facing
     last.n, last.w, last.sq, last.inside, last.v, last.rot = #list, w, square, indoors, N.dataVersion, rotate
-    last.look, last.route = look, N.routeVersion
+    last.look, last.route, last.spots = look, N.routeVersion, N.spotVersion
     local size = N:MiniSize()
 
     -- Los grupos solo cambian con los nodos, el mapa o el zoom, no al moverte
@@ -643,8 +644,19 @@ function N:RefreshMinimap()
             used = used + 1
             local pin = miniPins[used]
             if not pin then pin = GetMiniPin(); miniPins[used] = pin end
-            if pin.node ~= n or pin.look ~= look then pin.node = n; PaintRing(pin, n); pin:SetSize(size, size) end
-            pin:SetAlpha(T.Route and T.Route:Pending(mapID, n) == false and DIM or 1)
+            local spot = N:IsSpotted(mapID, n, mw, mh)
+            if pin.node ~= n or pin.look ~= look or pin.spot ~= spot then
+                pin.node, pin.spot = n, spot
+                PaintRing(pin, n)
+                if spot then
+                    pin.icon:SetTexture(RING:format(math.min(N.RING_MAX, N:RingWidth() + 1)))
+                    pin.icon:SetVertexColor(0.1, 1, 0.1, 1)
+                end
+                pin.px = spot and size * 1.3 or size
+                pin:SetSize(pin.px, pin.px)
+            end
+            pin.sx, pin.sy = dx * pxPerYard, dy * pxPerYard
+            pin:SetAlpha(not spot and T.Route and T.Route:Pending(mapID, n) == false and DIM or 1)
             pin:ClearAllPoints()
             pin:SetPoint("CENTER", Minimap, "CENTER", dx * pxPerYard, dy * pxPerYard)
             pin:SetFrameLevel(Minimap:GetFrameLevel() + 5)
@@ -657,6 +669,114 @@ function N:RefreshMinimap()
         miniPool[#miniPool + 1] = pin
     end
 end
+
+----------------------------------------------------------------------
+-- Nodos vistos: el juego no dice a los addons qué puntos hay en el minimapa, pero sí enseña su nombre
+-- al pasar el ratón. El círculo de ese sitio se pone verde hasta que lo recolectas o pasas de largo.
+----------------------------------------------------------------------
+local SPOT_SAME, SPOT_PASS, SPOT_AWAY, SPOT_TIME = 30, 60, 25, 600   -- yardas, yardas, yardas y segundos
+local spots = {}   -- { map, x, y, t, close }
+
+local function SpotsChanged() N.spotVersion = (N.spotVersion or 0) + 1 end
+
+local function Yards(s, x, y, w, h)
+    local dx, dy = (s.x - x) * w, (s.y - y) * h
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+function N:IsSpotted(mapID, n, w, h)
+    for _, s in ipairs(spots) do
+        if s.map == mapID and Yards(s, n.x, n.y, w, h) <= SPOT_SAME then return true end
+    end
+    return false
+end
+
+local function Spot(pin)
+    local mapID, n = last.map, pin.node
+    for _, s in ipairs(spots) do
+        if s.map == mapID and s.x == n.x and s.y == n.y then s.t = GetTime(); return end
+    end
+    spots[#spots + 1] = { map = mapID, x = n.x, y = n.y, t = GetTime() }
+    SpotsChanged()
+end
+
+-- Nombre de nodo que enseña el tooltip (en el minimapa puede haber varios, uno por línea), o nil
+local function TooltipNode()
+    local tt = GameTooltip
+    if not tt or not tt:IsShown() then return nil end
+    local owner = tt.GetOwner and tt:GetOwner()
+    if type(owner) == "table" and owner.node then return nil end   -- es uno de nuestros círculos
+    if (tt.GetUnit and tt:GetUnit()) or (tt.GetItem and tt:GetItem()) then return nil end
+    local line = _G.GameTooltipTextLeft1
+    local text = line and line:GetText()
+    if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then return nil end
+    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+    for name in text:gmatch("[^\r\n]+") do
+        name = name:match("^%s*(.-)%s*$")
+        if N:Drops(name) then return name end
+    end
+end
+
+-- Ratón sobre un punto del minimapa: el círculo que tenga debajo
+function N:SpotMinimap()
+    if #miniPins == 0 or not (Minimap.IsMouseOver and Minimap:IsMouseOver()) then return end
+    local name = TooltipNode()
+    if not name then return end
+    local cx, cy = Minimap:GetCenter()
+    local mx, my = GetCursorPosition()
+    local scale = Minimap:GetEffectiveScale()
+    mx, my = mx / scale - cx, my / scale - cy
+    local kind, best, bestD = N:Kind(name), nil, N:MiniSize() / 2 + 6
+    for _, pin in ipairs(miniPins) do
+        if pin.node.kind == kind then
+            local d = math.sqrt((pin.sx - mx) ^ 2 + (pin.sy - my) ^ 2)
+            if d <= bestD then best, bestD = pin, d end
+        end
+    end
+    if best then Spot(best) end
+end
+
+-- Ratón sobre un filón o hierba en el mundo: el círculo cercano donde ya has recolectado eso mismo
+function N:SpotWorld(name)
+    if #miniPins == 0 or (Minimap.IsMouseOver and Minimap:IsMouseOver()) then return end
+    local best, bestD = nil, SPOT_PASS * Minimap:GetWidth() / (2 * N:MiniView().radius)
+    for _, pin in ipairs(miniPins) do
+        for _, e in ipairs(pin.node.names) do
+            local d = math.sqrt(pin.sx ^ 2 + pin.sy ^ 2)
+            if e.name == name and d <= bestD then best, bestD = pin, d end
+        end
+    end
+    if best then Spot(best) end
+end
+
+-- Quita los que has dejado atrás o llevan demasiado tiempo
+function N:CheckSpots()
+    if #spots == 0 then return end
+    local mapID = C_Map.GetBestMapForUnit("player")
+    local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+    local w, h
+    if pos then w, h = C_Map.GetMapWorldSize(mapID) end
+    for i = #spots, 1, -1 do
+        local s, gone = spots[i], false
+        if GetTime() - s.t > SPOT_TIME then gone = true
+        elseif s.map == mapID and w and w > 0 then
+            local x, y = pos:GetXY()
+            local d = x and Yards(s, x, y, w, h)
+            if d and d <= SPOT_PASS and d < (s.close or math.huge) then s.close = d end
+            gone = d and s.close and d > s.close + SPOT_AWAY
+        end
+        if gone then table.remove(spots, i); SpotsChanged() end
+    end
+end
+
+T:Listen("NODE_GATHERED", function(mapID, x, y)
+    if #spots == 0 then return end
+    local w, h = C_Map.GetMapWorldSize(mapID)
+    if not w then return end
+    for i = #spots, 1, -1 do
+        if spots[i].map == mapID and Yards(spots[i], x, y, w, h) <= SPOT_SAME + 15 then table.remove(spots, i); SpotsChanged() end
+    end
+end)
 
 -- Casilla en el propio mapa para encender o apagar los nodos
 local function BuildMapToggle()
@@ -750,6 +870,7 @@ T:OnInit(function()
             acc = acc + elapsed
             if acc < (N.miniActive and 0.1 or 1) then return end
             acc = 0
+            if N.miniActive then pcall(N.SpotMinimap, N); pcall(N.CheckSpots, N) end
             local ok = pcall(N.RefreshMinimap, N)
             if not ok then HideMiniPins() end
         end)

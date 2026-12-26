@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.23**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
+- Versión: **0.3.24**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.22 está enviada, pendiente de aprobación. La última aprobada es la 0.3.20.
   La descripción y el «Summary» están al día con la 0.3.22 y presentan el addon también como ayuda para farmear (lo pidió Den).
@@ -80,6 +80,8 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - El borde negro va dentro de la propia textura (el color multiplica, así que el negro sigue negro).
 - Los puntos de los nodos los pinta el minimapa por debajo de cualquier marco nuestro: por eso las líneas se cortan en
   los círculos (`R:Cut`) en vez de cambiar de capa.
+- El juego no dice qué puntos de rastreo hay en el minimapa. «Nodos vistos» (0.3.24) lee el nombre del tooltip al pasar
+  el ratón y pone verde el círculo que haya debajo.
 - Den eligió el rojo para los filones; de serie son naranja y verde lima. No rellenar los círculos: tapan los nodos nuevos.
 
 ### Forma de trabajar

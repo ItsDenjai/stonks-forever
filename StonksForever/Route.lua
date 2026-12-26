@@ -513,7 +513,7 @@ local function DrawMiniLines(r, px, py, v)
         if math.abs(hx) <= rad + d and math.abs(hy) <= rad + d then discs[#discs + 1] = { hx, hy, d } end
     end
     for i, s in ipairs(r.stops) do Hole(s, i == r.at and size + 4 or size - 1) end
-    for _, pin in ipairs(N:MiniPins()) do if pin.node then Hole(pin.node, size - 1) end end
+    for _, pin in ipairs(N:MiniPins()) do if pin.node then Hole(pin.node, pin.px - 1) end end
     local function Seg(x1, y1, x2, y2, thick, cr, cg, cb, a)
         x1, y1, x2, y2 = R:Clip(x1, y1, x2, y2, rad, v.square)
         if not x1 then return end

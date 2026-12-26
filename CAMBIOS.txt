@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.24
+--------------------------------------------------------------
+- Nuevo: al pasar el ratón por un nodo, en el minimapa o en el mundo, el círculo de ese sitio se pone verde y algo más grande en el minimapa. Vuelve a su color al recolectarlo, si pasas de largo o a los 10 minutos.
+
+--------------------------------------------------------------
  v0.3.23
 --------------------------------------------------------------
 - En el minimapa, las líneas de la ruta se cortan al llegar a cada círculo y ya no tapan el punto del nodo ni tu flecha.
