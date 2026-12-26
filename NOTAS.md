@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.20**. Instalada en el juego y publicada en GitHub. Subida a CurseForge el 2026-12-25.
+- Versión: **0.3.21**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.20).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.20 está enviada, pendiente de aprobación. La última aprobada es la 0.3.18.
   La descripción está al día con la 0.3.20.
@@ -73,6 +73,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - Sección propia entre Sesiones y Crafteos; las opciones de los nodos ya no están en Calidad de vida.
 - Reajuste: lo hecho no se toca; lo nuevo entra como hecho y lo pendiente se reordena desde Den hasta donde empezó
   la vuelta (`Replan`). Al acabar una vuelta cambiada se calcula entera otra vez (`NewLap`).
+- Una parada se mantiene hasta recolectarla o pasar de largo: a menos de 60 yardas y luego alejarse 25 (`Arrived`).
 - La interfaz de Den usa una fuente ancha: `Fit()` reduce la letra si un texto no cabe.
 
 ### Forma de trabajar

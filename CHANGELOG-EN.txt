@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.21
+--------------------------------------------------------------
+- The route no longer gets stuck on a stop: if you pass by it (within 60 yards) and carry on without gathering, it takes you to the next one. It stays while you're approaching or at the stop; if you gather it, it changes right away.
+
+--------------------------------------------------------------
  v0.3.20
 --------------------------------------------------------------
 - Fixed: hovering a node circle, on the map or minimap, showed the list of what it can give twice.

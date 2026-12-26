@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.21
+--------------------------------------------------------------
+- La ruta ya no se queda atascada en una parada: si pasas por ella (a menos de 60 yardas) y sigues camino sin recolectar, te lleva a la siguiente. Mientras te acercas o estás en ella, se mantiene; si la recolectas, cambia al momento.
+
+--------------------------------------------------------------
  v0.3.20
 --------------------------------------------------------------
 - Arreglado: al pasar el ratón por el círculo de un nodo, en el mapa o el minimapa, la lista de lo que puede dar salía dos veces.

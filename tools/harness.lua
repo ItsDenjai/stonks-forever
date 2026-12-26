@@ -609,9 +609,20 @@ try("Ruta", function()
         return k == "PIN_FRAME_LEVEL_MAP_HIGHLIGHT" and 2150 or 2001 end } end }
     assert(T.Nodes:PinLevel(fake, { GetFrameLevel = function() return 3 end }) - 2 > 2150, "altura de la ruta")
     assert(T.Nodes:PinLevel({}, { GetFrameLevel = function() return 3 end }) == 2013, "sin gestor de capas")
-    assert(R.route.at == 2, "la primera ya está: " .. R.route.at)
-    px, py = r.stops[4].x, r.stops[4].y; R:RefreshMini(); assert(r.at == 5, "se salta dos: " .. r.at)
-    px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 5, "lejos no avanza")
+    assert(r.at == 1, "se mantiene mientras estás en ella: " .. r.at)
+    px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 2, "te vas sin recolectar: pasa a la siguiente")
+    px, py = r.stops[4].x, r.stops[4].y; R:RefreshMini(); px, py = 0.5, 0.5; R:RefreshMini(); assert(r.at == 5, "se salta dos: " .. r.at)
+    R:RefreshMini(); assert(r.at == 5, "lejos no avanza")
+    -- Pasar de largo: cuenta a 50 yardas, no a 70 (el mapa mide 1000)
+    local s5, s6 = r.stops[5], r.stops[6]
+    local function Near(s, d) px, py = s.x + (0.5 - s.x) * d / 450, s.y + (0.5 - s.y) * d / 450; R:RefreshMini() end
+    for _, d in ipairs({ 100, 70, 100 }) do Near(s5, d) end; assert(r.at == 5, "a 70 no has ido")
+    for _, d in ipairs({ 100, 50, 60, 70 }) do Near(s5, d) end; assert(r.at == 5, "aún puedes volver")
+    Near(s5, 80); assert(r.at == 6, "de largo a 50: " .. r.at)
+    -- Recolectar pasa al momento, y al irte no se salta otra
+    Near(s6, 0); assert(r.at == 6); R:Gathered(1, s6.x, s6.y, "mine", "Oro"); assert(r.at == 7 and #r.stops == 24, "recolectada: " .. r.at)
+    Near(s6, 50); Near(s6, 200); assert(r.at == 7, "solo una: " .. r.at)
+    R:Next(-2)
     for _ = 1, 20 do R:Next() end; assert(r.at == 1, "da la vuelta: " .. r.at)
     R:Draw()
     R:CycleFilter(1); assert(R.filter == "mine" and #R.route.stops == 12, "solo filones")
@@ -621,7 +632,7 @@ try("Ruta", function()
         l = l + math.sqrt((st.X - o.X) ^ 2 + (st.Y - o.Y) ^ 2) end return l end
     local function Has(q, st) local k = 0; for _, z in ipairs(q.stops) do if z == st then k = k + 1 end end return k end
     local q = R.route
-    px, py = q.stops[1].x, q.stops[1].y; R:RefreshMini(); R:Next(); R:Next(); R:Next()
+    px, py = q.stops[1].x, q.stops[1].y; R:RefreshMini(); for _ = 1, 4 do R:Next() end
     assert(q.at == 5, "cuatro hechas: " .. q.at)
     local done, all, before = { unpack(q.stops, 1, 4) }, { unpack(q.stops) }, q.length
     R:Gathered(2, 0.5, 0.5, "mine", "Oro"); assert(#q.stops == 24, "otra zona no cuenta")

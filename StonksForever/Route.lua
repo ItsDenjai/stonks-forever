@@ -9,7 +9,9 @@ T.Route = R
 local N = T.Nodes
 
 local SAME = 45        -- yardas: sitios más juntos que esto son una sola parada
-local ARRIVE = 35      -- yardas para dar una parada por visitada
+local ARRIVE = 35      -- yardas para dar por visitada una parada de más adelante
+local PASS = 60        -- yardas: pasar así de cerca de la que toca cuenta como haber ido a mirar
+local AWAY = 25        -- yardas que te tienes que alejar para dar por hecho que sigues camino
 local LOOK_AHEAD = 4   -- si te saltas alguna, cuenta la que alcances de las siguientes
 local JUST = 120       -- segundos: parada en la que acabas de estar
 local SPEED = 11.2     -- yardas por segundo con montura del 60 %
@@ -211,6 +213,7 @@ function R:Next(k)
     local r = self.route
     if not r then return end
     local at, n = r.at + (k or 1), #r.stops
+    for _, s in ipairs(r.stops) do s.close = nil end
     if at > n and r.changed then NewLap(r, r.stops[(at - 2) % n + 1])
     else r.at = (at - 1) % n + 1 end
     self:Changed()
@@ -277,13 +280,22 @@ T:OnInit(function()
     if FILTER_NAME[s.routeFilter or ""] then R.filter = s.routeFilter end
 end)
 
--- ¿Has llegado a la siguiente parada (o a una de las de después)?
+-- ¿Has pasado por la parada que toca (o por una de las de después)?
+-- La parada se mantiene mientras te acercas o estás en ella. Si la recolectas, Gathered pasa a la
+-- siguiente; si te alejas sin recolectar (no estaba, o no la querías), se pasa aquí.
 function R:Arrived(px, py)
     local r = self.route
     for k = 0, math.min(LOOK_AHEAD, #r.stops - 1) - 1 do
         local s = r.stops[(r.at + k - 1) % #r.stops + 1]
         local dx, dy = s.X - px * r.w, s.Y - py * r.h
-        if dx * dx + dy * dy <= ARRIVE * ARRIVE then s.seen = GetTime(); self:Next(k + 1); return true end
+        local d = math.sqrt(dx * dx + dy * dy)
+        -- La que toca cuenta aunque pases algo lejos; las siguientes, solo si has estado en ellas
+        if d <= (k == 0 and PASS or ARRIVE) and d < (s.close or math.huge) then s.close = d end
+        if s.close and d > s.close + AWAY then
+            s.seen = GetTime()
+            self:Next(k + 1)
+            return true
+        end
     end
     return false
 end
