@@ -3,6 +3,11 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.28
+--------------------------------------------------------------
+- Si te alejas de la parada que toca y tienes otra pendiente bastante más cerca, la ruta pasa a la más cercana y reordena el resto desde ella, sin perder ninguna. En vuelo no cambia. Se apaga con la casilla «Reajustar la ruta sobre la marcha», en «Nodos y rutas».
+
+--------------------------------------------------------------
  v0.3.27
 --------------------------------------------------------------
 - Nuevo: 8 skins para cambiar el aspecto de todas las ventanas del addon: Clásica (la de siempre), Medianoche, Esmeralda, Horda, Alianza, Cuero, Arcana y Carbón. Se eligen con el botón «Skin», abajo en el panel, y cambian al momento. También con /sf skin.

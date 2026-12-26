@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.27**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
+- Versión: **0.3.28**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.22 está enviada, pendiente de aprobación. La última aprobada es la 0.3.20.
   La descripción y el «Summary» están al día con la 0.3.22 y presentan el addon también como ayuda para farmear (lo pidió Den).
@@ -101,6 +101,10 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - La Clásica es el aspecto de siempre. Verde/rojo (ganar/perder) y las gráficas no cambian con la skin.
 - Se quedan como las del juego: cruces de cerrar, cajas de texto, barras de desplazamiento y botones del mapa del mundo.
 - Texturas: `tools/make_skins.py`.
+
+### Alejarse de la ruta (0.3.28)
+- `R:Strayed`: si te alejas 150 yardas de lo más cerca que has estado de la parada que toca, y hay otra pendiente
+  al 60 % de esa distancia o menos, pasa a la más cercana y reordena el resto. No en vuelo ni muerto. Ajuste `routeAdapt`.
 
 ### Forma de trabajar
 - Se habla con Den en español. El addon va en español e inglés.

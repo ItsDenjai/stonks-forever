@@ -2753,8 +2753,8 @@ function UI:BuildNodes(p)
     nodes.status:SetWidth(OPT_W - 16); nodes.status:SetWordWrap(true)
     OptCheck(p, 4, -308, "routeMini", Tr["Dibujar la ruta en el minimapa"],
         Tr["Las líneas de la ruta que tienes cerca salen también en el minimapa. La marca de la siguiente parada sale siempre."])
-    OptCheck(p, 4, -332, "routeAdapt", Tr["Reajustar la ruta al recolectar"],
-        Tr["Si recolectas algo que no estaba en la ruta, se añade y lo que queda se reordena desde donde estás. Si era una parada de más adelante, cuenta como hecha."])
+    OptCheck(p, 4, -332, "routeAdapt", Tr["Reajustar la ruta sobre la marcha"],
+        Tr["Si recolectas algo que no estaba en la ruta, se añade y lo que queda se reordena desde donde estás. Si era una parada de más adelante, cuenta como hecha. Y si te alejas de la parada que toca, pasa a la más cercana."])
     OptCheck(p, 4, -356, "routeFarm", Tr["Abrir el contador de farmeo con la ruta"],
         Tr["Al marcar una ruta empieza una sesión de farmeo, o sigue la que tengas en pausa. Quitar la ruta no la termina."])
     local note = Text(p, "GameFontDisableSmall"); note:SetPoint("TOPLEFT", 8, -384)

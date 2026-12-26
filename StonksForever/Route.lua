@@ -13,6 +13,8 @@ local ARRIVE = 35      -- yardas para dar por visitada una parada de más adelan
 local PASS = 60        -- yardas: pasar así de cerca de la que toca cuenta como haber ido a mirar
 local AWAY = 25        -- yardas que te tienes que alejar para dar por hecho que sigues camino
 local LOOK_AHEAD = 4   -- si te saltas alguna, cuenta la que alcances de las siguientes
+local STRAY = 150      -- yardas: alejarte esto de la que toca es que vas a otro sitio
+local CLOSER = 0.6     -- y se cambia a otra si está, como mucho, a esta parte de la distancia
 local JUST = 120       -- segundos: parada en la que acabas de estar
 local SPEED = 11.2     -- yardas por segundo con montura del 60 %
 local FILTERS = { "all", "mine", "herb" }
@@ -315,6 +317,33 @@ function R:Arrived(px, py)
     return false
 end
 
+-- ¿Te has ido hacia otro lado? Si te alejas de la que toca y hay otra pendiente bastante más cerca,
+-- se va a la más cercana y lo que queda se reordena desde ella. No se pierde ninguna parada.
+function R:Strayed(px, py)
+    local r = self.route
+    if T.settings.routeAdapt == false then return false end
+    if UnitOnTaxi and UnitOnTaxi("player") or UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
+    local me, goal = { X = px * r.w, Y = py * r.h }, r.stops[r.at]
+    local d = Dist(goal, me)
+    if r.goal ~= goal then r.goal, r.nearest = goal, d end
+    if d < r.nearest then r.nearest = d end
+    if d < r.nearest + STRAY then return false end
+    local near, nd
+    for i = r.at + 1, #r.stops do
+        local k = Dist(r.stops[i], me)
+        if not nd or k < nd then near, nd = i, k end
+    end
+    if not near or nd > d * CLOSER then return false end
+    local s = table.remove(r.stops, near)
+    table.insert(r.stops, r.at, s)
+    for _, q in ipairs(r.stops) do q.close = nil end
+    r.at = r.at + 1
+    Replan(r, s.X, s.Y)
+    r.at, r.changed = r.at - 1, true
+    self:Changed()
+    return true
+end
+
 ----------------------------------------------------------------------
 -- Mapa del mundo
 ----------------------------------------------------------------------
@@ -543,7 +572,7 @@ function R:RefreshMini()
     local r = self.route
     local px, py
     if r then px, py = PlayerPos(r.map) end
-    if px and self:Arrived(px, py) then r = self.route end
+    if px and (self:Arrived(px, py) or self:Strayed(px, py)) then r = self.route end
     self:Guide(px, py)
     local v = px and Minimap and Minimap:IsVisible() and N:MiniView()
     if not v then HideMiniLines(); if mark then mark:Hide() end return end

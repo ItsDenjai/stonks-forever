@@ -757,6 +757,37 @@ try("Nodos vistos", function()
     Nd:RefreshMinimap()
 end)
 
+-- Alejarse de la parada que toca: a la pendiente más cercana, sin perder ninguna
+try("Ruta: alejarse", function()
+    local R, map, nodes, taxi = T.Route, C_Map, T.db.nodes, UnitOnTaxi
+    local px, py = 0.1, 0.1
+    C_Map = setmetatable({ GetBestMapForUnit = function() return 1 end, GetMapWorldSize = function() return 2000, 2000 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return px, py end } end }, { __index = map })
+    local list = {}
+    for _, p in ipairs({ { 0.1, 0.1 }, { 0.5, 0.1 }, { 0.9, 0.1 }, { 0.9, 0.5 }, { 0.9, 0.9 }, { 0.5, 0.9 }, { 0.1, 0.9 }, { 0.1, 0.5 } }) do
+        list[#list + 1] = { x = p[1], y = p[2], name = "Filón de cobre", kind = "mine", count = 1, last = 1 } end
+    T.db.nodes = { [1] = list }
+    local function Go(x, y) local x0, y0 = px, py
+        for i = 1, 40 do px, py = x0 + (x - x0) * i / 40, y0 + (y - y0) * i / 40; R:RefreshMini() end end
+    R:Start(1); local r = R.route; R:Next(); local goal = r.stops[2]
+    local all = { unpack(r.stops) }
+    Go(goal.x, goal.y); assert(r.at == 2 and r.stops[2] == goal, "de camino no cambia")
+    px, py = 0.1, 0.1; R:Next(-1); R:Next(); r.goal = nil; R:RefreshMini()
+    -- Hacia la esquina contraria
+    Go(0.17, 0.17); assert(r.stops[r.at] == goal, "un rodeo corto no cambia")
+    UnitOnTaxi = function() return true end; Go(0.8, 0.8); assert(r.stops[r.at] == goal, "volando no cambia"); UnitOnTaxi = nil
+    T.settings.routeAdapt = false; R:RefreshMini(); assert(r.stops[r.at] == goal, "apagado no cambia"); T.settings.routeAdapt = true
+    R:RefreshMini(); local s = r.stops[r.at]
+    assert(s.x == 0.9 and s.y == 0.9 and r.at == 2 and r.changed, "a la más cercana")
+    assert(#r.stops == 8 and r.stops[1] == all[1], "lo hecho no se toca")
+    for _, a in ipairs(all) do local k = 0; for _, b in ipairs(r.stops) do if a == b then k = k + 1 end end; assert(k == 1, "ninguna se pierde ni se repite") end
+    local q = r.stops[3]; assert(math.abs(q.x - s.x) + math.abs(q.y - s.y) < 0.41, "sigue por una de al lado")
+    R:RefreshMini(); assert(r.stops[r.at] == s, "no salta de una a otra")
+    r.at = 8; r.goal = nil; Go(0.5, 0.5); Go(0.1, 0.9); assert(#r.stops == 8, "con una sola pendiente no falla")
+    R:Stop(); T.charDB.farm = nil
+    C_Map, T.db.nodes, UnitOnTaxi = map, nodes, taxi
+end)
+
 -- Skins: todas se ponen con todas las secciones abiertas, y la Clásica deja todo como estaba
 try("Skins", function()
     local S = T.Skin

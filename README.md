@@ -23,7 +23,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 - Vender la basura y los verdes, reparar y saqueo rápido.
 - Colores en las bolsas según lo que conviene hacer con cada objeto y aviso de bolsas casi llenas.
 - Los nodos que recolectas, marcados en el mapa y en el minimapa, con el color y el grosor que elijas.
-- **Hacer ruta:** un botón en el mapa que une tus nodos de la zona en la vuelta más corta y te guía de uno a otro, también en el minimapa. Si recolectas algo que no estaba en ella, se reajusta.
+- **Hacer ruta:** un botón en el mapa que une tus nodos de la zona en la vuelta más corta y te guía de uno a otro, también en el minimapa. Si recolectas algo que no estaba en ella o te vas hacia otro lado, se reajusta.
 - **Dónde sale:** busca un mineral o una planta y mira en qué zonas aparece más.
 
 **Stonks Desktop** (app de Windows, no necesita instalación)
@@ -32,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.28:** si te alejas de la parada que toca, la ruta se recalcula desde el nodo pendiente más cercano.
 - **0.3.27:** 8 skins para cambiar el aspecto de todas las ventanas, con el botón «Skin» del panel.
 - **0.3.26:** al marcar una ruta se abre solo el contador de farmeo, y ahora tiene una X para cerrarlo.
 - **0.3.25:** buscador en «Nodos y rutas»: en qué zonas sale más cada mineral o planta.

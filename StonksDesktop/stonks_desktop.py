@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, urlparse
 
 from historial import Backups, History, data_dir, game_running, move_old_config
 
-VERSION = "0.3.27"
+VERSION = "0.3.28"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = data_dir()
 CONFIG = os.path.join(DATA, "config.json")
