@@ -1096,3 +1096,105 @@ T:OnInit(function()
     end
     T:On("MAIL_INBOX_UPDATE", ScanMail)
 end)
+
+----------------------------------------------------------------------
+-- Datos de antes de la 0.3.30: se guardaban solo con el nombre, así que los personajes que se
+-- llaman igual los compartían. No se puede saber de quién es cada cosa: se le pregunta al jugador.
+----------------------------------------------------------------------
+-- Une src en dst: suma los números y junta las tablas
+local function Sum(dst, src)
+    for k, v in pairs(src or {}) do
+        if type(v) == "table" then
+            if type(dst[k]) ~= "table" then dst[k] = {} end
+            Sum(dst[k], v)
+        elseif type(v) == "number" and type(dst[k]) == "number" then dst[k] = dst[k] + v
+        elseif dst[k] == nil then dst[k] = v end
+    end
+end
+
+local function Fill(dst, src)
+    for k, v in pairs(src or {}) do if dst[k] == nil then dst[k] = v end end
+end
+
+-- Los datos antiguos con el nombre de este personaje, si quedan
+function L:OldData()
+    local old = T.OldCharKey()
+    if old == T.CharKey() then return nil end
+    return T.db.chars[old], old
+end
+
+-- Pasa los datos antiguos a este personaje, sin perder lo que ya lleve apuntado con su apellido
+function L:ClaimOldData()
+    local o, oldKey = self:OldData()
+    if not o then return false end
+    local c, ck = T.charDB, T.CharKey()
+    for _, k in ipairs({ "days", "gold", "learned", "gathered", "looted", "ahMailSeen", "zones", "records", "farms", "ahlog" }) do
+        c[k] = c[k] or {}
+    end
+    Sum(c.days, o.days)
+    for name, z in pairs(o.zones or {}) do
+        local mine = c.zones[name]
+        if mine then
+            local last = math.max(mine.last or 0, z.last or 0)
+            Sum(mine, z); mine.last = last
+        else c.zones[name] = z end
+    end
+    for _, k in ipairs({ "gold", "learned", "gathered", "looted", "ahMailSeen" }) do Fill(c[k], o[k]) end
+
+    local r, q = c.records, o.records or {}
+    r.lifeInc, r.lifeExp = (r.lifeInc or 0) + (q.lifeInc or 0), (r.lifeExp or 0) + (q.lifeExp or 0)
+    for _, k in ipairs({ "bigIn", "bigOut", "maxGold" }) do
+        if q[k] and (not r[k] or q[k].v > r[k].v) then r[k] = q[k] end
+    end
+    if q.firstDay and (not r.firstDay or q.firstDay < r.firstDay) then r.firstDay = q.firstDay end
+
+    -- La subasta va de lo antiguo a lo nuevo; las sesiones de farmeo, al revés
+    local log = {}
+    for _, e in ipairs(o.ahlog or {}) do log[#log + 1] = e end
+    for _, e in ipairs(c.ahlog) do log[#log + 1] = e end
+    while #log > MAX_LOG do table.remove(log, 1) end
+    c.ahlog = log
+    for _, f in ipairs(o.farms or {}) do c.farms[#c.farms + 1] = f end
+    if not c.farm then c.farm = o.farm end
+
+    -- El oro, las bolsas, el nivel y la clase son los de ahora. El banco, hasta que lo abra.
+    if o.inv and o.inv.bank and not (c.inv and c.inv.bank) then
+        c.inv = c.inv or {}
+        c.inv.bank, c.inv.bankAt = o.inv.bank, o.inv.bankAt
+    end
+
+    local sr = T.db.statRecords
+    if sr and sr[oldKey] then sr[ck], sr[oldKey] = sr[oldKey], nil end
+    T.db.chars[oldKey] = nil
+    if T.settings.charFilter == oldKey then T.settings.charFilter = ck end
+    T.Recipes:Rebuild()
+    T:Fire("LEDGER_UPDATED")
+    return true
+end
+
+-- Pregunta una vez por personaje; con /sf personaje vuelve a preguntar
+function L:AskOldData(again)
+    local o, oldKey = self:OldData()
+    if not o or (not again and o.notMine and o.notMine[T.CharKey()]) then return false end
+    StaticPopupDialogs["STONKS_OLD_DATA"] = StaticPopupDialogs["STONKS_OLD_DATA"] or {
+        text = Tr["Stonks Forever ya distingue a los personajes por su apellido.\n\nHay datos guardados solo como «%s». ¿Los paso a %s?\n\nSi tienes varios personajes con ese nombre, están mezclados: pásalos al que más uses."],
+        button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+        OnAccept = function()
+            if L:ClaimOldData() then T:Print((Tr["datos antiguos pasados a %s."]):format(L:CharLabel(T.CharKey()))) end
+        end,
+        OnCancel = function(_, _, reason)
+            local d = L:OldData()
+            if d and reason == "clicked" then
+                d.notMine = d.notMine or {}
+                d.notMine[T.CharKey()] = true
+                T:Print(Tr["este personaje empieza de cero. Si te has equivocado, escribe |cffffd100/sf personaje|r."])
+            end
+        end,
+    }
+    StaticPopup_Show("STONKS_OLD_DATA", self:CharLabel(oldKey), self:CharLabel(T.CharKey()))
+    return true
+end
+
+T:OnInit(function()
+    if L:OldData() then C_Timer.After(5, function() L:AskOldData() end) end
+end)

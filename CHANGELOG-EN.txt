@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.30
+--------------------------------------------------------------
+- Characters are now told apart by first name and surname. Before, characters with the same first name and a different surname shared gold, balance, bags, bank, recipes and sales.
+- Existing data was saved with the first name only. When you log in, the addon asks whether it belongs to that character: say yes and it moves there; say no and the character starts from scratch, with nothing deleted. If you had several characters with the same name, their data is mixed and cannot be separated: move it to the one you play most.
+- New: /sf character asks again if you said no by mistake.
+- Stonks Desktop shows the surname too.
+
+--------------------------------------------------------------
  v0.3.29
 --------------------------------------------------------------
 - Route: if you go to a stop other than the current one, whichever it is (for example, from 1 to 39), passing by it counts it as done and the rest is recalculated from there. The ones in between stay pending; before, if you jumped a few ahead, they were counted as done.

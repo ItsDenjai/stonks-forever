@@ -3,6 +3,14 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.30
+--------------------------------------------------------------
+- Personajes: se distinguen por nombre y apellido. Antes, los que se llaman igual con distinto apellido compartían oro, balance, bolsas, banco, recetas y ventas.
+- Los datos que ya había están guardados solo con el nombre. Al entrar, el addon pregunta si son de ese personaje: si dices que sí, pasan a él; si dices que no, empieza de cero y no se borra nada. Si tenías varios con el mismo nombre están mezclados y no se pueden separar: pásalos al que más uses.
+- Nuevo: /sf personaje vuelve a hacer la pregunta si te has equivocado al decir que no.
+- Stonks Desktop muestra también el apellido.
+
+--------------------------------------------------------------
  v0.3.29
 --------------------------------------------------------------
 - Ruta: si vas a otra parada que no es la que toca, sea la que sea (por ejemplo, del 1 al 39), al pasar por ella cuenta como hecha y el resto se recalcula desde ahí. Las de en medio siguen pendientes; antes, si te adelantabas unas pocas, se daban por hechas.

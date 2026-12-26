@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.29  -  Auction & gold for WoW Forever
+  Stonks Forever v0.3.30  -  Auction & gold for WoW Forever
 ==============================================================
 
 A TSM-style addon:
@@ -16,7 +16,7 @@ A TSM-style addon:
   * Includes Stonks Desktop, a small program to see all of this on
     your PC without opening the game (its page is in Spanish).
 
-This is a test version (0.3.29): if you get a Lua error, send a
+This is a test version (0.3.30): if you get a Lua error, send a
 screenshot to whoever gave you the addon.
 
 
@@ -133,6 +133,7 @@ Commands:
   /sf nodes minimap    show or hide the nodes on the minimap
   /sf where iron       see which zones have the most of an ore or herb
   /sf skin             change the look of the windows
+  /sf character        give this character the data saved without a surname
   /sf routes           open the Nodes and routes section
   /sf route            make or clear the route through your nodes in the zone
   /sf highlight        color bag items by their recommendation

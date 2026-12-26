@@ -32,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.30:** los personajes se distinguen por nombre y apellido; antes, los que se llaman igual compartían los datos.
 - **0.3.29:** si vas a otra parada de la ruta, sea la que sea, cuenta como hecha y se recalcula desde ahí.
 - **0.3.28:** si te alejas de la parada que toca, la ruta se recalcula desde el nodo pendiente más cercano.
 - **0.3.27:** 8 skins para cambiar el aspecto de todas las ventanas, con el botón «Skin» del panel.
@@ -82,6 +83,7 @@ Al actualizar, cierra el juego del todo y vuelve a entrar: con `/reload` pueden 
 | `/sf calor` | Ver a qué horas está más barato cada objeto |
 | `/sf donde hierro` | Ver en qué zonas sale más un mineral o una planta |
 | `/sf skin` | Cambiar el aspecto de las ventanas |
+| `/sf personaje` | Pasar a este personaje los datos guardados sin apellido |
 | `/sf rutas` | Abrir la sección Nodos y rutas |
 | `/sf ruta` | Hacer o quitar la ruta por tus nodos de la zona |
 | `/sf qol` | Opciones de calidad de vida |

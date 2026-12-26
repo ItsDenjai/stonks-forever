@@ -4,11 +4,11 @@ Para retomar el proyecto sin depender de la conversación. Lo mantiene Claude: s
 al publicar cada versión, al tomar una decisión y antes de compactar.
 El detalle de cada versión está en `CAMBIOS.txt`.
 
-Última actualización: 2026-12-25
+Última actualización: 2026-12-26
 
 ## Estado actual
 
-- Versión: **0.3.29**. Instalada en el juego y publicada en GitHub y en CurseForge.
+- Versión: **0.3.30**. Instalada en el juego y publicada en GitHub. En CurseForge está la 0.3.29.
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.29 está enviada (2026-12-26), pendiente de aprobación. La última aprobada es la 0.3.22.
   La descripción y el «Summary» están al día con la 0.3.22 y presentan el addon también como ayuda para farmear (lo pidió Den).
@@ -19,6 +19,9 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 - 0.3.11: la Piedra pesada recomienda Piedrafuerte y ya no la Vara de veraplata.
 
 ### Probado solo en simulación
+- Personajes por nombre y apellido (0.3.30): clave `Nombre Apellido-Reino`; `UnitName` da el apellido como segundo valor.
+  Los datos antiguos (`Nombre-`) se quedan hasta que el jugador los asigna con la pregunta al entrar o `/sf personaje`.
+  Den tiene cuatro «Den»: su ficha antigua mezcla al menos dos.
 - Ruta en el minimapa, reajuste al recolectar y sección «Nodos y rutas» (0.3.19).
 - Un círculo por sitio y recuento de golpes (0.3.17).
 - Mapa de calor con lo más vendido y círculos con color y grosor (0.3.16). El selector de color del juego no está simulado.

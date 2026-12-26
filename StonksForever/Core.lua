@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.29"
+T.version = "0.3.30"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -100,8 +100,20 @@ function T.RealmKey()
     return (GetRealmName() or "?") .. "-" .. (UnitFactionGroup("player") or "?")
 end
 
+-- En Forever los personajes llevan apellido y el nombre solo se puede repetir: UnitName lo da
+-- como segundo valor. La clave es "Nombre Apellido-Reino" y no cambia en toda la sesión.
+local charKey
 function T.CharKey()
-    return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+    if charKey then return charKey end
+    local name, surname = (UnitNameUnmodified or UnitName)("player")
+    name = name or "?"
+    if type(surname) == "string" and not T.IsSecret(surname) and surname ~= "" then name = name .. " " .. surname end
+    return name .. "-" .. (GetRealmName() or "?")
+end
+
+-- La clave de antes de la 0.3.30, solo con el nombre
+function T.OldCharKey()
+    return ((UnitNameUnmodified or UnitName)("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
 
 local function InitDB()
@@ -115,7 +127,8 @@ local function InitDB()
     T.realmDB = StonksForeverDB.realms[rk]
     CopyDefaults({ prices = {}, lastFullScan = 0, scanCount = 0 }, T.realmDB)
 
-    local ck = T.CharKey()
+    charKey = T.CharKey()
+    local ck = charKey
     StonksForeverDB.chars[ck] = StonksForeverDB.chars[ck] or {}
     T.charDB = StonksForeverDB.chars[ck]
     CopyDefaults({ days = {}, learned = {}, money = 0, class = "", ahlog = {}, gathered = {}, looted = {}, zones = {} }, T.charDB)
@@ -300,6 +313,8 @@ SlashCmdList.STONKS = function(msg)
             for i, s in ipairs(T.Skin.LIST) do names[i] = Tr[s.name] end
             T:Print(Tr["skins: "] .. table.concat(names, ", "))
         end
+    elseif msg == "personaje" or msg == "character" then
+        if not T.Ledger:AskOldData(true) then T:Print(Tr["no hay datos antiguos que asignar a este personaje."]) end
     elseif msg == "rutas" or msg == "routes" then
         T.UI:Show("nodes")
     elseif msg == "nodos" or msg == "nodes" then
@@ -333,6 +348,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"])
             print(Tr["  /sf donde <mineral o planta>  - en qué zonas sale más"])
             print(Tr["  /sf skin  - cambiar el aspecto de las ventanas"])
+            print(Tr["  /sf personaje  - asignar a este personaje los datos guardados sin apellido"])
             print(Tr["  /sf rutas  - abrir la sección Nodos y rutas"])
             print(Tr["  /sf ruta  - hacer o quitar la ruta por tus nodos de la zona"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])

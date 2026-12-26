@@ -270,6 +270,7 @@ function daysBack(n) { const d = new Date(); d.setDate(d.getDate() - n); return 
 const sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
 function addInto(dst, src) { for (const [k, v] of Object.entries(src || {})) dst[k] = (dst[k] || 0) + (+v || 0); }
 const charName = k => k.split("-")[0];
+const charLabel = k => k.replace(/-$/, "");   // sin el guion si el reino viene vacío
 
 // ---------- datos ----------
 function chars() {
@@ -415,7 +416,7 @@ function renderCharGold() {
   const max = Math.max(1, all[0].money);
   const color = getComputedStyle(document.documentElement).getPropertyValue("--accent");
   $("charGold").innerHTML = all.map(c => `
-    <div class="cat" title="${esc(c.key)} · guardado ${ago(c.lastSave)}">
+    <div class="cat" title="${esc(charLabel(c.key))} · guardado ${ago(c.lastSave)}">
       <div class="name">${esc(charName(c.key))} <span class="muted">${esc(c.key.split("-").slice(1).join("-"))}</span></div>
       <div class="bar"><span style="width:${Math.max(1, c.money / max * 100)}%;background:${color}"></span></div>
       <div>${money(c.money)}</div>
@@ -684,7 +685,7 @@ function render() {
 
   const sel = $("charSel"), prev = state.char;
   sel.innerHTML = `<option value="all">Todos los personajes</option>` +
-    d.chars.map(c => `<option value="${esc(c.key + "|" + c.account)}">${esc(c.key)}</option>`).join("");
+    d.chars.map(c => `<option value="${esc(c.key + "|" + c.account)}">${esc(charLabel(c.key))}</option>`).join("");
   sel.value = [...sel.options].some(o => o.value === prev) ? prev : "all";
   state.char = sel.value;
 

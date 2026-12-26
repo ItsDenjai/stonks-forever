@@ -1,5 +1,5 @@
 ==============================================================
-  Stonks Forever v0.3.29  -  Subasta y oro para WoW Forever
+  Stonks Forever v0.3.30  -  Subasta y oro para WoW Forever
 ==============================================================
 
 Addon al estilo de TSM:
@@ -16,7 +16,7 @@ Addon al estilo de TSM:
   * Incluye Stonks Desktop, un programa para ver todo esto en el PC
     sin abrir el juego.
 
-Es una versión de prueba (0.3.29): si sale algún error de Lua,
+Es una versión de prueba (0.3.30): si sale algún error de Lua,
 pásale una captura a quien te dio el addon.
 
 Idioma: español o inglés. Sale en inglés si tu juego no está en
@@ -125,6 +125,7 @@ Comandos:
   /sf nodos minimapa   mostrar u ocultar los nodos en el minimapa
   /sf donde hierro     ver en qué zonas sale más un mineral o una planta
   /sf skin             cambiar el aspecto de las ventanas
+  /sf personaje        pasar a este personaje los datos guardados sin apellido
   /sf rutas            abrir la sección Nodos y rutas
   /sf ruta             hacer o quitar la ruta por tus nodos de la zona
   /sf resaltar         colorear los objetos de las bolsas según la

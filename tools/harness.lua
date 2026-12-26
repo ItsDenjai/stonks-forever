@@ -96,7 +96,7 @@ local gt = 1000
 function GetTime() gt = gt + 0.016; return gt end
 function GetLocale() return "esES" end
 function GetRealmName() return "" end
-function UnitName() return "Tester" end
+function UnitName() return "Tester", "Uno" end
 function UnitFactionGroup(u) if u == "player" then return "Horde" end return nil end
 function UnitClass() return "Guerrero", "WARRIOR" end
 function UnitLevel() return 30 end
@@ -974,8 +974,43 @@ try("Saqueo rápido", function()
     GetNumLootItems, GetLootSlotLink, GetLootSlotInfo, LootSlot, GetCVar, IsModifiedClick, GetLootSourceInfo, C_AddOns, T.ItemIDFromLink = unpack(old, 1, 9)
 end)
 
+-- Personajes con el mismo nombre y distinto apellido
+try("Apellidos", function()
+    assert(T.CharKey() == "Tester Uno-" and T.OldCharKey() == "Tester-", "clave: " .. T.CharKey())
+    local L, db, c = T.Ledger, T.db, T.charDB
+    assert(c == db.chars["Tester Uno-"] and L:CharLabel(T.CharKey()) == "Tester Uno")
+    assert(not L:AskOldData(true), "sin datos antiguos no pregunta")
+    local shown; local real = StaticPopup_Show
+    StaticPopup_Show = function(_, a, b) shown = a .. ">" .. b end
+    local day, inc = T.Today(), (c.days[T.Today()] or { inc = {} }).inc.vendor or 0
+    local life, sales, farms, money = c.records.lifeInc or 0, #c.ahlog, #(c.farms or {}), c.money
+    db.statRecords = db.statRecords or {}; db.statRecords["Tester-"] = { bestStreak = 9 }
+    db.chars["Tester-"] = { money = 5, class = "X", level = 7, gold = { [day] = 5, ["2020-01-01"] = 7 },
+        days = { [day] = { inc = { vendor = 10 }, exp = {}, loot = { [1] = 2 } }, ["2020-01-01"] = { inc = { ah = 3 }, exp = {} } },
+        ahlog = { { t = 1, kind = "sale" } }, farms = { { start = 1 } }, learned = { [99] = { name = "R", prof = "", output = 2840, yield = 1, reagents = { [2770] = 1 } } },
+        zones = { Durotar = { secs = 10, gold = 1, items = { [1] = 1 }, last = 50 } }, inv = { bank = { [1] = 3 }, bankAt = 4, bags = { [2] = 1 } },
+        records = { lifeInc = 100, maxGold = { v = 1e9, t = 1 }, firstDay = "2020-01-01" } }
+    c.zones.Durotar = { secs = 5, gold = 2, items = { [1] = 1 }, last = 60 }
+    local bank = c.inv and c.inv.bank
+    assert(L:AskOldData() and shown == "Tester>Tester Uno", "pregunta: " .. tostring(shown))
+    local pop = StaticPopupDialogs["STONKS_OLD_DATA"]
+    pop.OnCancel(nil, nil, "override"); assert(L:AskOldData(), "cerrarla no es decir que no")
+    pop.OnCancel(nil, nil, "clicked"); assert(not L:AskOldData() and L:AskOldData(true), "un no se recuerda")
+    assert(db.chars["Tester-"], "decir que no no borra nada")
+    pop.OnAccept()
+    assert(not db.chars["Tester-"] and T.charDB == c and db.chars["Tester Uno-"] == c, "pasados")
+    assert(c.days[day].inc.vendor == inc + 10 and c.days["2020-01-01"].inc.ah == 3, "días")
+    assert(c.money == money and c.class == "WARRIOR" and c.gold["2020-01-01"] == 7 and c.gold[day] ~= 5, "el oro de ahora no se toca")
+    assert(#c.ahlog == sales + 1 and c.ahlog[1].t == 1 and #c.farms == farms + 1, "subasta y sesiones")
+    local z = c.zones.Durotar; assert(z.secs == 15 and z.gold == 3 and z.items[1] == 2 and z.last == 60, "zonas")
+    assert(c.records.lifeInc == life + 100 and c.records.maxGold.v == 1e9 and c.learned[99], "récords y recetas")
+    assert(db.statRecords["Tester Uno-"].bestStreak == 9 and c.inv.bank and (bank == nil or c.inv.bank == bank), "banco")
+    assert(not L:ClaimOldData(), "solo una vez")
+    StaticPopup_Show = real; T.UI:Show("chars"); T.UI:OpenCharMenu(); T.UI:Show("balance")
+end)
+
 -- Comandos
-for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "donde hierro", "skin", "skin", "skin carbon", "skin zzz", "skin clasica", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
+for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "donde hierro", "skin", "skin", "skin carbon", "skin zzz", "skin clasica", "personaje", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)
 end
 runTimers()

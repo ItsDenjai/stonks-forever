@@ -806,6 +806,11 @@ local EN = {
     ["Haz clic en una para ponerla. Puedes mover esta ventana."] = "Click one to use it. You can move this window.",
     ["skins: "] = "skins: ",
     ["  /sf skin  - cambiar el aspecto de las ventanas"] = "  /sf skin  - change the look of the windows",
+    ["no hay datos antiguos que asignar a este personaje."] = "there is no old data to assign to this character.",
+    ["  /sf personaje  - asignar a este personaje los datos guardados sin apellido"] = "  /sf character  - give this character the data saved without a surname",
+    ["Stonks Forever ya distingue a los personajes por su apellido.\n\nHay datos guardados solo como «%s». ¿Los paso a %s?\n\nSi tienes varios personajes con ese nombre, están mezclados: pásalos al que más uses."] = "Stonks Forever now tells characters apart by their surname.\n\nThere is data saved only as \"%s\". Move it to %s?\n\nIf you have several characters with that name, their data is mixed: move it to the one you play most.",
+    ["datos antiguos pasados a %s."] = "old data moved to %s.",
+    ["este personaje empieza de cero. Si te has equivocado, escribe |cffffd100/sf personaje|r."] = "this character starts from scratch. If that was a mistake, type |cffffd100/sf character|r.",
 }
 
 local LANGS = { es = true, en = true }

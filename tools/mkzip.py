@@ -1,6 +1,6 @@
 import os, zipfile, sys
 root = sys.argv[1]
-VERSION = "0.3.29"
+VERSION = "0.3.30"
 skip_dirs = {"__pycache__"}
 skip_files = {"config.json"}
 
