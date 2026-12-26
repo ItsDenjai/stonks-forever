@@ -16,6 +16,7 @@ local function Text(parent, template, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY", template or FONT)
     fs:SetJustifyH(justify or "LEFT")
     fs:SetWordWrap(false)
+    if template and template:find("^GameFontNormal") then T.Skin:Title(fs) end
     return fs
 end
 
@@ -29,14 +30,10 @@ local function Fit(fs, max)
     return fs
 end
 
-local function Panel(parent, r, g, b, a)
+-- Los colores son los de la skin Clásica; las demás ponen los suyos según el tipo ("win", "inset" o "card")
+local function Panel(parent, r, g, b, a, kind)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    f:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1,
-    })
-    f:SetBackdropColor(r or 0.06, g or 0.06, b or 0.08, a or 0.92)
-    f:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-    return f
+    return T.Skin:Panel(f, kind or parent == UIParent and "win" or "inset", { r, g, b, a })
 end
 
 local function Button(parent, label, width, onClick)
@@ -44,6 +41,7 @@ local function Button(parent, label, width, onClick)
     b:SetSize(width or 90, 22)
     b:SetText(label)
     b:SetScript("OnClick", onClick)
+    T.Skin:Button(b)
     return b
 end
 
@@ -55,9 +53,9 @@ local function ProgressBar(parent, width, height)
     bar:SetSize(width, height or 16)
     bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
     bar:SetBackdropColor(0, 0, 0, 0.7)
-    bar:SetBackdropBorderColor(0.4, 0.35, 0.1, 1)
+    T.Skin:Border(bar, "sep")
     bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-    bar:SetStatusBarColor(1, 0.75, 0.1)
+    bar:SetStatusBarColor(T.Skin:Bar())
     bar:SetMinMaxValues(0, 1)
     bar:SetValue(0)
     bar.text = Text(bar, FONT, "CENTER")
@@ -70,13 +68,14 @@ local function ProgressBar(parent, width, height)
         if f then
             self.shown = self.shown + (f - self.shown) * math.min(1, elapsed * 6)
             self:SetValue(self.shown)
-            self:SetStatusBarColor(1, 0.75, 0.1)
+            self:SetStatusBarColor(T.Skin:Bar())
         else
             -- Sin dato: barra que respira mientras esperamos al servidor
             self.t = (self.t or 0) + elapsed
             self.shown = 0
             self:SetValue(1)
-            self:SetStatusBarColor(1, 0.75, 0.1, 0.25 + 0.2 * math.sin(self.t * 4))
+            local r, g, b = T.Skin:Bar()
+            self:SetStatusBarColor(r, g, b, 0.25 + 0.2 * math.sin(self.t * 4))
         end
         self.text:SetText(UI.ScanText())
     end)
@@ -114,6 +113,7 @@ local function AutoCheck(parent)
     end)
     cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
     cb:SetChecked(T.settings and T.settings.autoScan)
+    T.Skin:Check(cb)
     autoChecks[#autoChecks + 1] = cb
     return cb
 end
@@ -135,8 +135,7 @@ local function ButtonGroup(parent, items, width, onSelect)
     function group:Select(key)
         self.selected = key
         for _, b in ipairs(self.buttons) do
-            if b.key == key then b:LockHighlight(); b:GetFontString():SetTextColor(1, 0.82, 0)
-            else b:UnlockHighlight(); b:GetFontString():SetTextColor(1, 1, 1) end
+            T.Skin:Select(b, b.key == key)
         end
     end
     group.first = group.buttons[1]
@@ -172,7 +171,7 @@ local function List(parent, columns, rowH)
         local bg = row:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints(); bg:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.03 or 0)
         local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.08)
+        hl:SetAllPoints(); T.Skin:Tint(hl, 0.08)
         row.cells = {}
         for ci, c in ipairs(columns) do
             local x = c.x
@@ -260,7 +259,7 @@ function UI:BuildCharPicker(parent, anchor)
     btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     picker.btn = btn
 
-    local menu = Panel(parent, 0.06, 0.06, 0.08, 0.98)
+    local menu = Panel(parent, 0.06, 0.06, 0.08, 0.98, "win")
     menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
     menu:SetWidth(240)
     menu:SetFrameStrata("DIALOG")
@@ -293,7 +292,7 @@ function UI:OpenCharMenu()
             row:SetHeight(rowH)
             row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * rowH); row:SetPoint("RIGHT", -4, 0)
             local hl = row:CreateTexture(nil, "HIGHLIGHT")
-            hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.12)
+            hl:SetAllPoints(); T.Skin:Tint(hl, 0.12)
             row.check = Text(row, FONT); row.check:SetPoint("LEFT", 4, 0)
             row.name = Text(row, FONT); row.name:SetPoint("LEFT", 18, 0); row.name:SetWidth(120)
             row.money = Text(row, FONT, "RIGHT"); row.money:SetPoint("RIGHT", -4, 0); row.money:SetWidth(100)
@@ -353,10 +352,10 @@ local function Sidebar(parent, onSelect)
         end
         b.key = s[1]
         b.sel = b:CreateTexture(nil, "BACKGROUND")
-        b.sel:SetAllPoints(); b.sel:SetColorTexture(1, 0.82, 0, 0.12)
+        b.sel:SetAllPoints(); T.Skin:Tint(b.sel, 0.12)
         b.accent = b:CreateTexture(nil, "ARTWORK")
         b.accent:SetPoint("TOPLEFT"); b.accent:SetPoint("BOTTOMLEFT"); b.accent:SetWidth(3)
-        b.accent:SetColorTexture(1, 0.82, 0, 1)
+        T.Skin:Tint(b.accent, 1)
         local hl = b:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.06)
         b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -373,7 +372,7 @@ local function Sidebar(parent, onSelect)
         local line = bar:CreateTexture(nil, "ARTWORK")
         line:SetHeight(1)
         line:SetPoint("BOTTOMLEFT", 10, 6 + bottom * 34 + 4); line:SetPoint("BOTTOMRIGHT", -10, 6 + bottom * 34 + 4)
-        line:SetColorTexture(0.35, 0.35, 0.4, 0.9)
+        T.Skin:Tint(line, 0.9, "line")
     end
 
     function group:Select(key)
@@ -381,7 +380,7 @@ local function Sidebar(parent, onSelect)
         for _, b in ipairs(self.buttons) do
             local on = b.key == key
             b.sel:SetShown(on); b.accent:SetShown(on)
-            b.label:SetTextColor(on and 1 or 0.85, on and 0.82 or 0.85, on and 0 or 0.85)
+            if on then b.label:SetTextColor(T.Skin:Accent()) else b.label:SetTextColor(0.85, 0.85, 0.85) end
             b.icon:SetDesaturated(not on); b.icon:SetAlpha(on and 1 or 0.75)
         end
     end
@@ -452,9 +451,19 @@ local function CreateMain()
         GameTooltip:Show()
     end)
     langBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    statusText:SetWidth(W + SB - 310)
+    -- Elegir la skin
+    local skinBtn = Button(frame, "Skin", 48, function() UI:ToggleSkins() end)
+    skinBtn:SetPoint("RIGHT", langBtn, "LEFT", -6, 0)
+    skinBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Skin")
+        GameTooltip:AddLine(Tr["Cambia el aspecto de todas las ventanas de Stonks."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    skinBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    statusText:SetWidth(W + SB - 366)
 
-    local panelBar = ProgressBar(frame, W + SB - 330, 16)
+    local panelBar = ProgressBar(frame, W + SB - 386, 16)
     panelBar:SetPoint("BOTTOMLEFT", 12, 11)
     panelBar.onShow = function(scanning) statusText:SetShown(not scanning) end
 
@@ -467,6 +476,67 @@ local function CreateMain()
         pages[key] = p
     end
 end
+
+----------------------------------------------------------------------
+-- Elegir skin: una muestra de cada una; se cambia al hacer clic
+----------------------------------------------------------------------
+local skins
+
+local function BuildSkins()
+    local CW, CH, COLS = 134, 80, 4
+    local list = T.Skin.LIST
+    local f = Panel(UIParent, 0.05, 0.05, 0.07, 0.98)
+    f:SetSize(COLS * (CW + 8) + 16, math.ceil(#list / COLS) * (CH + 8) + 66)
+    f:SetPoint("CENTER", 0, -20)
+    f:SetFrameStrata("DIALOG"); f:EnableMouse(true); f:SetMovable(true); f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    _G.StonksForeverSkins = f
+    tinsert(UISpecialFrames, "StonksForeverSkins")
+    local t = Text(f, "GameFontNormalLarge"); t:SetPoint("TOPLEFT", 12, -10); t:SetText(Tr["Elige una skin"])
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
+    f.cards = {}
+    for i, s in ipairs(list) do
+        local c = CreateFrame("Button", nil, f, "BackdropTemplate")
+        c:SetSize(CW, CH)
+        c:SetPoint("TOPLEFT", 12 + (i - 1) % COLS * (CW + 8), -38 - math.floor((i - 1) / COLS) * (CH + 8))
+        T.Skin:Sample(c, s)
+        c.name = Text(c, "GameFontHighlightSmall"); c.name:SetPoint("TOPLEFT", 9, -8); c.name:SetText(Tr[s.name])
+        c.name:SetTextColor(s.accent[1], s.accent[2], s.accent[3])
+        c.used = Text(c, "GameFontHighlightSmall", "RIGHT"); c.used:SetPoint("TOPRIGHT", -8, -8); c.used:SetText(Tr["En uso"])
+        local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 2, -2); hl:SetPoint("BOTTOMRIGHT", -2, 2)
+        hl:SetColorTexture(1, 1, 1, 0.08)
+        c:SetScript("OnClick", function() T.Skin:Set(s.key) end)
+        c.skin = s
+        f.cards[i] = c
+    end
+    local note = Text(f, "GameFontDisableSmall"); note:SetPoint("BOTTOMLEFT", 12, 10)
+    note:SetText(Tr["Haz clic en una para ponerla. Puedes mover esta ventana."])
+    f:Hide()
+    return f
+end
+
+function UI:RefreshSkins()
+    if not skins then return end
+    local cur = T.Skin:Get()
+    for _, c in ipairs(skins.cards) do
+        c.used:SetShown(c.skin == cur)
+        local b = c.skin == cur and { 1, 1, 1 } or c.skin.line
+        c:SetBackdropBorderColor(b[1], b[2], b[3], 1)
+    end
+end
+
+function UI:ToggleSkins()
+    skins = skins or BuildSkins()
+    skins:SetShown(not skins:IsShown())
+    self:RefreshSkins()
+end
+
+T:Listen("SKIN_CHANGED", function()
+    UI:RefreshSkins()
+    if tabs and tabs.selected then tabs:Select(tabs.selected) end
+    if frame and frame:IsShown() then UI:Refresh() end
+end)
 
 local BUILDERS = {
     balance = "BuildBalance", loot = "BuildLoot", craft = "BuildCraft", ah = "BuildAH", tips = "BuildTips",
@@ -547,7 +617,7 @@ end
 local PERIODS = { { "session", "Sesión" }, { "today", "Hoy" }, { "7", "7 días" }, { "30", "30 días" }, { "all", "Todo" } }
 
 local function Card(parent, label, x, w)
-    local c = Panel(parent, 0.08, 0.08, 0.11, 0.95)
+    local c = Panel(parent, 0.08, 0.08, 0.11, 0.95, "card")
     c:SetSize(w, 52); c:SetPoint("TOPLEFT", x, -30)
     c.label = Text(c, "GameFontNormalSmall"); c.label:SetPoint("TOPLEFT", 8, -8); c.label:SetText(label)
     c.value = Text(c, "GameFontHighlight"); c.value:SetPoint("BOTTOMLEFT", 8, 9); c.value:SetWidth(w - 16)
@@ -1003,8 +1073,8 @@ function UI:RefreshBalance()
     FillAnalysis(bal.analysis, period, t, lootValue)
 
     -- Bordes: verde el cuadro que ha ido bien, rojo el que ha ido mal
-    local NEUTRAL = { 0.25, 0.25, 0.3 }
-    local function Border(f, c, a) f:SetBackdropBorderColor(c[1], c[2], c[3], a or 1) end
+    local NEUTRAL = nil   -- el de la skin
+    local function Border(f, c) T.Skin:Edge(f, c) end
     local G, R = { 0.3, 0.9, 0.4 }, { 0.95, 0.35, 0.35 }
     Border(bal.inc, NEUTRAL); Border(bal.exp, NEUTRAL); Border(bal.analysis, NEUTRAL)
     if t.incTotal > 0 or t.expTotal > 0 then
@@ -1579,7 +1649,7 @@ local function BuildTracker()
 
     -- Lista de lo que llevas farmeado
     tracker.sep = tracker:CreateTexture(nil, "ARTWORK")
-    tracker.sep:SetColorTexture(0.4, 0.35, 0.1, 0.6); tracker.sep:SetHeight(1)
+    T.Skin:Tint(tracker.sep, 0.6, "sep"); tracker.sep:SetHeight(1)
     tracker.sep:SetPoint("TOPLEFT", 8, -71); tracker.sep:SetPoint("TOPRIGHT", -8, -71)
     tracker.rows = {}
     for i = 1, TRACKER_ROWS + 1 do
@@ -1867,7 +1937,7 @@ end
 local function DateText(t) return t and date("%d/%m/%y", t) or "" end
 
 local function RecCard(p, label, col, row, cw)
-    local c = Panel(p, 0.06, 0.06, 0.085, 0.95)
+    local c = Panel(p, 0.06, 0.06, 0.085, 0.95, "card")
     c:SetSize(cw, 64); c:SetPoint("TOPLEFT", col * (cw + 8), -96 - row * 72)
     c.label = Text(c, "GameFontNormalSmall"); c.label:SetPoint("TOPLEFT", 9, -8); c.label:SetText(label)
     c.value = Text(c, "GameFontHighlightLarge"); c.value:SetPoint("TOPLEFT", 9, -24); c.value:SetWidth(cw - 18)
@@ -1977,7 +2047,7 @@ function UI:BuildTips(p)
     -- Cuadro de consejos
     local box = Panel(p, 0.04, 0.06, 0.05, 0.9)
     box:SetPoint("TOPLEFT", 0, 0); box:SetPoint("TOPRIGHT", 0, 0); box:SetHeight(158)
-    box:SetBackdropBorderColor(0.3, 0.9, 0.4, 1)
+    T.Skin:Edge(box, { 0.3, 0.9, 0.4 })
     local title = Text(box, "GameFontNormal"); title:SetPoint("TOPLEFT", 10, -8)
     title:SetText(Tr["Qué te renta farmear"])
     tips.text = Text(box, FONT); tips.text:SetPoint("TOPLEFT", 10, -28); tips.text:SetPoint("RIGHT", -10, 0)
@@ -2416,6 +2486,7 @@ local function OptCheck(p, x, y, key, label, tip, onChange)
         end)
         cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
+    T.Skin:Check(cb)
     cb.key = key
     p.checks = p.checks or {}
     p.checks[#p.checks + 1] = cb
@@ -2493,6 +2564,7 @@ function UI:BuildQoL(p)
         GameTooltip:Show()
     end)
     mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    T.Skin:Check(mb)
     qol.miniButton = mb
 
     -- Vista previa: lo que se vendería ahora
@@ -2619,7 +2691,7 @@ function UI:BuildNodes(p)
         local b = CreateFrame("Button", nil, p)
         b:SetSize(20, 20); b:SetPoint("TOPLEFT", x, -84)
         local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.6)
-        local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.2)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); T.Skin:Tint(hl, 0.2)
         b.ring = b:CreateTexture(nil, "ARTWORK"); b.ring:SetSize(16, 16); b.ring:SetPoint("CENTER")
         local fs = Text(b, "GameFontHighlightSmall"); fs:SetPoint("LEFT", b, "RIGHT", 4, 0); fs:SetText(label)
         b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -2947,7 +3019,7 @@ T:Listen("PRICES_UPDATED", UpdateAHButton)
 local LOG_COLORS = { good = "|cff40ff40", bad = "|cffff5050", warn = "|cffffd100" }
 
 function UI:BuildScanPanel(parent)
-    local f = Panel(parent, 0.05, 0.05, 0.07, 0.95)
+    local f = Panel(parent, 0.05, 0.05, 0.07, 0.95, "win")
     f:SetSize(300, 230)
     f:SetPoint("TOPLEFT", parent, "TOPRIGHT", 6, 0)
     f:EnableMouse(true)
@@ -2969,7 +3041,7 @@ function UI:BuildScanPanel(parent)
     bar.onShow = function(shown) f.idle:SetShown(not shown) end
 
     local sep = f:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(0.4, 0.35, 0.1, 0.6); sep:SetHeight(1)
+    T.Skin:Tint(sep, 0.6, "sep"); sep:SetHeight(1)
     sep:SetPoint("TOPLEFT", 12, -114); sep:SetPoint("TOPRIGHT", -12, -114)
     local lt = Text(f, "GameFontDisableSmall"); lt:SetPoint("TOPLEFT", 12, -120)
     lt:SetText(Tr["Registro"])
@@ -3312,11 +3384,11 @@ local function MenuRow(m, i)
     row:SetHeight(20)
     row:SetPoint("TOPLEFT", 4, -24 - (i - 1) * 20); row:SetPoint("RIGHT", -4, 0)
     local hl = row:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.14)
+    hl:SetAllPoints(); T.Skin:Tint(hl, 0.14)
     row.text = Text(row, FONT); row.text:SetPoint("LEFT", 8, 0); row.text:SetPoint("RIGHT", -6, 0)
     row.line = row:CreateTexture(nil, "ARTWORK")
     row.line:SetHeight(1); row.line:SetPoint("LEFT", 6, 0); row.line:SetPoint("RIGHT", -6, 0)
-    row.line:SetColorTexture(0.35, 0.35, 0.4, 0.9)
+    T.Skin:Tint(row.line, 0.9, "line")
     m.rows[i] = row
     return row
 end
@@ -3424,7 +3496,7 @@ local function BuildGuide()
     g:SetFrameStrata("DIALOG"); g:SetClampedToScreen(true)
     g:SetMovable(true); g:EnableMouse(true); g:RegisterForDrag("LeftButton")
     g:SetScript("OnDragStart", g.StartMoving); g:SetScript("OnDragStop", g.StopMovingOrSizing)
-    g:SetBackdropBorderColor(1, 0.82, 0, 0.8)
+    T.Skin:Edge(g, "accent")
     _G.StonksForeverGuide = g
     tinsert(UISpecialFrames, "StonksForeverGuide")
 
@@ -3474,7 +3546,7 @@ function UI:GuidePage(i)
     guide.next:SetText(i == #GUIDE and Tr["¡A por ello!"] or Tr["Siguiente"])
     guide.skip:SetShown(i < #GUIDE)
     for n, d in ipairs(guide.dots) do
-        if n == i then d:SetVertexColor(1, 0.82, 0, 1) else d:SetVertexColor(0.4, 0.4, 0.45, 1) end
+        if n == i then d:SetVertexColor(T.Skin:Accent()) else d:SetVertexColor(0.4, 0.4, 0.45, 1) end
     end
 end
 

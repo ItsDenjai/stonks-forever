@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.27
+--------------------------------------------------------------
+- Nuevo: 8 skins para cambiar el aspecto de todas las ventanas del addon: Clásica (la de siempre), Medianoche, Esmeralda, Horda, Alianza, Cuero, Arcana y Carbón. Se eligen con el botón «Skin», abajo en el panel, y cambian al momento. También con /sf skin.
+- Cierra el juego del todo al actualizar: hay archivos nuevos y con /reload pueden no cargarse.
+
+--------------------------------------------------------------
  v0.3.26
 --------------------------------------------------------------
 - Al marcar una ruta se abre solo el contador de farmeo: empieza una sesión, o sigue la que tengas en pausa. Quitar la ruta no la termina. Se puede apagar en «Nodos y rutas».

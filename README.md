@@ -32,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.27:** 8 skins para cambiar el aspecto de todas las ventanas, con el botón «Skin» del panel.
 - **0.3.26:** al marcar una ruta se abre solo el contador de farmeo, y ahora tiene una X para cerrarlo.
 - **0.3.25:** buscador en «Nodos y rutas»: en qué zonas sale más cada mineral o planta.
 - **0.3.24:** pasa el ratón por un nodo del minimapa y su círculo se pone verde.
@@ -78,6 +79,7 @@ Al actualizar, cierra el juego del todo y vuelve a entrar: con `/reload` pueden 
 | `/sf chollos` | Ver los chollos y los objetos que sigues |
 | `/sf calor` | Ver a qué horas está más barato cada objeto |
 | `/sf donde hierro` | Ver en qué zonas sale más un mineral o una planta |
+| `/sf skin` | Cambiar el aspecto de las ventanas |
 | `/sf rutas` | Abrir la sección Nodos y rutas |
 | `/sf ruta` | Hacer o quitar la ruta por tus nodos de la zona |
 | `/sf qol` | Opciones de calidad de vida |

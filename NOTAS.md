@@ -8,7 +8,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.26**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
+- Versión: **0.3.27**. Instalada en el juego y publicada en GitHub. Sin subir a CurseForge (allí, la 0.3.22).
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
 - CurseForge (proyecto 1847397): la 0.3.22 está enviada, pendiente de aprobación. La última aprobada es la 0.3.20.
   La descripción y el «Summary» están al día con la 0.3.22 y presentan el addon también como ayuda para farmear (lo pidió Den).
@@ -94,6 +94,13 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 ### Ruta y contador de farmeo (0.3.26)
 - Marcar una ruta empieza la sesión (`f.auto`) o reanuda la pausada; ajuste `routeFarm`. Quitar la ruta no la termina.
 - La X: si la abrió una ruta, guarda la sesión sin resumen y apaga `routeFarm`; si la empezaste tú, solo la oculta (`f.hidden`).
+
+### Skins (0.3.27)
+- `Skin.lua`: lista `S.LIST` (colores por skin) y piezas (`S:Panel`, `S:Button`, `S:Title`, `S:Tint`, `S:Edge`, `S:Check`).
+  Todo lo que se crea con ellas se repinta al cambiar, sin /reload. Ventanas nuevas: usar `Panel`, `Text` y `Button` de UI.lua.
+- La Clásica es el aspecto de siempre. Verde/rojo (ganar/perder) y las gráficas no cambian con la skin.
+- Se quedan como las del juego: cruces de cerrar, cajas de texto, barras de desplazamiento y botones del mapa del mundo.
+- Texturas: `tools/make_skins.py`.
 
 ### Forma de trabajar
 - Se habla con Den en español. El addon va en español e inglés.

@@ -792,6 +792,20 @@ local EN = {
     ["Quita el contador de la pantalla. La sesión sigue en marcha."] = "Takes the counter off the screen. The session keeps running.",
     ["Abrir el contador de farmeo con la ruta"] = "Open the farming counter with the route",
     ["Al marcar una ruta empieza una sesión de farmeo, o sigue la que tengas en pausa. Quitar la ruta no la termina."] = "Marking a route starts a farming session, or resumes the one you have paused. Removing the route doesn't finish it.",
+    ["Clásica"] = "Classic",
+    ["Medianoche"] = "Midnight",
+    ["Esmeralda"] = "Emerald",
+    ["Horda"] = "Horde",
+    ["Alianza"] = "Alliance",
+    ["Cuero"] = "Leather",
+    ["Arcana"] = "Arcane",
+    ["Carbón"] = "Charcoal",
+    ["Cambia el aspecto de todas las ventanas de Stonks."] = "Changes the look of every Stonks window.",
+    ["Elige una skin"] = "Choose a skin",
+    ["En uso"] = "In use",
+    ["Haz clic en una para ponerla. Puedes mover esta ventana."] = "Click one to use it. You can move this window.",
+    ["skins: "] = "skins: ",
+    ["  /sf skin  - cambiar el aspecto de las ventanas"] = "  /sf skin  - change the look of the windows",
 }
 
 local LANGS = { es = true, en = true }

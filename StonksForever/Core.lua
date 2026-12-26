@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.26"
+T.version = "0.3.27"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -290,6 +290,16 @@ SlashCmdList.STONKS = function(msg)
         T.UI:Show("nodes")
         T.UI:NodeSearchText(msg:match("^%a+%s+(.+)$"))
         T.UI:RefreshNodes()
+    elseif msg == "skin" or msg == "skins" then
+        T.UI:ToggleSkins()
+    elseif msg:match("^skin%s+%S") then
+        local key = T.Skin:Find(msg:match("^skin%s+(.+)$"))
+        if key then T.Skin:Set(key)
+        else
+            local names = {}
+            for i, s in ipairs(T.Skin.LIST) do names[i] = Tr[s.name] end
+            T:Print(Tr["skins: "] .. table.concat(names, ", "))
+        end
     elseif msg == "rutas" or msg == "routes" then
         T.UI:Show("nodes")
     elseif msg == "nodos" or msg == "nodes" then
@@ -322,6 +332,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf qol  - calidad de vida: vender basura y verdes, reparar, saqueo rápido"])
             print(Tr["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"])
             print(Tr["  /sf donde <mineral o planta>  - en qué zonas sale más"])
+            print(Tr["  /sf skin  - cambiar el aspecto de las ventanas"])
             print(Tr["  /sf rutas  - abrir la sección Nodos y rutas"])
             print(Tr["  /sf ruta  - hacer o quitar la ruta por tus nodos de la zona"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])

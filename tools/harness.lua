@@ -757,6 +757,34 @@ try("Nodos vistos", function()
     Nd:RefreshMinimap()
 end)
 
+-- Skins: todas se ponen con todas las secciones abiertas, y la Clásica deja todo como estaba
+try("Skins", function()
+    local S = T.Skin
+    assert(S:Get().key == "clasica", "de serie, la Clásica")
+    local seen = {}
+    for _, page in ipairs({ "balance", "loot", "farm", "nodes", "craft", "ah", "tips", "deals", "heat", "stats", "qol", "chars" }) do T.UI:Show(page) end
+    for _, s in ipairs(S.LIST) do
+        assert(not seen[s.key], "repetida"); seen[s.key] = true
+        assert(S:Set(s.key) and S:Get() == s, s.key)
+        assert(S:Find(s.name) == s.key and S:Find(s.name:upper()) == s.key, "buscar " .. s.key)
+    end
+    -- Un botón y un marco, ida y vuelta
+    local b, game = CreateFrame("Button"), CreateFrame("Texture"); game._kind = "Texture"
+    local color, edge
+    b.GetRegions = function() return game end; b.IsEnabled = function() return true end
+    game.SetAlpha = function(_, a) game.a = a end
+    S:Set("horda"); S:Button(b); assert(game.a == 0 and b.skinFill:IsShown(), "botón plano")
+    S:Set("clasica"); assert(game.a == 1 and not b.skinFill:IsShown(), "botón del juego")
+    local f = CreateFrame("Frame")
+    f.SetBackdropColor = function(_, r, g, bl, a) color = { r, g, bl, a } end
+    f.SetBackdropBorderColor = function(_, r) edge = r end
+    S:Panel(f, "inset", { 0.03, 0.04, 0.05, 0.9 }); assert(color[2] == 0.04 and color[4] == 0.9 and edge == 0.25, "clásica exacta")
+    S:Edge(f, { 0.3, 0.9, 0.4 }); S:Set("cuero"); assert(edge == 0.3 and color[1] == 0.07 and color[4] == 0.9, "el borde verde se mantiene")
+    S:Edge(f, nil); assert(edge == 0.42, "borde de la skin")
+    assert(not S:Set("nada") and S:Get().key == "cuero", "desconocida"); S:Set("clasica")
+    T.settings.skin = "borrada"; assert(S:Get().key == "clasica", "si ya no existe"); T.settings.skin = nil
+end)
+
 -- La ruta abre el contador de farmeo; la X lo cierra
 try("Ruta y farmeo", function()
     local R, F, map, nodes, farm, farms = T.Route, T.Farm, C_Map, T.db.nodes, T.charDB.farm, T.charDB.farms
@@ -907,7 +935,7 @@ try("Saqueo rápido", function()
 end)
 
 -- Comandos
-for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "donde hierro", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
+for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "donde hierro", "skin", "skin", "skin carbon", "skin zzz", "skin clasica", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)
 end
 runTimers()

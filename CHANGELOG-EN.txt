@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.27
+--------------------------------------------------------------
+- New: 8 skins to change the look of every window in the addon: Classic (the usual one), Midnight, Emerald, Horde, Alliance, Leather, Arcane and Charcoal. Choose one with the "Skin" button at the bottom of the panel; it changes instantly. Also with /sf skin.
+- Close the game completely when updating: there are new files, and /reload may not load them.
+
+--------------------------------------------------------------
  v0.3.26
 --------------------------------------------------------------
 - Marking a route now opens the farming counter by itself: it starts a session, or resumes the one you have paused. Removing the route doesn't finish it. You can turn this off in "Nodes and routes".

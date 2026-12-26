@@ -339,7 +339,7 @@ function M:BuildHeat(f, CELL, ROW)
     end
     -- Marco dorado: la hora de ahora
     hm.now = hm:CreateTexture(nil, "BACKGROUND"); hm.now:SetSize(CELL + 2, ROW + 2)
-    hm.now:SetColorTexture(1, 0.82, 0, 1)
+    T.Skin:Tint(hm.now, 1)
     for d = 1, 7 do
         local l = H.Text(hm, "GameFontDisableSmall"); l:SetPoint("TOPLEFT", 0, -14 - (d - 1) * ROW - 2)
         l:SetText(Tr[DAY_NAMES[d]])
