@@ -757,6 +757,29 @@ try("Nodos vistos", function()
     Nd:RefreshMinimap()
 end)
 
+-- Buscador: en qué zonas sale más un nodo
+try("Dónde sale", function()
+    local S, saved, map = T.Spawns, T.db.nodes, C_Map
+    C_Map = setmetatable({ GetMapInfo = function(m) return { name = "z" .. m } end }, { __index = map })
+    T.db.nodes = { [2548] = { { x = 0, y = 0, kind = "mine", name = "Depósito de hierro", count = 3 }, { x = 0, y = 0, kind = "mine", name = "Filón de oro", count = 1 } },
+        [1425] = { { x = 0, y = 0, kind = "mine", name = "Depósito de mitril cubierto de moco", count = 5 }, { x = 0, y = 0, kind = "mine", name = "Filón de oro", count = 3 },
+            { x = 0, y = 0, kind = "herb", name = "Planta rara", count = 2 } }, [99999] = { { x = 0, y = 0, kind = "mine", name = "Depósito de hierro", count = 1 } } }
+    local h = S:Search("HIERRO"); assert(#h == 2 and h[1].es == "Depósito de hierro" and h[2].en == "Dark Iron Deposit", "hierro: " .. #h)
+    local z, own = S:Zones(h[1])
+    assert(not own and z[1].map == 2548 and z[1].points == 187 and z[1].times == 3 and math.abs(z[1].share - 187 / h[1].total) < 1e-9, "Clarofluvial la primera")
+    assert(#z == 20 and z[20].map == 99999 and z[20].share == 0 and z[20].times == 1, "zona tuya sin datos, al final")
+    local sum = 0; for _, q in ipairs(z) do sum = sum + q.share end; assert(math.abs(sum - 1) < 1e-9, "suma 100 %")
+    assert(S:Search("iron deposit")[1] == h[1] and S:Search("filon plata")[1].en == "Silver Vein", "inglés y sin tildes")
+    local m = S:Zones(S:Search("mitril")[1]); assert(m[1].map == 1425 and m[1].times == 5, "el de moco cuenta como el normal")
+    local o = S:Search("oro")[1]; assert(o.en == "Gold Vein", "oro: " .. o.es)
+    local g; g, own = S:Zones(o); assert(own and #g == 2 and g[1].map == 1425 and g[1].share == 0.75, "solo tuyos")
+    assert(S:Search("planta rara")[1].es == "Planta rara" and #S:Search("zzz") == 0 and #S:Search("  ") == 0, "otros")
+    -- En la página
+    T.UI:Show("nodes")
+    for _, text in ipairs({ "hierro", "oro", "petrosangre", "zzz", "" }) do T.UI:NodeSearchText(text); T.UI:RefreshNodes() end
+    C_Map, T.db.nodes = map, saved; T.UI:RefreshNodes()
+end)
+
 -- Un solo círculo por sitio, con las veces de cada filón
 try("Grupos de nodos", function()
     local Nd = T.Nodes
@@ -858,7 +881,7 @@ try("Saqueo rápido", function()
 end)
 
 -- Comandos
-for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
+for _, cmd in ipairs({ "", "ayuda", "qol", "calor", "rutas", "donde hierro", "nodos", "nodos", "tooltip", "tooltip", "consejos", "auto", "auto", "xyz" }) do
     try("/sf " .. cmd, SlashCmdList.STONKS, cmd)
 end
 runTimers()

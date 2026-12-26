@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.24"
+T.version = "0.3.25"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -286,6 +286,10 @@ SlashCmdList.STONKS = function(msg)
     elseif msg == "ruta" or msg == "route" then
         local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
         if map and T.Route then T.Route:Toggle(map) end
+    elseif msg:match("^donde%s+%S") or msg:match("^where%s+%S") then
+        T.UI:Show("nodes")
+        T.UI:NodeSearchText(msg:match("^%a+%s+(.+)$"))
+        T.UI:RefreshNodes()
     elseif msg == "rutas" or msg == "routes" then
         T.UI:Show("nodes")
     elseif msg == "nodos" or msg == "nodes" then
@@ -317,6 +321,7 @@ SlashCmdList.STONKS = function(msg)
             print(Tr["  /sf resaltar  - colorear los objetos de las bolsas según la recomendación"])
             print(Tr["  /sf qol  - calidad de vida: vender basura y verdes, reparar, saqueo rápido"])
             print(Tr["  /sf nodos  - mostrar u ocultar en el mapa los nodos recolectados (/sf nodos borrar)"])
+            print(Tr["  /sf donde <mineral o planta>  - en qué zonas sale más"])
             print(Tr["  /sf rutas  - abrir la sección Nodos y rutas"])
             print(Tr["  /sf ruta  - hacer o quitar la ruta por tus nodos de la zona"])
             print(Tr["  /sf crafteos  - ver qué crafteos dan beneficio"])

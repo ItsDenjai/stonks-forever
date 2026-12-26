@@ -2676,18 +2676,94 @@ function UI:BuildNodes(p)
 
     -- Zonas
     local t3 = Text(p, "GameFontNormal"); t3:SetPoint("TOPLEFT", OPT_W + 20, -4); t3:SetText(Tr["Zonas donde has recolectado"])
+    nodes.zonesTitle = t3; t3:SetWidth(400)
+    nodes.edit = CreateFrame("EditBox", nil, p, "SearchBoxTemplate")
+    nodes.edit:SetSize(278, 22); nodes.edit:SetPoint("TOPLEFT", OPT_W + 24, -22); nodes.edit:SetAutoFocus(false)
+    if nodes.edit.Instructions then nodes.edit.Instructions:SetText(Tr["Busca un mineral o una planta"]) end
+    local typed = 0
+    nodes.edit:HookScript("OnTextChanged", function()
+        typed = typed + 1
+        local mine = typed
+        C_Timer.After(0.15, function()
+            if mine == typed and UI.page == "nodes" then nodes.pick = 1; UI:RefreshNodes() end
+        end)
+    end)
+    nodes.edit:HookScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    -- Si encajan varios nodos (hierro y Hierro Negro), pasa de uno a otro
+    nodes.other = Button(p, "", 104, function() nodes.pick = (nodes.pick or 1) + 1; UI:RefreshNodes() end)
+    nodes.other:SetPoint("LEFT", nodes.edit, "RIGHT", 6, 0)
     nodes.list = List(p, {
         { title = Tr["Zona"], x = 4, w = 170 },
         { title = Tr["Filones"], x = 176, w = 62, justify = "RIGHT" },
         { title = Tr["Hierbas"], x = 240, w = 62, justify = "RIGHT" },
         { title = Tr["Veces"], x = 304, w = 66, justify = "RIGHT" },
     })
-    nodes.list.box:SetPoint("TOPLEFT", OPT_W + 16, -22); nodes.list.box:SetPoint("BOTTOMRIGHT", 0, 26)
+    nodes.list.box:SetPoint("TOPLEFT", OPT_W + 16, -50); nodes.list.box:SetPoint("BOTTOMRIGHT", 0, 26)
+    nodes.found = List(p, {
+        { title = Tr["Zona"], x = 4, w = 170 },
+        { title = Tr["Aparición"], x = 176, w = 70, justify = "RIGHT" },
+        { title = Tr["Puntos"], x = 248, w = 56, justify = "RIGHT" },
+        { title = Tr["Tú"], x = 306, w = 64, justify = "RIGHT" },
+    })
+    nodes.found.box:SetPoint("TOPLEFT", OPT_W + 16, -50); nodes.found.box:SetPoint("BOTTOMRIGHT", 0, 26)
+    nodes.none = Text(nodes.found.box, "GameFontDisable", "CENTER")
+    nodes.none:SetPoint("CENTER"); nodes.none:SetWidth(280); nodes.none:SetWordWrap(true)
     nodes.empty = Text(nodes.list.box, "GameFontDisable", "CENTER")
     nodes.empty:SetPoint("CENTER"); nodes.empty:SetWidth(280); nodes.empty:SetWordWrap(true)
     nodes.empty:SetText(Tr["Aún no has recolectado nada. Pica un filón o recoge una hierba y saldrá aquí."])
     local foot = Text(p, "GameFontDisableSmall"); foot:SetPoint("BOTTOMLEFT", OPT_W + 20, 8)
-    foot:SetText(Tr["Haz clic en una zona para verla en el mapa."])
+    foot:SetWidth(390); nodes.foot = foot
+end
+
+local function FoundTip(row)
+    local z = row.found
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(z.name)
+    if z.points > 0 then
+        GameTooltip:AddLine((Tr["%d de los %d puntos conocidos de este nodo están aquí."]):format(z.points, row.total), 1, 1, 1, true)
+    end
+    if z.times > 0 then GameTooltip:AddLine((Tr["Lo has recolectado aquí %d veces."]):format(z.times), 1, 1, 1, true) end
+    GameTooltip:AddLine(Tr["Clic: ver la zona en el mapa."], 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+end
+
+function UI:NodeSearchText(text) nodes.edit:SetText(text); nodes.pick = 1 end
+
+-- Buscador: en qué zonas sale más un mineral o una planta. Devuelve false si no se busca nada.
+function UI:RefreshNodeSearch(here)
+    local text = nodes.edit:GetText() or ""
+    local searching = text:find("%S") ~= nil
+    nodes.list.box:SetShown(not searching); nodes.found.box:SetShown(searching)
+    nodes.other:Hide()
+    if not searching then
+        nodes.zonesTitle:SetText(Tr["Zonas donde has recolectado"])
+        nodes.foot:SetText(Tr["Haz clic en una zona para verla en el mapa."])
+        return false
+    end
+    local S = T.Spawns
+    local hits = S:Search(text)
+    local pick = #hits > 0 and ((nodes.pick or 1) - 1) % #hits + 1 or 0
+    local e = hits[pick]
+    local zones, own = {}, false
+    if e then zones, own = S:Zones(e) end
+    nodes.zonesTitle:SetText(e and (Tr["Dónde sale: %s"]):format(S:Name(e)) or Tr["Dónde sale"])
+    nodes.other:SetShown(#hits > 1)
+    nodes.other:SetText((Tr["Otro (%d/%d)"]):format(pick, #hits))
+    nodes.none:SetShown(#zones == 0)
+    nodes.none:SetText(e and Tr["Aún no hay datos de este nodo. Saldrán las zonas donde lo recolectes."]
+        or Tr["Ningún mineral ni planta se llama así."])
+    nodes.foot:SetText(#zones == 0 and "" or own and Tr["Solo con tus recolectas: no hay datos generales."]
+        or (Tr["%d puntos conocidos, según Wowhead."]):format(e.total))
+    nodes.found:SetData(zones, function(row, z)
+        row.zone, row.found, row.total = z.map, z, e.total
+        row:SetScript("OnClick", ZoneClick); row:SetScript("OnEnter", FoundTip)
+        row.cells[1]:SetText(z.map == here and ("|cffffd100" .. z.name .. "|r") or z.name)
+        local pct = z.share * 100
+        row.cells[2]:SetText(pct == 0 and "-" or pct < 1 and "<1%" or ("%d%%"):format(math.floor(pct + 0.5)))
+        row.cells[3]:SetText(z.points > 0 and z.points or "-")
+        row.cells[4]:SetText(z.times > 0 and z.times or "-")
+    end)
+    return true
 end
 
 function UI:RefreshNodes()
@@ -2721,6 +2797,7 @@ function UI:RefreshNodes()
     end
 
     local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    if self:RefreshNodeSearch(here) then return end
     nodes.empty:SetShown(#zones == 0)
     nodes.list:SetData(zones, function(row, z)
         row.zone, row.zoneName = z.map, z.name

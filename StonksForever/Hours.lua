@@ -175,6 +175,7 @@ for plain, list in pairs({ a = "áàâäÁÀÂÄ", e = "éèêëÉÈÊË", i = "
     for ch in list:gmatch("[\194-\244][\128-\191]*") do PLAIN[ch] = plain end
 end
 local function Fold(s) return (s:gsub("[\194-\244][\128-\191]*", PLAIN):lower()) end
+T.Fold = Fold
 
 local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local known = {}   -- [id] = { name, quality, texto para buscar }

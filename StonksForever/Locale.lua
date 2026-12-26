@@ -772,6 +772,20 @@ local EN = {
     ["ruta reajustada: %s se añade a la vuelta."] = "route adjusted: %s added to the loop.",
     ["  /sf rutas  - abrir la sección Nodos y rutas"] = "  /sf routes  - open the Nodes and routes section",
     ["Tamaño en el minimapa"] = "Size on the minimap",
+    ["Busca un mineral o una planta"] = "Search for an ore or a herb",
+    ["Aparición"] = "Share",
+    ["Puntos"] = "Spots",
+    ["Tú"] = "You",
+    ["%d de los %d puntos conocidos de este nodo están aquí."] = "%d of the %d known spots of this node are here.",
+    ["Lo has recolectado aquí %d veces."] = "You've gathered it here %d times.",
+    ["Dónde sale: %s"] = "Where to find: %s",
+    ["Dónde sale"] = "Where to find",
+    ["Otro (%d/%d)"] = "Other (%d/%d)",
+    ["Aún no hay datos de este nodo. Saldrán las zonas donde lo recolectes."] = "No data for this node yet. The zones where you gather it will show up here.",
+    ["Ningún mineral ni planta se llama así."] = "No ore or herb has that name.",
+    ["Solo con tus recolectas: no hay datos generales."] = "Only from what you've gathered: no general data.",
+    ["%d puntos conocidos, según Wowhead."] = "%d known spots, from Wowhead.",
+    ["  /sf donde <mineral o planta>  - en qué zonas sale más"] = "  /sf where <ore or herb>  - which zones have the most",
 }
 
 local LANGS = { es = true, en = true }

@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.25
+--------------------------------------------------------------
+- New: search in "Nodes and routes". Type an ore or a herb and you'll see which zones have the most of it, with the percentage of its spawn points in each one, how many there are and how many times you've gathered it. Click to see the zone on the map. Also with /sf where iron.
+- Spots per zone come from Wowhead (WoW Forever). Some nodes, such as gold, Silverleaf or Peacebloom, have no general data yet: your own gathering is used, and it says so.
+- Close the game completely when updating: there's a new file, and /reload may not load it.
+
+--------------------------------------------------------------
  v0.3.24
 --------------------------------------------------------------
 - New: hover a node, on the minimap or in the world, and that spot's circle turns green and a bit bigger on the minimap. It goes back to its color when you gather it, if you pass it by, or after 10 minutes.

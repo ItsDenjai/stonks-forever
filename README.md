@@ -24,6 +24,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 - Colores en las bolsas según lo que conviene hacer con cada objeto y aviso de bolsas casi llenas.
 - Los nodos que recolectas, marcados en el mapa y en el minimapa, con el color y el grosor que elijas.
 - **Hacer ruta:** un botón en el mapa que une tus nodos de la zona en la vuelta más corta y te guía de uno a otro, también en el minimapa. Si recolectas algo que no estaba en ella, se reajusta.
+- **Dónde sale:** busca un mineral o una planta y mira en qué zonas aparece más.
 
 **Stonks Desktop** (app de Windows, no necesita instalación)
 - Tu economía en una ventana, sin abrir el juego. Se actualiza sola cuando el juego guarda los datos.
@@ -31,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.25:** buscador en «Nodos y rutas»: en qué zonas sale más cada mineral o planta.
 - **0.3.24:** pasa el ratón por un nodo del minimapa y su círculo se pone verde.
 - **0.3.23:** las líneas de la ruta ya no tapan los nodos en el minimapa.
 - **0.3.22:** los círculos de los nodos se ven mejor: borde oscuro, tamaño propio en el minimapa y, con una ruta, lo que ya no toca se apaga.
@@ -74,6 +76,7 @@ Al actualizar, cierra el juego del todo y vuelve a entrar: con `/reload` pueden 
 | `/sf consejos` | Ver qué te renta farmear |
 | `/sf chollos` | Ver los chollos y los objetos que sigues |
 | `/sf calor` | Ver a qué horas está más barato cada objeto |
+| `/sf donde hierro` | Ver en qué zonas sale más un mineral o una planta |
 | `/sf rutas` | Abrir la sección Nodos y rutas |
 | `/sf ruta` | Hacer o quitar la ruta por tus nodos de la zona |
 | `/sf qol` | Opciones de calidad de vida |

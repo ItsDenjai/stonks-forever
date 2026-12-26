@@ -3,6 +3,13 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.25
+--------------------------------------------------------------
+- Nuevo: buscador en «Nodos y rutas». Escribe un mineral o una planta y verás en qué zonas sale más, con el porcentaje de sus puntos de aparición que hay en cada una, cuántos son y cuántas veces lo has recolectado tú. Con un clic ves la zona en el mapa. También con /sf donde hierro.
+- Los puntos por zona son de Wowhead (WoW Forever). De algunos nodos, como el oro, la Hojaplata o la Flor de paz, aún no hay datos generales: se usan tus recolectas y se avisa.
+- Cierra el juego del todo al actualizar: hay un archivo nuevo y con /reload puede no cargarse.
+
+--------------------------------------------------------------
  v0.3.24
 --------------------------------------------------------------
 - Nuevo: al pasar el ratón por un nodo, en el minimapa o en el mundo, el círculo de ese sitio se pone verde y algo más grande en el minimapa. Vuelve a su color al recolectarlo, si pasas de largo o a los 10 minutos.
