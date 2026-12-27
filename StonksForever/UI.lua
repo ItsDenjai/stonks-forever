@@ -2493,7 +2493,10 @@ local function OptCheck(p, x, y, key, label, tip, onChange)
     return cb
 end
 local function SyncChecks(p)
-    for _, cb in ipairs(p.checks) do cb:SetChecked(T.settings[cb.key] and true or false) end
+    for _, cb in ipairs(p.checks) do
+        if cb.key == "mapNodes" then cb:SetChecked(T.Nodes:Shown())
+        else cb:SetChecked(T.settings[cb.key] and true or false) end
+    end
 end
 local function Enable(cb, on)   -- sub-opción que depende de otra
     cb:SetEnabled(on and true or false)
@@ -2679,7 +2682,7 @@ function UI:BuildNodes(p)
     nodes.page = p
     local t = Text(p, "GameFontNormal"); t:SetPoint("TOPLEFT", 4, -4); t:SetText(Tr["Tus nodos"])
     OptCheck(p, 4, -24, "mapNodes", Tr["Marcar en el mapa los nodos que recolectas"],
-        Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos."],
+        Tr["Cada filón o hierba que recolectas queda apuntado y sale en el mapa del mundo. También se enciende y apaga desde la casilla \"Nodos Stonks\" del propio mapa. /sf nodos borrar los borra todos. Sin Herboristería ni Minería empieza apagado."],
         function(on) if T.Nodes then T.Nodes:SetMapNodes(on) end end)
     nodes.miniNodes = OptCheck(p, 28, -50, "minimapNodes", Tr["También en el minimapa"],
         Tr["Los nodos cercanos salen también en el minimapa, en su sitio según dónde estés."],
@@ -2857,7 +2860,7 @@ function UI:RefreshNodes()
     if not nodes.page then return end
     local s, r = T.settings, T.Route
     SyncChecks(nodes.page)
-    Enable(nodes.miniNodes, s.mapNodes)
+    Enable(nodes.miniNodes, T.Nodes:Shown())
     local total = T.Nodes:Count()
     nodes.nodeCount:SetText((Tr["%d nodos apuntados"]):format(total))
     nodes.clearNodes:SetEnabled(total > 0)

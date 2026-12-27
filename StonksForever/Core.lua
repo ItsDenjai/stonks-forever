@@ -4,7 +4,7 @@ local Tr = T.Tr
 _G.StonksForever = T
 
 T.name = ADDON
-T.version = "0.3.30"
+T.version = "0.3.31"
 
 ----------------------------------------------------------------------
 -- Eventos
@@ -111,7 +111,7 @@ function T.CharKey()
     return name .. "-" .. (GetRealmName() or "?")
 end
 
--- La clave de antes de la 0.3.30, solo con el nombre
+-- La clave de antes de la 0.3.31, solo con el nombre
 function T.OldCharKey()
     return ((UnitNameUnmodified or UnitName)("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
@@ -318,8 +318,8 @@ SlashCmdList.STONKS = function(msg)
     elseif msg == "rutas" or msg == "routes" then
         T.UI:Show("nodes")
     elseif msg == "nodos" or msg == "nodes" then
-        T.Nodes:SetMapNodes(not T.settings.mapNodes)
-        T:Print(Tr["nodos en el mapa: "] .. (T.settings.mapNodes and ("|cff40ff40" .. Tr["activado"] .. "|r") or ("|cffff4040" .. Tr["desactivado"] .. "|r")))
+        T.Nodes:SetMapNodes(not T.Nodes:Shown())
+        T:Print(Tr["nodos en el mapa: "] .. (T.Nodes:Shown() and ("|cff40ff40" .. Tr["activado"] .. "|r") or ("|cffff4040" .. Tr["desactivado"] .. "|r")))
     elseif msg == "nodos minimapa" or msg == "nodes minimap" then
         T.settings.minimapNodes = not (T.settings.minimapNodes ~= false)
         T.Nodes:RefreshMinimap()

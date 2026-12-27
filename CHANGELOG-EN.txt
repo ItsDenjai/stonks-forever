@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.31
+--------------------------------------------------------------
+- Nodes: if the character has neither Herbalism nor Mining, the circles on the map and minimap start off. They turn on by themselves when you learn either one.
+- If you still want to see them, turn them on as usual ("Stonks nodes" box on the map or /sf nodes): it applies to that character only and does not change what the others see.
+
+--------------------------------------------------------------
  v0.3.30
 --------------------------------------------------------------
 - Characters are now told apart by first name and surname. Before, characters with the same first name and a different surname shared gold, balance, bags, bank, recipes and sales.

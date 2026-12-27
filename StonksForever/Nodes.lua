@@ -507,7 +507,7 @@ function N:RefreshMap()
     for _, pin in ipairs(pins) do pin:Hide(); pinPool[#pinPool + 1] = pin end
     wipe(pins)
     local map = WorldMapFrame
-    if not map or not map:IsShown() or not T.settings or not T.settings.mapNodes then return end
+    if not map or not map:IsShown() or not T.settings or not N:Shown() then return end
     local canvas = map.GetCanvas and map:GetCanvas()
     local mapID = map.GetMapID and map:GetMapID()
     if not canvas or not mapID then return end
@@ -529,13 +529,36 @@ function N:RefreshMap()
     end
 end
 
-function N:SetMapNodes(on)
-    T.settings.mapNodes = on and true or false
-    if N.mapCheck then N.mapCheck:SetChecked(T.settings.mapNodes) end
+-- Con Herboristería o Minería manda la opción de siempre, común a tus personajes. Sin ninguna
+-- de las dos los nodos empiezan apagados, y si los enciendes vale solo para ese personaje.
+local gathers = true
+function N:Shown()
+    if gathers then return T.settings.mapNodes and true or false end
+    return T.charDB.mapNodes == true
+end
+
+local function NodesChanged()
+    if N.mapCheck then N.mapCheck:SetChecked(N:Shown()) end
     N:RefreshMap()
     if N.RefreshMinimap then N:RefreshMinimap() end
     T:Fire("QOL_UPDATED")
 end
+
+function N:SetMapNodes(on)
+    on = on and true or false
+    if gathers then T.settings.mapNodes = on else T.charDB.mapNodes = on end
+    NodesChanged()
+end
+
+function N:CheckProfessions()
+    local now = true   -- si el juego no lo dice, como siempre
+    if GetProfessions and GetProfessionInfo then
+        local skills = T.Advice:Skills()
+        now = (skills[182] or skills[186]) ~= nil   -- Herboristería, Minería
+    end
+    if now ~= gathers then gathers = now; NodesChanged() end
+end
+T:On("SKILL_LINES_CHANGED", function() if T.charDB then N:CheckProfessions() end end)
 
 ----------------------------------------------------------------------
 -- Iconos en el minimapa: se colocan según tu posición, el zoom y el giro
@@ -594,7 +617,7 @@ local last, groups = {}, {}
 function N:RefreshMinimap()
     N.miniActive = false
     if not Minimap or not Minimap:IsVisible() then return HideMiniPins() end
-    if not T.settings or not T.settings.mapNodes or T.settings.minimapNodes == false then return HideMiniPins() end
+    if not T.settings or not N:Shown() or T.settings.minimapNodes == false then return HideMiniPins() end
     if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition and C_Map.GetMapWorldSize) then return HideMiniPins() end
     local mapID = C_Map.GetBestMapForUnit("player")
     local list = mapID and DB()[mapID]
@@ -790,7 +813,7 @@ local function BuildMapToggle()
     local label = cb.Text or cb.text or cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     if not cb.Text and not cb.text then label:SetPoint("LEFT", cb, "RIGHT", 2, 0) end
     label:SetText(Tr["Nodos Stonks"])
-    cb:SetChecked(T.settings.mapNodes and true or false)
+    cb:SetChecked(N:Shown())
     cb:SetScript("OnClick", function(self) N:SetMapNodes(self:GetChecked()) end)
     cb:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -822,6 +845,8 @@ T:OnInit(function()
 
     -- Apuntar el nodo al recolectarlo
     if T.settings.mapNodes == nil then T.settings.mapNodes = true end
+    N:CheckProfessions()
+    C_Timer.After(5, function() N:CheckProfessions() end)   -- al entrar, el juego puede tardar en tenerlas
     local sentName, sentGUID
     T:OnUnit("UNIT_SPELLCAST_SENT", "player", function(unit, target, castGUID)
         if unit ~= "player" then return end

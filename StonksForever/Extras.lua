@@ -275,7 +275,10 @@ local function BuildOptions()
     en:SetPoint("LEFT", es, "RIGHT", 8, 0)
 
     p:SetScript("OnShow", function(self)
-        for _, cb in ipairs(self.checks) do cb:SetChecked(T.settings[cb.key] ~= false and T.settings[cb.key] ~= nil) end
+        for _, cb in ipairs(self.checks) do 
+            if cb.key == "mapNodes" then cb:SetChecked(T.Nodes:Shown())
+            else cb:SetChecked(T.settings[cb.key] ~= false and T.settings[cb.key] ~= nil) end
+        end
     end)
 
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then

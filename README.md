@@ -32,6 +32,7 @@ Addon de subasta y oro para **WoW Forever**, al estilo de TSM. Interfaz en espa�
 
 ## Últimos cambios
 
+- **0.3.31:** sin Herboristería ni Minería, los nodos del mapa y del minimapa empiezan apagados.
 - **0.3.30:** los personajes se distinguen por nombre y apellido; antes, los que se llaman igual compartían los datos.
 - **0.3.29:** si vas a otra parada de la ruta, sea la que sea, cuenta como hecha y se recalcula desde ahí.
 - **0.3.28:** si te alejas de la parada que toca, la ruta se recalcula desde el nodo pendiente más cercano.

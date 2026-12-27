@@ -3,6 +3,12 @@
 ==============================================================
 
 --------------------------------------------------------------
+ v0.3.31
+--------------------------------------------------------------
+- Nodos: si el personaje no tiene Herboristería ni Minería, los círculos del mapa y del minimapa empiezan apagados. Se encienden solos al aprender una de las dos.
+- Si aun así los quieres ver, enciéndelos como siempre (casilla «Nodos Stonks» del mapa o /sf nodos): vale solo para ese personaje y no cambia lo que ven los demás.
+
+--------------------------------------------------------------
  v0.3.30
 --------------------------------------------------------------
 - Personajes: se distinguen por nombre y apellido. Antes, los que se llaman igual con distinto apellido compartían oro, balance, bolsas, banco, recetas y ventas.

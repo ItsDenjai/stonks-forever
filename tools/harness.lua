@@ -110,7 +110,9 @@ function IsIndoors() return false end
 function GetCVar() return "0" end
 function GetMinimapShape() return "ROUND" end
 function GetCoinTextureString(n) return tostring(n) .. "c" end
-function GetProfessions() return nil end
+local profs = { 186 }
+function GetProfessions() return profs[1], profs[2] end
+function GetProfessionInfo(line) return "Prof", nil, 50, 75, 0, 0, line end
 function GetNumLootItems() return 0 end
 function GetRealZoneText() return "Tanaris" end
 function GetSubZoneText() return "" end
@@ -185,7 +187,6 @@ UIParent = CreateFrame("Frame", "UIParent")
 WorldMapFrame = CreateFrame("Frame", "WorldMapFrame")
 _G.GameTooltipTextLeft1 = CreateFrame("FontString")
 WorldMapFrame.ScrollContainer = CreateFrame("Frame")
-function GetProfessionInfo() return nil end
 
 -- Cualquier otra global desconocida: nil (como en el juego). Las listamos para revisar.
 local unknown = {}
@@ -1007,6 +1008,21 @@ try("Apellidos", function()
     assert(db.statRecords["Tester Uno-"].bestStreak == 9 and c.inv.bank and (bank == nil or c.inv.bank == bank), "banco")
     assert(not L:ClaimOldData(), "solo una vez")
     StaticPopup_Show = real; T.UI:Show("chars"); T.UI:OpenCharMenu(); T.UI:Show("balance")
+end)
+
+-- Nodos según la profesión
+try("Nodos sin profesión", function()
+    local Nd, s, c, old = T.Nodes, T.settings, T.charDB, profs
+    s.mapNodes = true
+    fire("SKILL_LINES_CHANGED"); assert(Nd:Shown(), "con minería")
+    profs = { 393, 165 }; fire("SKILL_LINES_CHANGED"); assert(not Nd:Shown() and s.mapNodes, "desuello no cuenta; la opción común no cambia")
+    T.UI:Show("nodes"); T.UI:RefreshNodes(); Nd:RefreshMinimap(); Nd:RefreshMap()
+    Nd:SetMapNodes(true); assert(Nd:Shown() and c.mapNodes, "se puede encender a mano")
+    Nd:SetMapNodes(false); assert(not Nd:Shown() and s.mapNodes)
+    profs = { 393, 182 }; fire("SKILL_LINES_CHANGED"); assert(Nd:Shown(), "al aprender herboristería se enciende")
+    Nd:SetMapNodes(false); assert(not Nd:Shown() and s.mapNodes == false, "apagado a mano, se respeta"); Nd:SetMapNodes(true)
+    profs = {}; fire("SKILL_LINES_CHANGED"); assert(not Nd:Shown(), "sin profesiones")
+    profs, c.mapNodes = old, nil; fire("SKILL_LINES_CHANGED"); assert(Nd:Shown()); T.UI:Show("balance")
 end)
 
 -- Comandos
