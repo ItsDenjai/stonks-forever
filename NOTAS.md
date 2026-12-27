@@ -8,9 +8,9 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Estado actual
 
-- Versión: **0.3.31**. Instalada en el juego y publicada en GitHub. En CurseForge está la 0.3.30.
+- Versión: **0.3.31**. Instalada en el juego y publicada en GitHub y en CurseForge.
 - Stonks Desktop ya es una app de Windows (`StonksDesktop.exe`, dentro del zip de GitHub).
-- CurseForge (proyecto 1847397): la 0.3.30 está enviada (2026-12-26), pendiente de aprobación. La última aprobada es la 0.3.29.
+- CurseForge (proyecto 1847397): la 0.3.31 está enviada (2026-12-27), pendiente de aprobación. La última aprobada es la 0.3.30.
   La descripción y el «Summary» están al día con la 0.3.22 y presentan el addon también como ayuda para farmear (lo pidió Den).
 - `python tools/check.py` da `errores: 0` y `python tools/test_desktop.py` da `OK`.
 
@@ -38,7 +38,7 @@ El detalle de cada versión está en `CAMBIOS.txt`.
 
 ## Pendiente
 
-- Confirmar que CurseForge aprueba la 0.3.30. Su descripción sigue siendo la de la 0.3.22.
+- Confirmar que CurseForge aprueba la 0.3.31. Su descripción sigue siendo la de la 0.3.22.
 - Den tiene que probar en el juego lo de la lista anterior.
 - Den tiene que probar la app en su PC. Sin comprobar: «Iniciar con Windows», guardar CSV desde la ventana, el
   aviso al cerrarla y restaurar una copia con datos reales.
